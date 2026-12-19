@@ -6,13 +6,21 @@ import type { ContainerSpec } from './docker.ts'
 
 export const runLabel = 'sofa-lite.run'
 
-// Sofa kept an OpenAI key out of the container behind a forwarder; Lite hands it in, like Claude's.
-const apiKeyVariable: Record<Vendor, string> = { claude: 'ANTHROPIC_API_KEY', codex: 'OPENAI_API_KEY' }
+/**
+ * An API key Runner's container gets the forwarder's address and its Run's forwarder token, never the key: Claude
+ * Code reads them as its base URL and API key, Codex through the custom provider its run script configures.
+ */
+function forwardEnv(vendor: Vendor, token: string, config: Config): Record<string, string> {
+  const origin = new URL(config.workerMcpUrl).origin
+  return vendor === 'claude'
+    ? { ANTHROPIC_BASE_URL: `${origin}/forward/anthropic`, ANTHROPIC_API_KEY: token }
+    : { SOFA_OPENAI_BASE_URL: `${origin}/forward/openai/v1`, SOFA_FORWARD_TOKEN: token }
+}
 
 export function containerSpecOf(
   run: RunRow,
   runner: RunnerRow,
-  apiKey: string | null,
+  forwardToken: string | null,
   runEnv: Record<string, string>,
   config: Config,
 ): ContainerSpec {
@@ -25,8 +33,9 @@ export function containerSpecOf(
     SOFA_BRANCH: run.branch,
     SOFA_PROMPT: run.prompt,
     SOFA_MODEL: run.model,
+    ...(run.effort && { SOFA_EFFORT: run.effort }),
   }
-  if (apiKey) env[apiKeyVariable[runner.vendor]] = apiKey
+  if (forwardToken) Object.assign(env, forwardEnv(runner.vendor, forwardToken, config))
   return {
     name: `sofa-lite-run-${run.id}`,
     image: config.workerImages[runner.vendor],

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { runnerSchema } from './runner.ts'
 import {
   findingSchema,
   phaseKeySchema,
@@ -111,5 +112,9 @@ export const inboxItemSchema = z.object({
 })
 export type InboxItem = z.infer<typeof inboxItemSchema>
 
-export const inboxResponseSchema = z.object({ items: z.array(inboxItemSchema) })
+export const inboxResponseSchema = z.object({
+  items: z.array(inboxItemSchema),
+  /** Subscription Runners a Project uses that are signed out: their Runs fail until someone signs them in. */
+  runnersToSignIn: z.array(runnerSchema),
+})
 export type InboxResponse = z.infer<typeof inboxResponseSchema>

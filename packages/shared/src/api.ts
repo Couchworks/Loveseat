@@ -44,6 +44,7 @@ export type ApiRoutes = {
   'POST /api/runners': Route<RunnerResponse, CreateRunnerRequest>
   'PATCH /api/runners/:id': Route<RunnerResponse, UpdateRunnerRequest>
   'DELETE /api/runners/:id': Route<OkResponse>
+  'POST /api/runners/:id/check': Route<RunnerResponse>
   'GET /api/runs': Route<RunsResponse>
   'POST /api/runs': Route<RunResponse, CreateRunRequest>
   'GET /api/runs/:id': Route<RunResponse>

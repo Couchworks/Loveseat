@@ -1,6 +1,7 @@
 import type {
   Decision,
   PhaseKey,
+  Level,
   PhaseRunners,
   ProjectPreviews,
   PhaseRunStatus,
@@ -9,6 +10,7 @@ import type {
   Track,
   TranscriptEntry,
   Preview,
+  SignInState,
   Vendor,
   WorkItemStatus,
 } from '@sofa-lite/shared'
@@ -47,6 +49,10 @@ export const runners = sqliteTable('runners', {
   /** The Docker volume a subscription Runner is signed in on; random, so two databases never share one. */
   volumeName: text('volume_name'),
   concurrency: integer('concurrency').notNull().default(1),
+  /** What the last check of a subscription Runner's volume found. */
+  signInState: text('sign_in_state').$type<SignInState>(),
+  signInExpiresAt: text('sign_in_expires_at'),
+  signInCheckedAt: text('sign_in_checked_at'),
   createdAt: text('created_at').notNull().$defaultFn(now),
 })
 
@@ -67,6 +73,10 @@ export const runs = sqliteTable(
     /** Its Runner's vendor when it was queued, so it outlives the Runner. */
     vendor: text('vendor').$type<Vendor>().notNull().default('claude'),
     model: text('model').notNull(),
+    /** The Agent's Level; null for an ad-hoc Run. */
+    level: text('level').$type<Level>(),
+    /** The reasoning effort the Level mapped to when it was queued; null leaves the CLI's default. */
+    effort: text('effort'),
     status: text('status', { enum: ['queued', 'running', 'succeeded', 'failed', 'cancelled'] })
       .notNull()
       .default('queued'),

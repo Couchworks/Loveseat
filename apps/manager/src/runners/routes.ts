@@ -12,15 +12,28 @@ import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { DockerClient } from '../executor/docker.ts'
 import type { Executor } from '../executor/executor.ts'
+import type { SignInChecks } from './signIn.ts'
 import { unpinRunner } from '../projects/store.ts'
 import { idParam, jsonBody } from '../validation.ts'
 import { createRunner, deleteRunner, findRunner, hasActiveRuns, listRunners, toRunner, updateRunner } from './store.ts'
 
-export function runnerRoutes(config: Config, db: Db, executor: Executor, docker: DockerClient) {
+export function runnerRoutes(config: Config, db: Db, executor: Executor, docker: DockerClient, signIns: SignInChecks) {
   const routes = new Hono<AuthEnv>()
   const view = (row: Parameters<typeof toRunner>[0]) => toRunner(row, config.workerImages)
 
-  routes.get('/', (c) => c.json<RunnersResponse>({ runners: listRunners(db).map(view) }))
+  routes.get('/', (c) => {
+    const runners = listRunners(db)
+    signIns.refreshStale(runners)
+    return c.json<RunnersResponse>({ runners: runners.map(view) })
+  })
+
+  routes.post('/:id/check', async (c) => {
+    const id = idParam(c.req.param('id'))
+    const runner = id ? findRunner(db, id) : null
+    if (!runner) return c.json({ error: 'not found' }, 404)
+    if (!runner.volumeName) return c.json({ error: 'An API key Runner has no sign-in to check.' }, 400)
+    return c.json<RunnerResponse>({ runner: view(await signIns.check(runner)) })
+  })
 
   routes.post('/', jsonBody(createRunnerRequestSchema), (c) => {
     const runner = createRunner(db, c.req.valid('json'), config.secretKey)

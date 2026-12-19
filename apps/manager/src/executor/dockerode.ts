@@ -37,6 +37,7 @@ export function dockerodeClient(docker = new Docker()): DockerClient {
         Image: spec.image,
         Env: Object.entries(spec.env).map(([key, value]) => `${key}=${value}`),
         Labels: spec.labels,
+        ...(spec.command && { Cmd: spec.command }),
         Tty: false,
         HostConfig: {
           Binds: spec.volume ? [`${spec.volume.name}:${spec.volume.target}`] : [],

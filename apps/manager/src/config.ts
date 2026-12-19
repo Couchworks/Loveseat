@@ -8,6 +8,9 @@ const flag = z
   .default('')
   .transform((value) => value === '1' || value === 'true')
 
+// Both CLIs take these words; an empty value leaves the CLI's own default.
+const effort = z.enum(['', 'low', 'medium', 'high', 'xhigh', 'max'])
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -47,6 +50,15 @@ const envSchema = z
     MODEL_CODEX_EASY: z.string().min(1).default('gpt-6.1-terra'),
     MODEL_CODEX_MEDIUM: z.string().min(1).default('gpt-6.2-sol'),
     MODEL_CODEX_HARD: z.string().min(1).default('gpt-6.3-astra'),
+    EFFORT_CLAUDE_EASY: effort.default('low'),
+    EFFORT_CLAUDE_MEDIUM: effort.default('medium'),
+    EFFORT_CLAUDE_HARD: effort.default('high'),
+    EFFORT_CODEX_EASY: effort.default('low'),
+    EFFORT_CODEX_MEDIUM: effort.default('medium'),
+    EFFORT_CODEX_HARD: effort.default('high'),
+    // Where the forwarder sends a Run's model traffic with its Runner's API key; tests point them elsewhere.
+    FORWARD_ANTHROPIC_URL: z.url().default('https://api.anthropic.com'),
+    FORWARD_OPENAI_URL: z.url().default('https://api.openai.com'),
     WORKER_MCP_URL: z.union([z.literal(''), z.url()]).default(''),
     WORKER_NETWORK: z.string().default(''),
     GITHUB_TOKEN: z.string().default(''),
@@ -104,6 +116,10 @@ export type Config = {
   devLogin: boolean
   workerImages: Record<Vendor, string>
   models: Record<Vendor, Record<Level, string>>
+  /** The reasoning effort of each Level, per vendor; null leaves the CLI's default. */
+  efforts: Record<Vendor, Record<Level, string | null>>
+  /** The vendors' API origins the forwarder passes a Run's requests to. */
+  forwardTo: Record<Vendor, string>
   workerMcpUrl: string
   workerNetwork: string | null
   githubToken: string | null
@@ -161,6 +177,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         hard: e.MODEL_CLAUDE_HARD || e.MODEL_HARD,
       },
       codex: { easy: e.MODEL_CODEX_EASY, medium: e.MODEL_CODEX_MEDIUM, hard: e.MODEL_CODEX_HARD },
+    },
+    efforts: {
+      claude: {
+        easy: e.EFFORT_CLAUDE_EASY || null,
+        medium: e.EFFORT_CLAUDE_MEDIUM || null,
+        hard: e.EFFORT_CLAUDE_HARD || null,
+      },
+      codex: {
+        easy: e.EFFORT_CODEX_EASY || null,
+        medium: e.EFFORT_CODEX_MEDIUM || null,
+        hard: e.EFFORT_CODEX_HARD || null,
+      },
+    },
+    forwardTo: {
+      claude: e.FORWARD_ANTHROPIC_URL.replace(/\/$/, ''),
+      codex: e.FORWARD_OPENAI_URL.replace(/\/$/, ''),
     },
     workerMcpUrl: e.WORKER_MCP_URL || `http://host.docker.internal:${e.PORT}/mcp`,
     workerNetwork: e.WORKER_NETWORK || null,

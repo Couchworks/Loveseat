@@ -31,6 +31,14 @@ it("runs a pinned Phase on its Runner and the vendor's model, the rest on the de
     'Lead Codex codex gpt-6.3-astra',
     'Lead Codex codex gpt-6.3-astra',
   ])
+  expect(runs.slice(0, 6).map((run) => `${run.level} ${run.effort}`)).toEqual([
+    'easy low',
+    'hard high',
+    'hard high',
+    'medium medium',
+    'hard high',
+    'hard high',
+  ])
   expect(runs.slice(6).every((run) => run.vendor === (run.role === 'Builder' ? 'claude' : 'codex'))).toBe(true)
   expect(flow.details().workItem).toMatchObject({ phase: 'validate', status: 'waiting_validation' })
 })

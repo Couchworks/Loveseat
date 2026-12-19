@@ -9,6 +9,8 @@ import type { Live } from '../runs/live.ts'
 import { appendEvent, findRun, findRunRow, nextSeq, runsWithStatus, updateRun } from '../runs/store.ts'
 import { containerSpecOf } from './containerSpec.ts'
 import type { DockerClient, OutputLine, WorkerContainer } from './docker.ts'
+import { createForwards, type Forwards } from '../forward/forwards.ts'
+import { signedOutMessage, type SignInChecks } from '../runners/signIn.ts'
 import { adHocHooks, type RunHooks } from './hooks.ts'
 import { isActive } from '../runs/status.ts'
 import { scrubberOf } from './scrub.ts'
@@ -27,12 +29,17 @@ export function createExecutor({
   live,
   config,
   hooks = adHocHooks(config),
+  forwards = createForwards(),
+  signIns = null,
 }: {
   db: Db
   docker: DockerClient
   live: Live
   config: Config
   hooks?: RunHooks
+  forwards?: Forwards
+  /** Checks a subscription Runner's sign-in before its Runs start; null skips the check. */
+  signIns?: SignInChecks | null
 }) {
   const jobs = new Map<number, Job>()
   const running = new Set<Promise<void>>()
@@ -69,7 +76,8 @@ export function createExecutor({
     publishStatus(run.id)
 
     const apiKey = apiKeyOf(runner, config.secretKey)
-    let scrub = scrubberOf([apiKey, config.githubToken])
+    const forwardToken = apiKey ? forwards.open(runner.vendor, apiKey) : null
+    let scrub = scrubberOf([apiKey, forwardToken, config.githubToken])
     let seq = nextSeq(db, run.id)
     let result: Result | null = null
     const entriesOf = adapterOf(run)
@@ -84,9 +92,13 @@ export function createExecutor({
     }
 
     try {
+      const signedIn = runner.volumeName && signIns ? await signIns.current(runner) : runner
+      if (signedIn.signInState === 'signed_out') {
+        throw new Error(signedOutMessage(signedIn, config.workerImages[runner.vendor]))
+      }
       const prepared = await hooks.prepare(findRunRow(db, run.id)!)
-      scrub = scrubberOf([apiKey, config.githubToken, ...prepared.secrets])
-      const container = await docker.start(containerSpecOf(run, runner, apiKey, prepared.env, config))
+      scrub = scrubberOf([apiKey, forwardToken, config.githubToken, ...prepared.secrets])
+      const container = await docker.start(containerSpecOf(run, runner, forwardToken, prepared.env, config))
       job.container = container
       updateRun(db, run.id, { containerId: container.id })
       if (job.cancelled) await container.kill()
@@ -98,7 +110,10 @@ export function createExecutor({
       const problem = status === 'succeeded' ? hooks.problemWith(findRunRow(db, run.id)!) : null
       end(run.id, { status: problem ? 'failed' : status, exitCode, error: problem, result: ended })
     } catch (error) {
-      end(run.id, { status: job.cancelled ? 'cancelled' : 'failed', error: scrub(String(error)), result })
+      const message = error instanceof Error ? error.message : String(error)
+      end(run.id, { status: job.cancelled ? 'cancelled' : 'failed', error: scrub(message), result })
+    } finally {
+      if (forwardToken) forwards.close(forwardToken)
     }
   }
 

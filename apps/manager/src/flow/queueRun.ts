@@ -26,6 +26,8 @@ export function queueRun(
     branch: branchOf(item.key),
     prompt: briefOf(context.db, context.config, { found, phaseRun, agent, step }),
     model: context.config.models[runner.vendor][agent.level],
+    level: agent.level,
+    effort: context.config.efforts[runner.vendor][agent.level],
     workItemId: item.id,
     phaseRunId: phaseRun.id,
     role: agent.name,

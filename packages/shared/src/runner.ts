@@ -8,6 +8,19 @@ export const runnerAuthKinds = ['api_key', 'subscription'] as const
 export const runnerAuthKindSchema = z.enum(runnerAuthKinds)
 export type RunnerAuthKind = z.infer<typeof runnerAuthKindSchema>
 
+export const signInStates = ['signed_in', 'signed_out', 'unknown'] as const
+export const signInStateSchema = z.enum(signInStates)
+export type SignInState = z.infer<typeof signInStateSchema>
+
+/** What the last check of a subscription Runner's volume found; `unknown` when the check itself failed. */
+export const signInSchema = z.object({
+  state: signInStateSchema,
+  /** Claude Code reports when its sign-in ends; Codex doesn't. */
+  expiresAt: z.string().nullable(),
+  checkedAt: z.string(),
+})
+export type SignIn = z.infer<typeof signInSchema>
+
 export const runnerSchema = z.object({
   id: z.number().int(),
   name: z.string(),
@@ -15,6 +28,8 @@ export const runnerSchema = z.object({
   authKind: runnerAuthKindSchema,
   concurrency: z.number().int().positive(),
   signInCommand: z.string().nullable(),
+  /** Null for an API key Runner, or before its first check. */
+  signIn: signInSchema.nullable(),
   createdAt: z.string(),
 })
 export type Runner = z.infer<typeof runnerSchema>

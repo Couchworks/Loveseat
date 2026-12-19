@@ -64,6 +64,13 @@
       "when": 1797714367916,
       "tag": "0008_codex_vendor",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797717747736,
+      "tag": "0009_effort_and_sign_in",
+      "breakpoints": true
     }
   ]
 }

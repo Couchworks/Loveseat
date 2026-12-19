@@ -1,7 +1,7 @@
-import type { CreateRunnerRequest, Runner, UpdateRunnerRequest, Vendor } from '@sofa-lite/shared'
+import type { CreateRunnerRequest, Runner, SignInState, UpdateRunnerRequest, Vendor } from '@sofa-lite/shared'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { runners, runs, type RunnerRow } from '../db/schema.ts'
+import { projects, runners, runs, type RunnerRow } from '../db/schema.ts'
 import { open, seal } from '../secretBox.ts'
 import { newVolumeName, signInCommandOf } from './volume.ts'
 
@@ -12,6 +12,10 @@ export const toRunner = (row: RunnerRow, workerImages: Record<Vendor, string>): 
   authKind: row.authKind,
   concurrency: row.concurrency,
   signInCommand: row.volumeName ? signInCommandOf(row.vendor, row.volumeName, workerImages[row.vendor]) : null,
+  signIn:
+    row.signInState && row.signInCheckedAt
+      ? { state: row.signInState, expiresAt: row.signInExpiresAt, checkedAt: row.signInCheckedAt }
+      : null,
   createdAt: row.createdAt,
 })
 
@@ -59,3 +63,23 @@ export const deleteRunner = (db: Db, id: number) => db.delete(runners).where(eq(
 
 export const apiKeyOf = (runner: RunnerRow, secretKey: string) =>
   runner.apiKey ? open(runner.apiKey, secretKey) : null
+
+export const updateSignIn = (db: Db, id: number, state: SignInState, expiresAt: string | null) =>
+  db
+    .update(runners)
+    .set({ signInState: state, signInExpiresAt: expiresAt, signInCheckedAt: new Date().toISOString() })
+    .where(eq(runners.id, id))
+    .returning()
+    .get() ?? null
+
+/** Signed-out subscription Runners that a Project runs on, by default or for a Phase: they block its work. */
+export function runnersToSignIn(db: Db) {
+  const used = new Set(
+    db
+      .select()
+      .from(projects)
+      .all()
+      .flatMap((project) => [project.defaultRunnerId, ...Object.values(project.phaseRunners)]),
+  )
+  return listRunners(db).filter((runner) => runner.signInState === 'signed_out' && used.has(runner.id))
+}

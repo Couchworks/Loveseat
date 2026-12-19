@@ -6,6 +6,8 @@ export type ContainerSpec = {
   volume: { name: string; target: string } | null
   network: string | null
   extraHosts: string[]
+  /** Runs this instead of a Run, as the entrypoint allows: a sign-in check. */
+  command?: string[]
 }
 
 export type OutputLine = { stream: 'stdout' | 'stderr'; line: string }

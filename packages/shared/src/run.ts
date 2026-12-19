@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { levels } from './flow/types.ts'
 import { vendorSchema } from './runner.ts'
 import { runEventSchema } from './transcript.ts'
 
@@ -22,6 +23,9 @@ export const runSchema = z.object({
   prompt: z.string(),
   vendor: vendorSchema,
   model: z.string(),
+  level: z.enum(levels).nullable(),
+  /** The reasoning effort it ran at; null left the CLI's default. */
+  effort: z.string().nullable(),
   status: runStatusSchema,
   exitCode: z.number().int().nullable(),
   error: z.string().nullable(),
