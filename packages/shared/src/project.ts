@@ -27,6 +27,14 @@ export const createProjectRequestSchema = z.object({
 })
 export type CreateProjectRequest = z.input<typeof createProjectRequestSchema>
 
+// The key and repo stay: Work Item keys and their branches are made from them.
+export const updateProjectRequestSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  label: z.string().trim().min(1).max(50).optional(),
+  defaultRunnerId: z.number().int().nullable().optional(),
+})
+export type UpdateProjectRequest = z.infer<typeof updateProjectRequestSchema>
+
 export const projectResponseSchema = z.object({ project: projectSchema })
 export type ProjectResponse = z.infer<typeof projectResponseSchema>
 

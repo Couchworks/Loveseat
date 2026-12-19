@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import type { CreateProjectRequest, GitHubResponse, ProjectResponse, ProjectsResponse } from './project.ts'
+import type {
+  CreateProjectRequest,
+  GitHubResponse,
+  ProjectResponse,
+  ProjectsResponse,
+  UpdateProjectRequest,
+} from './project.ts'
 import type { CreateRunRequest, RunResponse, RunsResponse } from './run.ts'
 import type { CreateRunnerRequest, RunnerResponse, RunnersResponse, UpdateRunnerRequest } from './runner.ts'
 import { userSchema } from './user.ts'
@@ -41,6 +47,8 @@ export type ApiRoutes = {
   'GET /api/projects': Route<ProjectsResponse>
   'POST /api/projects': Route<ProjectResponse, CreateProjectRequest>
   'GET /api/projects/:key': Route<ProjectResponse>
+  'PATCH /api/projects/:key': Route<ProjectResponse, UpdateProjectRequest>
+  'DELETE /api/projects/:key': Route<OkResponse>
   'GET /api/work-items': Route<WorkItemsResponse>
   'GET /api/projects/:key/work-items': Route<WorkItemsResponse>
   'GET /api/work-items/:key': Route<WorkItemResponse>

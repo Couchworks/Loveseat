@@ -1,5 +1,7 @@
 import {
   createProjectRequestSchema,
+  updateProjectRequestSchema,
+  type OkResponse,
   type ProjectResponse,
   type ProjectsResponse,
   type WorkItemsResponse,
@@ -11,7 +13,15 @@ import { installationOfRepo } from '../github/installations.ts'
 import { findRunner } from '../runners/store.ts'
 import { jsonBody } from '../validation.ts'
 import { listWorkItems, toWorkItem } from '../workItems/store.ts'
-import { createProject, findProjectByKey, listProjects, toProject } from './store.ts'
+import {
+  createProject,
+  deleteProject,
+  findProjectByKey,
+  hasActiveRuns,
+  listProjects,
+  toProject,
+  updateProject,
+} from './store.ts'
 
 export function projectRoutes(db: Db) {
   const routes = new Hono<AuthEnv>()
@@ -36,6 +46,27 @@ export function projectRoutes(db: Db) {
   routes.get('/:key', (c) => {
     const project = findProjectByKey(db, c.req.param('key'))
     return project ? c.json<ProjectResponse>({ project: toProject(project) }) : c.json(notFound, 404)
+  })
+
+  routes.patch('/:key', jsonBody(updateProjectRequestSchema), (c) => {
+    const project = findProjectByKey(db, c.req.param('key'))
+    if (!project) return c.json(notFound, 404)
+    const request = c.req.valid('json')
+    if (request.defaultRunnerId && !findRunner(db, request.defaultRunnerId)) {
+      return c.json({ error: 'No such Runner.' }, 400)
+    }
+    const updated = Object.keys(request).length > 0 ? updateProject(db, project.id, request)! : project
+    return c.json<ProjectResponse>({ project: toProject(updated) })
+  })
+
+  routes.delete('/:key', (c) => {
+    const project = findProjectByKey(db, c.req.param('key'))
+    if (!project) return c.json(notFound, 404)
+    if (hasActiveRuns(db, project.id)) {
+      return c.json({ error: `Project ${project.key} has queued or running Runs. Cancel them first.` }, 409)
+    }
+    deleteProject(db, project.id)
+    return c.json<OkResponse>({ ok: true })
   })
 
   routes.get('/:key/work-items', (c) => {

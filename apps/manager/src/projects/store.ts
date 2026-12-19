@@ -1,7 +1,7 @@
 import type { Project } from '@sofa-lite/shared'
-import { eq, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { projects, type ProjectRow } from '../db/schema.ts'
+import { contributions, projects, runs, workItems, type ProjectRow } from '../db/schema.ts'
 
 export const toProject = (row: ProjectRow): Project => ({
   id: row.id,
@@ -31,6 +31,36 @@ export const projectsOfRepo = (db: Db, repo: string) =>
 export type NewProject = Omit<ProjectRow, 'id' | 'nextItemNumber' | 'createdAt'>
 
 export const createProject = (db: Db, project: NewProject) => db.insert(projects).values(project).returning().get()
+
+export const updateProject = (
+  db: Db,
+  id: number,
+  fields: Partial<Pick<ProjectRow, 'name' | 'label' | 'defaultRunnerId'>>,
+) => db.update(projects).set(fields).where(eq(projects.id, id)).returning().get()
+
+const runsOfProject = (db: Db, projectId: number) =>
+  db
+    .select({ id: runs.id, status: runs.status })
+    .from(runs)
+    .innerJoin(workItems, eq(workItems.id, runs.workItemId))
+    .where(eq(workItems.projectId, projectId))
+    .all()
+
+export const hasActiveRuns = (db: Db, projectId: number) =>
+  runsOfProject(db, projectId).some((run) => run.status === 'queued' || run.status === 'running')
+
+/** Deletes the Project with its Work Items, Questions and Contributions; its Runs stay, without their Work Item. */
+export function deleteProject(db: Db, projectId: number) {
+  // better-sqlite3 runs the transaction on the one connection, so the queries inside may use `db`.
+  db.transaction(() => {
+    const runIds = runsOfProject(db, projectId).map((run) => run.id)
+    if (runIds.length > 0) {
+      db.delete(contributions).where(inArray(contributions.runId, runIds)).run()
+      db.update(runs).set({ workItemId: null }).where(inArray(runs.id, runIds)).run()
+    }
+    db.delete(projects).where(eq(projects.id, projectId)).run()
+  })
+}
 
 export function takeItemNumber(db: Db, projectId: number) {
   const row = db
