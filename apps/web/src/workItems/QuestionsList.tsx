@@ -47,6 +47,8 @@ export function QuestionsList({ questions }: { questions: Question[] }) {
                     {question.answeredAt && ` on ${momentOf(question.answeredAt)}`}
                   </span>
                 </div>
+              ) : question.closedAt ? (
+                <Badge variant="outline">Closed with its issue, unanswered</Badge>
               ) : (
                 <Badge variant="destructive">Not answered yet</Badge>
               )}

@@ -5,6 +5,8 @@ import { Problem } from '@/components/Problem'
 import { Badge } from '@/components/ui/Badge'
 import { projectQuery } from '@/lib/projectQueries'
 import { projectWorkItemsQuery } from '@/lib/workItemQueries'
+import { DeleteProjectDialog } from '@/projects/DeleteProjectDialog'
+import { EditProjectDialog } from '@/projects/EditProjectDialog'
 import { Page } from '@/shell/Page'
 import { WorkItemsTable } from '@/workItems/WorkItemsTable'
 
@@ -12,7 +14,18 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
   const project = useQuery(projectQuery(projectKey)).data?.project
   const workItems = useQuery(projectWorkItemsQuery(projectKey))
   return (
-    <Page title={projectKey} crumbs={[{ label: 'Projects', link: { to: '/projects' } }]}>
+    <Page
+      title={projectKey}
+      crumbs={[{ label: 'Projects', link: { to: '/projects' } }]}
+      actions={
+        project && (
+          <>
+            <EditProjectDialog project={project} />
+            <DeleteProjectDialog project={project} workItemCount={workItems.data?.workItems.length ?? 0} />
+          </>
+        )
+      }
+    >
       {project && (
         <div className="text-muted-foreground -mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="text-foreground text-lg">{project.name}</span>
