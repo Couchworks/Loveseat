@@ -4,26 +4,29 @@ One host runs two containers: the manager (API + web app + SQLite) and Caddy, wh
 
 ## 1. Create the GitHub App
 
-Create it by hand at **GitHub → Settings → Developer settings → GitHub Apps → New GitHub App** (or under an organisation's settings).
+One GitHub App does sign-in, webhooks and the token each Run pushes with. Create it by hand at **GitHub → Settings → Developer settings → GitHub Apps → New GitHub App** (or under an organisation's settings).
 
 - **Homepage URL:** `https://<your domain>`
 - **Callback URL:** `https://<your domain>/auth/github/callback`
-- **Request user authorization (OAuth) during installation:** off. **Expire user authorization tokens:** either is fine; sign-in uses the token only once.
-- **Webhook:** set it active with the URL `https://<your domain>/webhooks/github` and a random secret. Keep the secret, since milestone 3 will read it. Until then, deliveries fail harmlessly.
+- **Request user authorization (OAuth) during installation:** off.
+- **Webhook:** active, URL `https://<your domain>/webhooks/github`, and a random **secret** (`openssl rand -hex 32`).
 
-Repository permissions (milestone 1 needs none of these, but later milestones do):
+Repository permissions:
 
-| Permission    | Access       | Used for                                          |
-| ------------- | ------------ | ------------------------------------------------- |
-| Contents      | Read & write | cloning, and pushing `sofa/<KEY>` branches        |
-| Issues        | Read & write | reading Work Items, posting Questions and Reports |
-| Pull requests | Read & write | opening and merging PRs                           |
-| Deployments   | Read-only    | `deployment_status` events for previews           |
-| Metadata      | Read-only    | required by GitHub                                |
+| Permission    | Access       | Used for                                                   |
+| ------------- | ------------ | ---------------------------------------------------------- |
+| Contents      | Read & write | cloning, and pushing `sofa/<KEY>` branches                 |
+| Issues        | Read & write | labelled issues, posting Questions and Reports as comments |
+| Pull requests | Read & write | the PRs a Run opens with `gh`                              |
+| Metadata      | Read-only    | required by GitHub                                         |
 
-Subscribe to these events: **Issues**, **Issue comment**, **Pull request**, **Deployment status**.
+Subscribe to these events: **Issues** and **Issue comment**. Installation events (`installation`, `installation_repositories`) come without subscribing.
 
-Then generate a **client secret**, and copy it with the **Client ID**. Later milestones will also need a **private key** and the **App ID**; you can generate those now. Install the app on the repositories Sofa Lite should work on.
+On the App's page, then:
+
+1. Note the **App ID** and the **Client ID**, and generate a **client secret**.
+2. Generate a **private key**. GitHub downloads a `.pem` file.
+3. **Install App** on the repositories Sofa Lite should work on. Sofa Lite lists them in the New project dialog.
 
 ## 2. Prepare the host
 
@@ -40,14 +43,17 @@ Edit `deploy/.env`:
 DOMAIN=sofa.example.com
 GITHUB_CLIENT_ID=Iv1....
 GITHUB_CLIENT_SECRET=...
+GITHUB_APP_ID=123456
+GITHUB_APP_PRIVATE_KEY=<the .pem on one line: awk 'NF {printf "%s\\n", $0}' key.pem>
+GITHUB_WEBHOOK_SECRET=<the webhook secret>
 ALLOWED_GITHUB_LOGINS=your-login,a-colleague
 DEV_LOGIN=
 SECRET_KEY=<openssl rand -base64 32>
 DOCKER_GID=<stat -c %g /var/run/docker.sock>
-GITHUB_TOKEN=<optional PAT for private repos and pushing>
+GITHUB_TOKEN=<optional PAT, only for ad-hoc Runs from the Runs page>
 ```
 
-Leave `DEV_LOGIN` empty: the manager refuses to start with it in production. Compose sets `NODE_ENV=production` and `PUBLIC_URL=https://$DOMAIN` itself, and the image sets `DATABASE_PATH=/data/sofa-lite.db`.
+Leave `DEV_LOGIN` empty: the manager refuses to start with it in production. Compose sets `NODE_ENV=production` and `PUBLIC_URL=https://$DOMAIN` itself, and the image sets `DATABASE_PATH=/data/sofa-lite.db`. Compose also puts the worker containers on its network, `sofa-lite` (`WORKER_NETWORK`), where they reach the MCP server at `http://manager:3000/mcp` (`WORKER_MCP_URL`).
 
 `SECRET_KEY` encrypts Runner API keys in the database; keep it, since a new key makes the stored ones unreadable. `DOCKER_GID` lets the manager, which runs as `node`, use the Docker socket.
 
@@ -76,7 +82,7 @@ curl https://sofa.example.com/healthz
 
 Caddy gets the certificate on its first request. The SQLite database lives in the `sofa-data` volume. Back it up with `docker compose -f deploy/compose.yml cp manager:/data ./backup`, which copies the WAL files alongside the database.
 
-## 5. Add a Runner
+## 5. Add a Runner and a Project
 
 On the **Runners** page, add one of:
 
@@ -87,7 +93,9 @@ On the **Runners** page, add one of:
   docker run -it --rm -v sofa-lite-claude-<id>:/claude sofa-lite-worker-claude claude auth login
   ```
 
-  Follow the link it prints and paste the code back. Every Run on that Runner mounts the volume at `/claude`. Deleting the Runner leaves the volume; remove it with `docker volume rm sofa-lite-claude-<id>`.
+  Follow the link it prints and paste the code back. Every Run on that Runner mounts the volume at `/claude`. Deleting the Runner also removes its volume.
+
+Then, on the **Projects** page, **New project**: pick a repository the App is installed on, a key such as `WEB`, the label (default `sofa`) and the default Runner. Labelling an issue there creates Work Item `WEB-1`; **Run** on its page starts the agent.
 
 ## Update
 
