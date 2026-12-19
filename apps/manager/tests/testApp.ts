@@ -1,8 +1,12 @@
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
 import { openDb } from '../src/db/index.ts'
+import type { DockerClient } from '../src/executor/docker.ts'
+import { createExecutor } from '../src/executor/executor.ts'
+import { createLive } from '../src/runs/live.ts'
+import { fakeDocker } from './fakeDocker.ts'
 
-export function testApp(env: NodeJS.ProcessEnv = {}) {
+export function testApp(env: NodeJS.ProcessEnv = {}, docker: DockerClient = fakeDocker().client) {
   const config = loadConfig({
     NODE_ENV: 'test',
     DEV_LOGIN: '1',
@@ -12,7 +16,9 @@ export function testApp(env: NodeJS.ProcessEnv = {}) {
     ...env,
   })
   const db = openDb(':memory:')
-  return { db, app: createApp(config, db) }
+  const live = createLive()
+  const executor = createExecutor({ db, docker, live, config })
+  return { db, config, executor, app: createApp(config, db, { executor, live }) }
 }
 
 export const cookieFrom = (response: Response, name: string) =>

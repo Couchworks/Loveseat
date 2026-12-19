@@ -25,6 +25,21 @@ const envSchema = z
           .filter(Boolean),
       ),
     DEV_LOGIN: flag,
+    WORKER_IMAGE: z.string().min(1).default('sofa-lite-worker-claude'),
+    GITHUB_TOKEN: z.string().default(''),
+    SECRET_KEY: z.string().default(''),
+    WORKER_ENV: z
+      .string()
+      .default('')
+      .transform((value) =>
+        Object.fromEntries(
+          value
+            .split(',')
+            .map((pair) => pair.trim().split('='))
+            .filter(([key, ...rest]) => key && rest.length > 0)
+            .map(([key, ...rest]) => [key, rest.join('=')]),
+        ),
+      ),
   })
   .refine((env) => !(env.DEV_LOGIN && env.NODE_ENV === 'production'), {
     message: 'DEV_LOGIN is refused when NODE_ENV=production',
@@ -33,6 +48,10 @@ const envSchema = z
   .refine((env) => env.NODE_ENV !== 'production' || (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET), {
     message: 'GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are required when NODE_ENV=production',
     path: ['GITHUB_CLIENT_ID'],
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.SECRET_KEY.length >= 16, {
+    message: 'SECRET_KEY (at least 16 characters) is required when NODE_ENV=production',
+    path: ['SECRET_KEY'],
   })
 
 export type Config = {
@@ -44,7 +63,13 @@ export type Config = {
   github: { clientId: string; clientSecret: string } | null
   allowedLogins: string[]
   devLogin: boolean
+  workerImage: string
+  githubToken: string | null
+  secretKey: string
+  workerEnv: Record<string, string>
 }
+
+const devSecretKey = 'sofa-lite-development-only-secret'
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = envSchema.safeParse(env)
@@ -64,5 +89,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         : null,
     allowedLogins: e.ALLOWED_GITHUB_LOGINS,
     devLogin: e.DEV_LOGIN,
+    workerImage: e.WORKER_IMAGE,
+    githubToken: e.GITHUB_TOKEN || null,
+    secretKey: e.SECRET_KEY || devSecretKey,
+    workerEnv: e.WORKER_ENV,
   }
 }
