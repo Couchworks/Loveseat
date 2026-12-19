@@ -22,7 +22,7 @@ export function AddRunnerDialog() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add a Runner</DialogTitle>
-          <DialogDescription>A Runner holds the Claude Code credentials that Runs use.</DialogDescription>
+          <DialogDescription>A Runner holds the Claude Code or Codex credentials that Runs use.</DialogDescription>
         </DialogHeader>
         <AddRunnerForm onAdded={() => setOpen(false)} />
       </DialogContent>

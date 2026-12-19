@@ -9,6 +9,8 @@ import { api } from '@/lib/api'
 import { projectPreviewsNames } from '@/lib/flowWords'
 import { projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
+import { vendorNames } from '@/lib/vendors'
+import { PhaseRunnersFields } from './PhaseRunnersFields'
 
 const noRunner = 'none'
 
@@ -19,12 +21,19 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
   const [label, setLabel] = useState(project.label)
   const [runnerId, setRunnerId] = useState(String(project.defaultRunnerId ?? noRunner))
   const [previews, setPreviews] = useState(project.previews)
+  const [phaseRunners, setPhaseRunners] = useState(project.phaseRunners)
 
   const saving = useMutation({
     mutationFn: () =>
       api('PATCH /api/projects/:key', {
         params: { key: project.key },
-        body: { name, label, defaultRunnerId: runnerId === noRunner ? null : Number(runnerId), previews },
+        body: {
+          name,
+          label,
+          defaultRunnerId: runnerId === noRunner ? null : Number(runnerId),
+          phaseRunners,
+          previews,
+        },
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey })
@@ -53,13 +62,17 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
       <Field id="edit-project-runner" label="Default Runner">
         <Dropdown
           options={[
-            ...runners.map((runner) => ({ value: String(runner.id), label: runner.name })),
+            ...runners.map((runner) => ({
+              value: String(runner.id),
+              label: `${runner.name} · ${vendorNames[runner.vendor]}`,
+            })),
             { value: noRunner, label: 'None: pick one for each Run' },
           ]}
           value={runnerId}
           onValueChange={setRunnerId}
         />
       </Field>
+      <PhaseRunnersFields runners={runners} value={phaseRunners} onChange={setPhaseRunners} />
       <Field
         id="edit-project-previews"
         label="Previews"

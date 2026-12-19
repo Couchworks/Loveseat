@@ -53,7 +53,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
       {workItems.data && workItems.data.workItems.length > 0 && (
         <WorkItemsTable workItems={workItems.data.workItems} showProject={false} />
       )}
-      <FlowView />
+      <FlowView project={project} />
     </Page>
   )
 }

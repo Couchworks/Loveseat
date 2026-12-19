@@ -4,6 +4,8 @@ import { Collapsible } from './Collapsible'
 import { InitEntry } from './InitEntry'
 import type { TranscriptItem } from './pairResults'
 import { ResultEntry } from './ResultEntry'
+import { ShellCallEntry } from './ShellCallEntry'
+import { ThinkingEntry } from './ThinkingEntry'
 import { ToolCallEntry } from './ToolCallEntry'
 
 export function EntryView({ item: { event, result } }: { item: TranscriptItem }) {
@@ -16,13 +18,13 @@ export function EntryView({ item: { event, result } }: { item: TranscriptItem })
     case 'text':
       return <Markdown>{entry.text}</Markdown>
     case 'thinking':
-      return (
-        <Collapsible summary={<span className="text-muted-foreground italic">Thinking</span>}>
-          <p className="text-muted-foreground text-sm whitespace-pre-wrap italic">{entry.text}</p>
-        </Collapsible>
-      )
+      return <ThinkingEntry text={entry.text} />
     case 'tool_call':
-      return <ToolCallEntry call={entry} result={result} />
+      return entry.name === 'Shell' ? (
+        <ShellCallEntry call={entry} result={result} />
+      ) : (
+        <ToolCallEntry call={entry} result={result} />
+      )
     case 'tool_result':
       return (
         <Collapsible summary={<span className="text-muted-foreground">Tool result</span>}>

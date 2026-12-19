@@ -1,6 +1,7 @@
 import type { Run } from '@sofa-lite/shared'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { VendorBadge } from '@/components/VendorBadge'
 import { costOf, countOf, durationBetween, momentOf } from '@/lib/format'
 import { RunStatusBadge } from './RunStatusBadge'
 
@@ -25,7 +26,13 @@ export function RunFacts({ run }: { run: Run }) {
     ['Runner', run.runnerName ?? 'deleted'],
     ['Repo', <span className="font-mono text-xs break-all">{run.repo}</span>],
     ['Branch', <span className="font-mono text-xs break-all">{run.branch || 'default'}</span>],
-    ['Model', <span className="font-mono text-xs">{run.model}</span>],
+    [
+      'Model',
+      <span key="model" className="flex flex-wrap items-center gap-1.5">
+        <VendorBadge vendor={run.vendor} />
+        <span className="font-mono text-xs">{run.model}</span>
+      </span>,
+    ],
     ['Queued', momentOf(run.createdAt)],
     ['Started', run.startedAt ? momentOf(run.startedAt) : '—'],
     ['Ended', run.endedAt ? momentOf(run.endedAt) : '—'],

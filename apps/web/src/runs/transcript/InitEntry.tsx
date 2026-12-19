@@ -1,4 +1,5 @@
 import type { TranscriptEntry } from '@sofa-lite/shared'
+import { vendorNames } from '@/lib/vendors'
 import { Collapsible } from './Collapsible'
 
 type Init = Extract<TranscriptEntry, { kind: 'init' }>
@@ -8,7 +9,8 @@ export function InitEntry({ init }: { init: Init }) {
     <Collapsible
       summary={
         <span className="text-muted-foreground">
-          Claude Code{init.version && ` ${init.version}`} started on <span className="font-mono">{init.model}</span>
+          {vendorNames[init.vendor ?? 'claude']}
+          {init.version && ` ${init.version}`} started on <span className="font-mono">{init.model}</span>
           {init.cwd && (
             <>
               {' '}
@@ -18,7 +20,7 @@ export function InitEntry({ init }: { init: Init }) {
         </span>
       }
     >
-      <p className="text-muted-foreground text-xs">Tools: {init.tools.join(', ') || 'none'}</p>
+      <p className="text-muted-foreground text-xs">Tools: {init.tools.join(', ') || 'not listed'}</p>
     </Collapsible>
   )
 }

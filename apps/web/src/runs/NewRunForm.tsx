@@ -7,20 +7,28 @@ import { Problem } from '@/components/Problem'
 import { Textarea } from '@/components/Textarea'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
-import { models } from '@/lib/models'
+import { modelOptions } from '@/lib/modelOptions'
+import { configQuery } from '@/lib/queries'
 import { runnersQuery } from '@/lib/runnerQueries'
 import { runsQuery } from '@/lib/runQueries'
+import { vendorNames } from '@/lib/vendors'
 
 export function NewRunForm() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const runners = useQuery(runnersQuery).data?.runners ?? []
+  const models = useQuery(configQuery).data?.models
   const [runnerId, setRunnerId] = useState('')
   const [repo, setRepo] = useState('')
   const [branch, setBranch] = useState('')
-  const [model, setModel] = useState('sonnet')
+  const [chosenModel, setModel] = useState('')
   const [prompt, setPrompt] = useState('')
   const chosenRunner = runnerId || String(runners[0]?.id ?? '')
+  const vendor = runners.find((runner) => String(runner.id) === chosenRunner)?.vendor ?? 'claude'
+  const options = modelOptions(models, vendor)
+  const model = options.some((option) => option.value === chosenModel)
+    ? chosenModel
+    : (models?.[vendor]?.medium ?? chosenModel)
 
   const starting = useMutation({
     mutationFn: () => api('POST /api/runs', { body: { runnerId: Number(chosenRunner), repo, branch, model, prompt } }),
@@ -43,7 +51,10 @@ export function NewRunForm() {
     <form onSubmit={submit} className="flex flex-col gap-4">
       <Field id="run-runner" label="Runner">
         <Dropdown
-          options={runners.map((runner) => ({ value: String(runner.id), label: runner.name }))}
+          options={runners.map((runner) => ({
+            value: String(runner.id),
+            label: `${runner.name} · ${vendorNames[runner.vendor]}`,
+          }))}
           value={chosenRunner}
           onValueChange={setRunnerId}
         />
@@ -66,7 +77,7 @@ export function NewRunForm() {
         />
       </div>
       <Field id="run-model" label="Model">
-        <Dropdown options={models} value={model} onValueChange={setModel} />
+        <Dropdown options={options} value={model} onValueChange={setModel} />
       </Field>
       <Field id="run-prompt" label="Prompt">
         <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} required />

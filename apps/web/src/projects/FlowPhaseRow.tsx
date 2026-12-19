@@ -1,4 +1,5 @@
-import type { Agent, FinishContract, Level, Phase } from '@sofa-lite/shared'
+import type { Agent, ConfigResponse, FinishContract, Level, Phase, Runner } from '@sofa-lite/shared'
+import { VendorBadge } from '@/components/VendorBadge'
 import { Badge } from '@/components/ui/Badge'
 import { TableCell, TableRow } from '@/components/ui/Table'
 import { patternNames } from '@/lib/flowWords'
@@ -20,7 +21,32 @@ const finishOf = (contract: FinishContract) => {
   return `${contract.outcomes.join(', ')}${fields.length > 0 ? ` with ${fields.join(', ')}` : ''}`
 }
 
-export function FlowPhaseRow({ phase, models }: { phase: Phase; models?: Record<Level, string> }) {
+type RunsOn = { runner: Runner; pinned: boolean } | null
+
+function RunnerCell({ phase, runsOn }: { phase: Phase; runsOn: RunsOn }) {
+  if (!phase.lead) return <span className="text-muted-foreground">—</span>
+  if (!runsOn) return <span className="text-muted-foreground">No Runner</span>
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span>{runsOn.runner.name}</span>
+      <span className="flex flex-wrap items-center gap-1">
+        <VendorBadge vendor={runsOn.runner.vendor} />
+        <span className="text-muted-foreground text-xs">{runsOn.pinned ? 'pinned' : 'default'}</span>
+      </span>
+    </div>
+  )
+}
+
+export function FlowPhaseRow({
+  phase,
+  models,
+  runsOn,
+}: {
+  phase: Phase
+  models?: ConfigResponse['models']
+  runsOn: RunsOn
+}) {
+  const levelModels = models?.[runsOn?.runner.vendor ?? 'claude']
   const notes = [
     phase.skippedOnSmallTrack && 'skipped on the small Track',
     phase.mayAsk && 'may ask',
@@ -33,11 +59,14 @@ export function FlowPhaseRow({ phase, models }: { phase: Phase; models?: Record<
       <TableCell className="font-medium">{phase.name}</TableCell>
       <TableCell>{patternNames[phase.pattern]}</TableCell>
       <TableCell>
+        <RunnerCell phase={phase} runsOn={runsOn} />
+      </TableCell>
+      <TableCell>
         <ul className="flex flex-col gap-1">
           {phase.panel.map((agent) => (
-            <AgentLine key={agent.name} agent={agent} models={models} />
+            <AgentLine key={agent.name} agent={agent} models={levelModels} />
           ))}
-          {phase.lead && <AgentLine agent={phase.lead} models={models} />}
+          {phase.lead && <AgentLine agent={phase.lead} models={levelModels} />}
           {!phase.lead && <li className="text-muted-foreground">A User</li>}
         </ul>
       </TableCell>

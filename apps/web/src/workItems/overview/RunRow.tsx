@@ -1,6 +1,7 @@
 import type { Run } from '@sofa-lite/shared'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
+import { vendorNames } from '@/lib/vendors'
 import { RunStatusBadge } from '@/runs/RunStatusBadge'
 
 export function RunRow({ run }: { run: Run }) {
@@ -12,7 +13,7 @@ export function RunRow({ run }: { run: Run }) {
     >
       <span className="font-medium">{run.role ?? 'A Run'}</span>
       <span className="text-muted-foreground">
-        Run {run.id} · {run.model}
+        Run {run.id} · {vendorNames[run.vendor]} · {run.model}
       </span>
       <span className="ml-auto">
         <RunStatusBadge status={run.status} />
