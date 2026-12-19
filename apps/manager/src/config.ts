@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
@@ -15,6 +16,9 @@ const envSchema = z
     WEB_DIST: z.string().optional(),
     GITHUB_CLIENT_ID: z.string().default(''),
     GITHUB_CLIENT_SECRET: z.string().default(''),
+    GITHUB_APP_ID: z.string().default(''),
+    GITHUB_APP_PRIVATE_KEY: z.string().default(''),
+    GITHUB_WEBHOOK_SECRET: z.string().default(''),
     ALLOWED_GITHUB_LOGINS: z
       .string()
       .default('')
@@ -26,6 +30,8 @@ const envSchema = z
       ),
     DEV_LOGIN: flag,
     WORKER_IMAGE: z.string().min(1).default('sofa-lite-worker-claude'),
+    WORKER_MCP_URL: z.union([z.literal(''), z.url()]).default(''),
+    WORKER_NETWORK: z.string().default(''),
     GITHUB_TOKEN: z.string().default(''),
     SECRET_KEY: z.string().default(''),
     WORKER_ENV: z
@@ -61,15 +67,23 @@ export type Config = {
   publicUrl: string
   webDist: string
   github: { clientId: string; clientSecret: string } | null
+  githubApp: { appId: string; privateKey: string } | null
+  webhookSecret: string | null
   allowedLogins: string[]
   devLogin: boolean
   workerImage: string
+  workerMcpUrl: string
+  workerNetwork: string | null
   githubToken: string | null
   secretKey: string
   workerEnv: Record<string, string>
 }
 
 const devSecretKey = 'sofa-lite-development-only-secret'
+
+// Accepts the PEM itself (with real or escaped newlines) or a path to it.
+const privateKeyOf = (value: string) =>
+  value.includes('-----BEGIN') ? value.replaceAll('\\n', '\n') : readFileSync(value, 'utf8')
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = envSchema.safeParse(env)
@@ -87,9 +101,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       e.GITHUB_CLIENT_ID && e.GITHUB_CLIENT_SECRET
         ? { clientId: e.GITHUB_CLIENT_ID, clientSecret: e.GITHUB_CLIENT_SECRET }
         : null,
+    githubApp:
+      e.GITHUB_APP_ID && e.GITHUB_APP_PRIVATE_KEY
+        ? { appId: e.GITHUB_APP_ID, privateKey: privateKeyOf(e.GITHUB_APP_PRIVATE_KEY) }
+        : null,
+    webhookSecret: e.GITHUB_WEBHOOK_SECRET || null,
     allowedLogins: e.ALLOWED_GITHUB_LOGINS,
     devLogin: e.DEV_LOGIN,
     workerImage: e.WORKER_IMAGE,
+    workerMcpUrl: e.WORKER_MCP_URL || `http://host.docker.internal:${e.PORT}/mcp`,
+    workerNetwork: e.WORKER_NETWORK || null,
     githubToken: e.GITHUB_TOKEN || null,
     secretKey: e.SECRET_KEY || devSecretKey,
     workerEnv: e.WORKER_ENV,

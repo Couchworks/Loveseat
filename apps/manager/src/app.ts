@@ -1,8 +1,11 @@
 import { Hono } from 'hono'
-import { apiRoutes, type Services } from './api.ts'
+import { apiRoutes } from './api.ts'
 import { authRoutes } from './auth/routes.ts'
 import type { Config } from './config.ts'
 import type { Db } from './db/index.ts'
+import { webhookRoutes } from './github/webhookRoutes.ts'
+import { mcpRoutes } from './mcp/routes.ts'
+import type { Services } from './services.ts'
 import { serveWeb } from './web.ts'
 
 export function createApp(config: Config, db: Db, services: Services) {
@@ -10,6 +13,8 @@ export function createApp(config: Config, db: Db, services: Services) {
   app.get('/healthz', (c) => c.json({ ok: true }))
   app.route('/auth', authRoutes(config, db))
   app.route('/api', apiRoutes(config, db, services))
+  app.route('/mcp', mcpRoutes(db, services.intake))
+  if (config.webhookSecret) app.route('/webhooks', webhookRoutes(config.webhookSecret, db, services.intake))
   serveWeb(app, config.webDist)
   return app
 }

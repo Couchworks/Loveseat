@@ -1,0 +1,80 @@
+import type { WorkItem, WorkItemState } from '@sofa-lite/shared'
+import { and, desc, eq } from 'drizzle-orm'
+import type { Db } from '../db/index.ts'
+import { projects, workItems, type ProjectRow, type WorkItemRow } from '../db/schema.ts'
+import { takeItemNumber } from '../projects/store.ts'
+
+export type WorkItemWithProject = { item: WorkItemRow; project: ProjectRow }
+
+export const toWorkItem = ({ item, project }: WorkItemWithProject): WorkItem => ({
+  id: item.id,
+  key: item.key,
+  projectKey: project.key,
+  repo: project.repo,
+  issueNumber: item.issueNumber,
+  issueUrl: `https://github.com/${project.repo}/issues/${item.issueNumber}`,
+  title: item.title,
+  body: item.body,
+  state: item.state,
+  createdAt: item.createdAt,
+  updatedAt: item.updatedAt,
+})
+
+const withProject = (db: Db) =>
+  db
+    .select({ item: workItems, project: projects })
+    .from(workItems)
+    .innerJoin(projects, eq(projects.id, workItems.projectId))
+
+export const listWorkItems = (db: Db, projectId?: number) =>
+  withProject(db)
+    .where(projectId === undefined ? undefined : eq(workItems.projectId, projectId))
+    .orderBy(desc(workItems.updatedAt))
+    .limit(500)
+    .all()
+
+export const findWorkItem = (db: Db, id: number) => withProject(db).where(eq(workItems.id, id)).get() ?? null
+
+export const findWorkItemByKey = (db: Db, key: string) => withProject(db).where(eq(workItems.key, key)).get() ?? null
+
+export const findWorkItemOfIssue = (db: Db, project: ProjectRow, issueNumber: number) =>
+  db
+    .select()
+    .from(workItems)
+    .where(and(eq(workItems.projectId, project.id), eq(workItems.issueNumber, issueNumber)))
+    .get() ?? null
+
+type Issue = { number: number; title: string; body: string | null }
+
+/** Creates the Work Item of an issue once; a second call for the same issue returns null. */
+export function createWorkItem(db: Db, project: ProjectRow, issue: Issue): WorkItemRow | null {
+  // better-sqlite3 runs the transaction on the one connection, so the queries inside may use `db`.
+  return db.transaction(() => {
+    if (findWorkItemOfIssue(db, project, issue.number)) return null
+    const number = takeItemNumber(db, project.id)
+    return db
+      .insert(workItems)
+      .values({
+        key: `${project.key}-${number}`,
+        projectId: project.id,
+        issueNumber: issue.number,
+        title: issue.title,
+        body: issue.body ?? '',
+      })
+      .returning()
+      .get()
+  })
+}
+
+export const updateWorkItem = (
+  db: Db,
+  id: number,
+  fields: Partial<Pick<WorkItemRow, 'state' | 'title' | 'body' | 'reportCommentId'>>,
+) =>
+  db
+    .update(workItems)
+    .set({ ...fields, updatedAt: new Date().toISOString() })
+    .where(eq(workItems.id, id))
+    .run()
+
+export const setState = (db: Db, id: number, state: WorkItemState) => updateWorkItem(db, id, { state })

@@ -5,10 +5,12 @@ export const fixtureLines = readFileSync(new URL('../../../worker/stub/transcrip
   .split('\n')
   .filter(Boolean)
 
+/** `hold` keeps the container running after its lines, as a real agent does while it calls tools. */
 type Script = { lines: string[]; exitCode?: number; hold?: Promise<void> }
 
 export function fakeDocker(script: (spec: ContainerSpec) => Script = () => ({ lines: fixtureLines })) {
   const started: ContainerSpec[] = []
+  const removedVolumes: string[] = []
   const client: DockerClient = {
     async start(spec) {
       started.push(spec)
@@ -31,6 +33,9 @@ export function fakeDocker(script: (spec: ContainerSpec) => Script = () => ({ li
       }
     },
     remove: async () => {},
+    removeVolume: async (name) => {
+      removedVolumes.push(name)
+    },
   }
-  return { client, started }
+  return { client, started, removedVolumes }
 }

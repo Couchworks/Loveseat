@@ -3,23 +3,28 @@ import { Hono } from 'hono'
 import { requireUser, type AuthEnv } from './auth/requireUser.ts'
 import type { Config } from './config.ts'
 import type { Db } from './db/index.ts'
-import type { Executor } from './executor/executor.ts'
+import { githubRoutes } from './github/routes.ts'
+import { projectRoutes } from './projects/routes.ts'
 import { runnerRoutes } from './runners/routes.ts'
-import type { Live } from './runs/live.ts'
 import { runRoutes } from './runs/routes.ts'
+import type { Services } from './services.ts'
 import { toUser } from './users.ts'
+import { questionRoutes } from './workItems/questionRoutes.ts'
+import { workItemRoutes } from './workItems/routes.ts'
 
-export type Services = { executor: Executor; live: Live }
-
-export function apiRoutes(config: Config, db: Db, { executor, live }: Services) {
+export function apiRoutes(config: Config, db: Db, { executor, live, intake, github, docker }: Services) {
   const api = new Hono<AuthEnv>()
 
   api.get('/config', (c) => c.json<ConfigResponse>({ devLogin: config.devLogin, githubLogin: config.github !== null }))
 
   api.use(requireUser(db))
   api.get('/me', (c) => c.json<MeResponse>({ user: toUser(c.var.user) }))
-  api.route('/runners', runnerRoutes(config, db, executor))
+  api.route('/runners', runnerRoutes(config, db, executor, docker))
   api.route('/runs', runRoutes(db, executor, live))
+  api.route('/github', githubRoutes(db, github))
+  api.route('/projects', projectRoutes(db))
+  api.route('/work-items', workItemRoutes(db, intake))
+  api.route('/questions', questionRoutes(db, intake))
   api.all('*', (c) => c.json({ error: 'not found' }, 404))
 
   return api

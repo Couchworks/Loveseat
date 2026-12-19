@@ -1,0 +1,27 @@
+import type { Config } from './config.ts'
+import type { Db } from './db/index.ts'
+import type { DockerClient } from './executor/docker.ts'
+import { createExecutor } from './executor/executor.ts'
+import type { GitHubClient } from './github/client.ts'
+import { createIntake } from './intake/intake.ts'
+import { createLive } from './runs/live.ts'
+
+export function createServices(config: Config, db: Db, docker: DockerClient, github: GitHubClient | null) {
+  const live = createLive()
+  let kick = () => {}
+  const intake = createIntake({ db, config, github, kick: () => kick() })
+  const executor = createExecutor({ db, docker, live, config, hooks: intake.hooks })
+  kick = executor.kick
+
+  // Waits until no Run and no GitHub write is in flight; tests use it to settle.
+  async function idle() {
+    do {
+      await executor.idle()
+      await intake.idle()
+    } while (executor.busy() || intake.busy())
+  }
+
+  return { executor, live, intake, github, docker, idle }
+}
+
+export type Services = ReturnType<typeof createServices>

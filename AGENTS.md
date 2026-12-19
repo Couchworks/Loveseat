@@ -35,7 +35,7 @@
 ## Project conventions
 
 - Node 24, pnpm workspaces, TypeScript strict. The manager runs `.ts` directly with Node's type stripping, so use only erasable syntax (no enums, no parameter properties) and import relative files with their `.ts` extension.
-- `@sofa-lite/shared` ships TS source. The manager may import only types from it (`import type`); runtime code there would not load inside the image's `node_modules`.
+- `@sofa-lite/shared` ships TS source, which both the web app and the manager import, runtime zod schemas included. Validate request bodies in the manager with the shared schemas; don't mirror them.
 
 ### Commands
 
@@ -46,6 +46,6 @@
 ### Where things go
 
 - `packages/shared/src`: zod schemas and the request/response types both sides use. Add each JSON route to `ApiRoutes`.
-- `apps/manager/src`: `app.ts` wires routes; `api.ts` holds `/api/*`; `auth/` holds sign-in; `db/` holds the Drizzle schema; `drizzle/` holds generated migrations.
+- `apps/manager/src`: `app.ts` wires routes; `api.ts` holds `/api/*`; `services.ts` builds the executor and intake; `auth/` holds sign-in; `github/` the App client and webhooks; `intake/` what moves a Work Item (brief, Report, Questions); `mcp/` the agent's tools; `db/` holds the Drizzle schema; `drizzle/` holds generated migrations.
 - `apps/web/src`: `pages/` one page per file, `shell/` the sidebar layout, `components/ui/` shadcn pieces (copied from Sofa; restyle there, not per page), `lib/` fetch helpers and TanStack Query options, `router.tsx` the route tree.
 - `deploy/`: Dockerfile, compose and Caddy for the VPS.

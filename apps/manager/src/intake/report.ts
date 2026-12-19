@@ -1,0 +1,48 @@
+import { desc, eq } from 'drizzle-orm'
+import { runs } from '../db/schema.ts'
+import { contributionsOf } from '../workItems/contributions.ts'
+import { findWorkItem, updateWorkItem } from '../workItems/store.ts'
+import { reportComment } from './comments.ts'
+import { tryGitHub, type IntakeContext } from './context.ts'
+
+/** Keeps one Report comment per Work Item, created on its first Run and edited in place afterwards. */
+export function createReporter(context: IntakeContext) {
+  const { db, config } = context
+  const chains = new Map<number, Promise<void>>()
+
+  async function write(workItemId: number) {
+    const found = findWorkItem(db, workItemId)
+    if (!found) return
+    const { item, project } = found
+    const run = db.select().from(runs).where(eq(runs.workItemId, item.id)).orderBy(desc(runs.id)).get() ?? null
+    if (!run && item.reportCommentId === null) return
+    const body = reportComment({
+      item,
+      run,
+      contribution: contributionsOf(db, item.id).at(-1) ?? null,
+      publicUrl: config.publicUrl,
+    })
+    const issue = { installationId: project.installationId, repo: project.repo, issueNumber: item.issueNumber }
+    if (item.reportCommentId !== null) {
+      await tryGitHub(context, `edit the Report of ${item.key}`, (github) =>
+        github.updateComment(issue, item.reportCommentId!, body),
+      )
+      return
+    }
+    const commentId = await tryGitHub(context, `post the Report of ${item.key}`, (github) =>
+      github.createComment(issue, body),
+    )
+    if (commentId !== null) updateWorkItem(db, item.id, { reportCommentId: commentId })
+  }
+
+  // One write at a time per Work Item, so two quick refreshes never post two Reports.
+  return function refresh(workItemId: number) {
+    const next = (chains.get(workItemId) ?? Promise.resolve()).then(() => write(workItemId))
+    const settled = next.catch((error) => console.error(`Report of Work Item ${workItemId}:`, error))
+    chains.set(workItemId, settled)
+    void settled.then(() => chains.get(workItemId) === settled && chains.delete(workItemId))
+    return settled
+  }
+}
+
+export type Refresh = ReturnType<typeof createReporter>

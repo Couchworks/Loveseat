@@ -1,0 +1,93 @@
+import { createHmac } from 'node:crypto'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import type { testApp } from './testApp.ts'
+import { webhookSecret } from './testApp.ts'
+
+type App = ReturnType<typeof testApp>['app']
+
+/** Connects to /mcp the way the worker's Claude Code does, with the Run's bearer token. */
+export async function connectAgent(app: App, token: string) {
+  const client = new Client({ name: 'test-agent', version: '1.0.0' })
+  const transport = new StreamableHTTPClientTransport(new URL('http://sofa.test/mcp'), {
+    requestInit: { headers: { authorization: `Bearer ${token}` } },
+    fetch: async (url, init) => app.request(String(url), init),
+  })
+  await client.connect(transport)
+  return client
+}
+
+export const textOf = (result: Awaited<ReturnType<Client['callTool']>>) =>
+  (result.content as { type: string; text: string }[]).map((part) => part.text).join('\n')
+
+export const sign = (body: string, secret = webhookSecret) =>
+  `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`
+
+export function deliver(app: App, event: string, payload: unknown, secret = webhookSecret) {
+  const body = JSON.stringify(payload)
+  return app.request('/webhooks/github', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-github-event': event,
+      'x-github-delivery': crypto.randomUUID(),
+      'x-hub-signature-256': sign(body, secret),
+    },
+    body,
+  })
+}
+
+export const repo = 'octo-org/web'
+const repository = { id: 1, name: 'web', full_name: repo, owner: { login: 'octo-org' } }
+const installation = { id: 42, account: { login: 'octo-org' } }
+
+export const installed = () => ({
+  action: 'created',
+  installation,
+  repositories: [{ id: 1, name: 'web', full_name: repo, private: false }],
+  sender: { login: 'octo', type: 'User' },
+})
+
+export const issue = { number: 7, title: 'Add a dark mode', body: 'The site needs a dark mode.', labels: [] }
+
+export const labeled = (label = 'sofa') => ({
+  action: 'labeled',
+  issue,
+  label: { name: label },
+  repository,
+  installation,
+  sender: { login: 'octo', type: 'User' },
+})
+
+export const commented = (body: string, login = 'octo', association = 'OWNER', type = 'User') => ({
+  action: 'created',
+  issue,
+  comment: { id: 99, body, user: { login, type }, author_association: association, performed_via_github_app: null },
+  repository,
+  installation,
+  sender: { login, type },
+})
+
+/** Installs the App, adds a Runner and a Project WEB on `repo`, as a User would. */
+export async function setUpProject(
+  app: App,
+  send: (method: string, path: string, body?: unknown) => Promise<Response>,
+) {
+  await deliver(app, 'installation', installed())
+  const runner = await send('POST', '/api/runners', {
+    name: 'Claude',
+    authKind: 'api_key',
+    apiKey: 'sk-ant-test',
+    concurrency: 1,
+  })
+  const { runner: created } = (await runner.json()) as { runner: { id: number } }
+  const project = await send('POST', '/api/projects', {
+    key: 'WEB',
+    name: 'Website',
+    repo,
+    label: 'sofa',
+    defaultRunnerId: created.id,
+  })
+  if (project.status !== 201) throw new Error(`Project not created: ${await project.text()}`)
+  return { runnerId: created.id }
+}

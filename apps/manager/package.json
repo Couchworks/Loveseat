@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@hono/node-server": "2.1.13",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@octokit/app": "16.1.5",
+    "@octokit/webhooks": "14.4.0",
     "@sofa-lite/shared": "workspace:*",
     "better-sqlite3": "13.2.0",
     "dockerode": "5.0.1",

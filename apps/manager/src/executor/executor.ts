@@ -8,6 +8,7 @@ import type { Live } from '../runs/live.ts'
 import { appendEvent, findRun, findRunRow, nextSeq, runsWithStatus, updateRun } from '../runs/store.ts'
 import { containerSpecOf } from './containerSpec.ts'
 import type { DockerClient, OutputLine, WorkerContainer } from './docker.ts'
+import { adHocHooks, type RunHooks } from './hooks.ts'
 import { isActive } from '../runs/status.ts'
 import { scrubberOf } from './scrub.ts'
 
@@ -22,14 +23,21 @@ export function createExecutor({
   docker,
   live,
   config,
+  hooks = adHocHooks(config),
 }: {
   db: Db
   docker: DockerClient
   live: Live
   config: Config
+  hooks?: RunHooks
 }) {
   const jobs = new Map<number, Job>()
   const running = new Set<Promise<void>>()
+
+  const track = (work: Promise<void>) => {
+    running.add(work)
+    void work.finally(() => running.delete(work))
+  }
 
   const publishStatus = (runId: number) => {
     const run = findRun(db, runId)
@@ -50,6 +58,7 @@ export function createExecutor({
       }),
     })
     publishStatus(runId)
+    track(hooks.ended(runId).catch((error) => console.error(`After Run ${runId} ended:`, error)))
   }
 
   async function execute(run: RunRow, runner: RunnerRow, job: Job) {
@@ -57,7 +66,7 @@ export function createExecutor({
     publishStatus(run.id)
 
     const apiKey = apiKeyOf(runner, config.secretKey)
-    const scrub = scrubberOf([apiKey, config.githubToken])
+    let scrub = scrubberOf([apiKey, config.githubToken])
     let seq = nextSeq(db, run.id)
     let result: Result | null = null
     const record = ({ stream, line }: OutputLine) => {
@@ -71,7 +80,9 @@ export function createExecutor({
     }
 
     try {
-      const container = await docker.start(containerSpecOf(run, runner, apiKey, config))
+      const prepared = await hooks.prepare(findRunRow(db, run.id)!)
+      scrub = scrubberOf([apiKey, config.githubToken, ...prepared.secrets])
+      const container = await docker.start(containerSpecOf(run, runner, apiKey, prepared.env, config))
       job.container = container
       updateRun(db, run.id, { containerId: container.id })
       if (job.cancelled) await container.kill()
@@ -80,7 +91,8 @@ export function createExecutor({
       await container.remove()
       const ended = result as Result | null
       const status = job.cancelled ? 'cancelled' : exitCode === 0 && !ended?.isError ? 'succeeded' : 'failed'
-      end(run.id, { status, exitCode, result: ended })
+      const problem = status === 'succeeded' ? hooks.problemWith(findRunRow(db, run.id)!) : null
+      end(run.id, { status: problem ? 'failed' : status, exitCode, error: problem, result: ended })
     } catch (error) {
       end(run.id, { status: job.cancelled ? 'cancelled' : 'failed', error: scrub(String(error)), result })
     }
@@ -101,11 +113,10 @@ export function createExecutor({
       jobs.set(run.id, job)
       const done = execute(run, runner, job).finally(() => {
         jobs.delete(run.id)
-        running.delete(done)
         kick()
       })
       job.done = done
-      running.add(done)
+      track(done)
     }
   }
 
@@ -131,8 +142,8 @@ export function createExecutor({
   }
 
   async function idle() {
-    while (running.size > 0) await Promise.all(running)
+    while (running.size > 0) await Promise.allSettled(running)
   }
 
-  return { kick, cancel, recover, idle }
+  return { kick, cancel, recover, idle, busy: () => running.size > 0 }
 }

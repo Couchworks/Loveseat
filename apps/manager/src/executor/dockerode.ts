@@ -38,7 +38,11 @@ export function dockerodeClient(docker = new Docker()): DockerClient {
         Env: Object.entries(spec.env).map(([key, value]) => `${key}=${value}`),
         Labels: spec.labels,
         Tty: false,
-        HostConfig: { Binds: spec.volume ? [`${spec.volume.name}:${spec.volume.target}`] : [] },
+        HostConfig: {
+          Binds: spec.volume ? [`${spec.volume.name}:${spec.volume.target}`] : [],
+          ExtraHosts: spec.extraHosts,
+          ...(spec.network && { NetworkMode: spec.network }),
+        },
       })
       // Attach before starting, so no early output is missed.
       const stream = await container.attach({ stream: true, stdout: true, stderr: true })
@@ -56,6 +60,11 @@ export function dockerodeClient(docker = new Docker()): DockerClient {
       docker
         .getContainer(containerId)
         .remove({ force: true })
+        .then(() => undefined, ignoreMissing),
+    removeVolume: (name) =>
+      docker
+        .getVolume(name)
+        .remove()
         .then(() => undefined, ignoreMissing),
   }
 }

@@ -1,5 +1,5 @@
-import type { TranscriptEntry } from '@sofa-lite/shared'
-import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import type { ContributionOutcome, TranscriptEntry, WorkItemState } from '@sofa-lite/shared'
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 const now = () => new Date().toISOString()
 
@@ -42,6 +42,9 @@ export const runs = sqliteTable(
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
     runnerId: integer('runner_id').references(() => runners.id, { onDelete: 'set null' }),
+    workItemId: integer('work_item_id').references(() => workItems.id, { onDelete: 'set null' }),
+    /** SHA-256 of the Run's MCP bearer token; the token works only while the Run is running. */
+    mcpTokenHash: text('mcp_token_hash'),
     repo: text('repo').notNull(),
     branch: text('branch').notNull(),
     prompt: text('prompt').notNull(),
@@ -60,7 +63,11 @@ export const runs = sqliteTable(
     startedAt: text('started_at'),
     endedAt: text('ended_at'),
   },
-  (table) => [index('runs_status').on(table.status)],
+  (table) => [
+    index('runs_status').on(table.status),
+    index('runs_work_item').on(table.workItemId),
+    uniqueIndex('runs_mcp_token').on(table.mcpTokenHash),
+  ],
 )
 
 export const runEvents = sqliteTable(
@@ -78,3 +85,79 @@ export const runEvents = sqliteTable(
 
 export type RunnerRow = typeof runners.$inferSelect
 export type RunRow = typeof runs.$inferSelect
+
+export const installations = sqliteTable('installations', {
+  /** GitHub's installation id. */
+  id: integer('id').primaryKey(),
+  account: text('account').notNull(),
+  repos: text('repos', { mode: 'json' }).$type<string[]>().notNull(),
+  updatedAt: text('updated_at').notNull().$defaultFn(now),
+})
+
+export const projects = sqliteTable('projects', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  key: text('key').notNull().unique(),
+  name: text('name').notNull(),
+  repo: text('repo').notNull(),
+  label: text('label').notNull().default('sofa'),
+  installationId: integer('installation_id').notNull(),
+  defaultRunnerId: integer('default_runner_id').references(() => runners.id, { onDelete: 'set null' }),
+  nextItemNumber: integer('next_item_number').notNull().default(1),
+  createdAt: text('created_at').notNull().$defaultFn(now),
+})
+
+export const workItems = sqliteTable(
+  'work_items',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    key: text('key').notNull().unique(),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    issueNumber: integer('issue_number').notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    state: text('state').$type<WorkItemState>().notNull().default('open'),
+    reportCommentId: integer('report_comment_id'),
+    createdAt: text('created_at').notNull().$defaultFn(now),
+    updatedAt: text('updated_at').notNull().$defaultFn(now),
+  },
+  (table) => [uniqueIndex('work_items_issue').on(table.projectId, table.issueNumber)],
+)
+
+export const questions = sqliteTable(
+  'questions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    workItemId: integer('work_item_id')
+      .notNull()
+      .references(() => workItems.id, { onDelete: 'cascade' }),
+    runId: integer('run_id').references(() => runs.id, { onDelete: 'set null' }),
+    text: text('text').notNull(),
+    issueCommentId: integer('issue_comment_id'),
+    answer: text('answer'),
+    answeredBy: text('answered_by'),
+    answeredAt: text('answered_at'),
+    askedAt: text('asked_at').notNull().$defaultFn(now),
+  },
+  (table) => [index('questions_work_item').on(table.workItemId)],
+)
+
+export const contributions = sqliteTable(
+  'contributions',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    runId: integer('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    markdown: text('markdown').notNull(),
+    outcome: text('outcome').$type<ContributionOutcome>().notNull(),
+    createdAt: text('created_at').notNull().$defaultFn(now),
+  },
+  (table) => [index('contributions_run').on(table.runId)],
+)
+
+export type ProjectRow = typeof projects.$inferSelect
+export type WorkItemRow = typeof workItems.$inferSelect
+export type QuestionRow = typeof questions.$inferSelect
+export type ContributionRow = typeof contributions.$inferSelect
