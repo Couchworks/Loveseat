@@ -17,6 +17,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "worker:build": "docker build -t sofa-lite-worker-claude --target claude worker",
+    "worker:build:codex": "docker build -t sofa-lite-worker-codex --target codex worker",
     "worker:build:stub": "docker build -t sofa-lite-worker-stub -f worker/stub/Dockerfile worker"
   },
   "devDependencies": {

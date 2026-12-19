@@ -38,7 +38,7 @@ export function playOf(workItem, env = {}, shown = {}) {
   const finish = (outcome, fields = {}, note = '') => ({
     tool: 'finish',
     input: {
-      summary: `The stub of Claude Code played the ${role} in the ${phase}.${note ? ` ${note}` : ''}\n\nNo code was changed: this Run played back a recorded transcript.`,
+      summary: `The stub of ${env.SOFA_VENDOR === 'codex' ? 'Codex' : 'Claude Code'} played the ${role} in the ${phase}.${note ? ` ${note}` : ''}\n\nNo code was changed: this Run played back a recorded transcript.`,
       outcome,
       fields,
     },

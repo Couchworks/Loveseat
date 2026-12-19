@@ -1,8 +1,5 @@
-import { readFileSync } from 'node:fs'
-
 // Just enough of MCP's streamable HTTP client for the stub: JSON-RPC over POST, answered as JSON or SSE.
-export function mcpClientFrom(configPath) {
-  const { url, headers } = JSON.parse(readFileSync(configPath, 'utf8')).mcpServers.sofa
+export function mcpClient(url, headers) {
   let nextId = 1
 
   async function post(message) {

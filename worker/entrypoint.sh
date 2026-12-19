@@ -1,5 +1,5 @@
 #!/bin/sh
-# With arguments, run them instead of a Run: `claude --version`, `claude auth login`.
+# With arguments, run them instead of a Run: `claude --version`, `codex login --device-auth`.
 [ $# -gt 0 ] && exec "$@"
 
 set -eu
@@ -25,21 +25,12 @@ if [ -n "${SOFA_BRANCH:-}" ]; then
   fi
 fi
 
-# A Run on a Work Item reaches Sofa Lite's MCP server (read_work_item, ask, finish, uploads) with its own bearer token.
-# A Showcase Run also gets a browser: the Playwright MCP, with SOFA_BROWSER_HOST_RULES mapping local Preview hosts.
-if [ -n "${SOFA_MCP_URL:-}" ] && [ -n "${SOFA_RUN_TOKEN:-}" ]; then
+# A Showcase Run gets a browser: the Playwright MCP, with SOFA_BROWSER_HOST_RULES mapping local Preview hosts.
+if [ "${SOFA_BROWSER:-}" = 1 ]; then
   mkdir -p /tmp/sofa
-  browser=''
-  if [ "${SOFA_BROWSER:-}" = 1 ]; then
-    args=''
-    [ -n "${SOFA_BROWSER_HOST_RULES:-}" ] && args="\"--host-resolver-rules=$SOFA_BROWSER_HOST_RULES\""
-    printf '{"browser":{"launchOptions":{"args":[%s]}}}' "$args" > /tmp/sofa/playwright.json
-    browser=',"playwright":{"type":"stdio","command":"playwright-mcp","args":["--headless","--browser","chromium","--no-sandbox","--isolated","--output-dir","/tmp/sofa/browser","--config","/tmp/sofa/playwright.json"]}'
-  fi
-  printf '{"mcpServers":{"sofa":{"type":"http","url":"%s","headers":{"Authorization":"Bearer %s"}}%s}}' \
-    "$SOFA_MCP_URL" "$SOFA_RUN_TOKEN" "$browser" > /tmp/sofa/mcp.json
-  set -- --mcp-config /tmp/sofa/mcp.json --strict-mcp-config
+  args=''
+  [ -n "${SOFA_BROWSER_HOST_RULES:-}" ] && args="\"--host-resolver-rules=$SOFA_BROWSER_HOST_RULES\""
+  printf '{"browser":{"launchOptions":{"args":[%s]}}}' "$args" > /tmp/sofa/playwright.json
 fi
 
-exec claude -p "$SOFA_PROMPT" --model "$SOFA_MODEL" --output-format stream-json --verbose \
-  --no-session-persistence --permission-mode bypassPermissions "$@" < /dev/null
+exec "sofa-run-${SOFA_VENDOR:-claude}"

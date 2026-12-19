@@ -1,4 +1,4 @@
-# Targets: `claude` now; `codex` joins `base` in a later milestone.
+# Targets: `claude` (Claude Code) and `codex` (Codex), on the same base.
 FROM node:22-slim AS base
 ARG TARGETARCH
 ARG GH_VERSION=2.108.0
@@ -21,6 +21,8 @@ RUN npm install -g "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
  && chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH"
 RUN useradd -m worker && mkdir /work && chown worker /work
 COPY entrypoint.sh /usr/local/bin/sofa-entrypoint
+COPY run-claude.sh /usr/local/bin/sofa-run-claude
+COPY run-codex.sh /usr/local/bin/sofa-run-codex
 COPY sofa-upload.mjs /usr/local/bin/sofa-upload
 ENV GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1
 WORKDIR /work
@@ -31,4 +33,11 @@ ARG CLAUDE_CODE_VERSION=2.1.353
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 RUN mkdir /claude && chown worker /claude
 ENV CLAUDE_CONFIG_DIR=/claude CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+USER worker
+
+FROM base AS codex
+ARG CODEX_VERSION=0.179.0
+RUN npm install -g "@openai/codex@${CODEX_VERSION}"
+RUN mkdir /codex && chown worker /codex
+ENV CODEX_HOME=/codex
 USER worker
