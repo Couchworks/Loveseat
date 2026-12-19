@@ -35,5 +35,5 @@ export async function drivePhase(context: FlowContext, found: WorkItemWithProjec
     await context.refresh(found.item.id)
     return
   }
-  await completePhase(context, found, findPhaseRun(context.db, current.id)!, progress.lead)
+  await completePhase(context, found, findPhaseRun(context.db, current.id)!)
 }

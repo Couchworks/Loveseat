@@ -72,3 +72,36 @@ it('skips Integrate when the pull request merges cleanly', async () => {
   })
   expect(flow.details().runs.some((run) => run.role === 'Integrator')).toBe(false)
 })
+
+it('retries a Review whose Lead finished blocked by running only the Lead again, over the same Findings', async () => {
+  const flow = flowWithFakeExecutor()
+  let blockedOnce = false
+  const leadBlocksOnce: Agent = (run, workItem, shown) => {
+    if (run.role !== 'Lead' || blockedOnce) return stubAgent()(run, workItem, shown)
+    blockedOnce = true
+    return { tool: 'finish', input: { summary: 'Stuck.', outcome: 'blocked', fields: {} } }
+  }
+  await flow.label()
+  await flow.play(leadBlocksOnce)
+  expect(flow.details().workItem).toMatchObject({
+    phase: 'review',
+    status: 'failed',
+    waitReason: 'The Lead finished blocked. Read its Contribution, then Retry.',
+  })
+
+  await flow.intake.retry(flow.found())
+  const roles = await flow.play()
+
+  expect(roles.slice(0, 2)).toEqual(['Lead', 'Builder'])
+  expect(phasesOf(flow).filter((phaseRun) => phaseRun.phase === 'review')).toEqual([
+    { phase: 'review', status: 'done', loop: 0 },
+    { phase: 'review', status: 'done', loop: 1 },
+  ])
+  expect(flow.details().findings.map(({ loop, decision }) => `${loop} ${decision}`)).toEqual([
+    '0 fix',
+    '0 fix',
+    '1 dismiss',
+    '1 dismiss',
+  ])
+  expect(flow.details().workItem).toMatchObject({ phase: 'validate', status: 'waiting_validation' })
+})

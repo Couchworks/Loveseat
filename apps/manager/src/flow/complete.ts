@@ -1,9 +1,7 @@
-import { blocked, phaseOf, reviewLoopCap } from '@sofa-lite/shared'
+import { phaseOf, reviewLoopCap } from '@sofa-lite/shared'
 import type { PhaseRunRow } from '../db/schema.ts'
-import type { ContributionOfRun } from '../workItems/contributions.ts'
 import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'
-import { failPhase } from './drive.ts'
 import { findingsOfPhaseRun } from './findings.ts'
 import { endPhaseRun, updatePhaseRun } from './phaseRuns.ts'
 import { reload } from './reload.ts'
@@ -24,25 +22,12 @@ async function loopedBack(context: FlowContext, found: WorkItemWithProject, phas
 }
 
 /** Its Pattern is through: the Phase waits at its Gate, loops back, or hands over to the next Phase. */
-export async function completePhase(
-  context: FlowContext,
-  found: WorkItemWithProject,
-  phaseRun: PhaseRunRow,
-  lead: ContributionOfRun | null,
-) {
+export async function completePhase(context: FlowContext, found: WorkItemWithProject, phaseRun: PhaseRunRow) {
   // Two Runs ending together may both drive the Phase Run through; only the first completes it.
   if (phaseRun.completedAt) return
   const completed = updatePhaseRun(context.db, phaseRun.id, { completedAt: new Date().toISOString() })
   const phase = phaseOf(phaseRun.phase)
 
-  if (lead?.contribution.outcome === blocked) {
-    return failPhase(
-      context,
-      found,
-      completed,
-      `The ${lead.run.role} finished blocked. Read its Contribution, then Retry.`,
-    )
-  }
   if (phase.key === 'review' && (await loopedBack(context, found, completed))) return
 
   if (phase.gate === 'approve') {

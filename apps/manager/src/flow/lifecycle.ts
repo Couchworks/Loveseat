@@ -1,6 +1,7 @@
-import { phaseOf } from '@sofa-lite/shared'
+import { blocked, phaseOf } from '@sofa-lite/shared'
 import type { QuestionRow, RunRow } from '../db/schema.ts'
 import { activeRunsOfWorkItem, findRunRow } from '../runs/store.ts'
+import { contributionOfRun } from '../workItems/contributions.ts'
 import { closeQuestionsOf } from '../workItems/questions.ts'
 import { findWorkItem, setFlow, type WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'
@@ -21,6 +22,11 @@ export async function runEnded(context: FlowContext, run: RunRow) {
   if (run.status !== 'succeeded') {
     const why = run.error ? `: ${run.error}` : '.'
     return failPhase(context, found, phaseRun, `Run ${run.id} of the ${run.role} ${run.status}${why}`)
+  }
+  // Failing here, before the Pattern completes, keeps the attempt open: Retry reruns only the lead, over the same
+  // Contributions and Findings.
+  if (run.step === 'lead' && contributionOfRun(context.db, run.id)?.outcome === blocked) {
+    return failPhase(context, found, phaseRun, `The ${run.role} finished blocked. Read its Contribution, then Retry.`)
   }
   await drivePhase(context, found, phaseRun)
 }
