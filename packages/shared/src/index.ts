@@ -1,4 +1,5 @@
 export * from './api.ts'
+export * from './artifacts.ts'
 export * from './project.ts'
 export * from './run.ts'
 export * from './runner.ts'

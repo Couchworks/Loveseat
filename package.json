@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @sofa-lite/manager --filter @sofa-lite/web dev",
     "dev:webhooks": "node --env-file-if-exists=.env scripts/devWebhooks.ts",
+    "dev:artifacts": "pnpm --filter @sofa-lite/artifacts dev",
     "build": "pnpm -r build",
     "start": "pnpm --filter @sofa-lite/manager start",
     "typecheck": "pnpm -r typecheck",

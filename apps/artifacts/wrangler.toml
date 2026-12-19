@@ -1,0 +1,26 @@
+# Production config. Replace example.com with your domain; see README.md in this folder.
+name = "sofa-lite-artifacts"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+send_metrics = false
+routes = [
+  { pattern = "artifacts.example.com/*", zone_name = "example.com" },
+  { pattern = "*.preview.example.com/*", zone_name = "example.com" },
+]
+
+[vars]
+PREVIEW_DOMAIN = "preview.example.com"
+
+# ARTIFACTS_SIGNING_SECRET is a secret: wrangler secret put ARTIFACTS_SIGNING_SECRET
+
+[[r2_buckets]]
+binding = "ARTIFACTS"
+bucket_name = "sofa-lite-artifacts"
+
+# Local development (`pnpm dev:artifacts`): no routes, so wrangler dev keeps each request's own host, and
+# previews answer at http://<branch slug>--<project>.localhost:8787.
+[env.dev]
+routes = []
+vars = { PREVIEW_DOMAIN = "localhost" }
+r2_buckets = [{ binding = "ARTIFACTS", bucket_name = "sofa-lite-artifacts-dev" }]

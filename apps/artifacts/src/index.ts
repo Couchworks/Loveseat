@@ -1,0 +1,31 @@
+import { previewPrefixOfHost } from '@sofa-lite/shared/artifacts'
+import { servePreview } from './preview.ts'
+import { serveRunFile } from './runs.ts'
+import { upload } from './upload.ts'
+
+const notFound = () => new Response('Not found.', { status: 404 })
+
+function safeDecode(path: string) {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return null
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url)
+    const previewPrefix = previewPrefixOfHost(request.headers.get('host') ?? url.host, env.PREVIEW_DOMAIN)
+    const reading = request.method === 'GET' || request.method === 'HEAD'
+    if (previewPrefix) return reading ? servePreview(env, previewPrefix, url.pathname, request.method) : notFound()
+
+    const path = safeDecode(url.pathname)
+    if (path === null) return new Response('Bad path.', { status: 400 })
+    if (request.method === 'PUT' && path.startsWith('/upload/'))
+      return upload(request, env, path.slice('/upload/'.length))
+    if (reading && path.startsWith('/runs/')) return serveRunFile(env, path.slice(1), request.method)
+    if (reading && path === '/') return new Response('Sofa Lite artifacts.\n')
+    return notFound()
+  },
+} satisfies ExportedHandler<Env>

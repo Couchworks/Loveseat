@@ -1,0 +1,20 @@
+{
+  "name": "@sofa-lite/artifacts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --env dev --port 8787 --persist-to .wrangler/state --env-file ../../.env",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@sofa-lite/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.0",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}

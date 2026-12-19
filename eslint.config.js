@@ -4,7 +4,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['**/dist/', '**/node_modules/', 'apps/manager/drizzle/'] },
+  { ignores: ['**/dist/', '**/node_modules/', '**/.wrangler/', 'apps/manager/drizzle/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: { ...globals.node } } },
