@@ -1,0 +1,83 @@
+import type { PhaseKey } from '@sofa-lite/shared'
+import { activeRunsOfWorkItem } from '../runs/store.ts'
+import { closeQuestionsOf } from '../workItems/questions.ts'
+import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
+import { FlowRefused, type FlowContext } from './context.ts'
+import { drivePhase } from './drive.ts'
+import { endPhaseRun, latestPhaseRun, updatePhaseRun } from './phaseRuns.ts'
+import { reload } from './reload.ts'
+import { advance, startPhase } from './startPhase.ts'
+
+const activeStatuses = ['running', 'waiting_question', 'waiting_gate', 'waiting_validation', 'failed']
+
+function refuseUnless(found: WorkItemWithProject, status: WorkItemWithProject['item']['status'], what: string) {
+  if (found.item.status !== status) throw new FlowRefused(`${found.item.key} doesn't wait for ${what}.`)
+}
+
+const currentPhaseRun = (context: FlowContext, found: WorkItemWithProject) =>
+  latestPhaseRun(context.db, found.item.id, found.item.phase)
+
+/** Approves the Phase at its Gate. A Work Item reopened mid-Phase has nothing to approve yet, so its Phase starts again. */
+export async function approve(context: FlowContext, found: WorkItemWithProject, by: string) {
+  refuseUnless(found, 'waiting_gate', 'an approval')
+  const phaseRun = currentPhaseRun(context, found)
+  if (phaseRun?.status === 'waiting_gate') {
+    endPhaseRun(context.db, phaseRun.id, 'done', by)
+    return advance(context, reload(context, found), phaseRun.phase)
+  }
+  return startPhase(context, found, found.item.phase, { force: true })
+}
+
+/** Sends the Phase at its Gate back to run again with the note; from Validate, it goes back to Implement. */
+export async function sendBack(context: FlowContext, found: WorkItemWithProject, note: string, by: string) {
+  const validating = found.item.status === 'waiting_validation'
+  if (!validating) refuseUnless(found, 'waiting_gate', 'a decision')
+  const phaseRun = currentPhaseRun(context, found)
+  if (phaseRun) endPhaseRun(context.db, phaseRun.id, 'sent_back', by)
+  if (validating) {
+    updateWorkItem(context.db, found.item.id, { reviewLoop: 0 })
+    return startPhase(context, reload(context, found), 'implement', { note, noteBy: by, loop: 0 })
+  }
+  return startPhase(context, found, found.item.phase, { note, noteBy: by, loop: phaseRun?.loop, force: true })
+}
+
+/** Squash-merges the pull request and ends the Work Item done. */
+export async function accept(context: FlowContext, found: WorkItemWithProject, by: string) {
+  refuseUnless(found, 'waiting_validation', 'validation')
+  const { item, project } = found
+  if (!item.prNumber) throw new FlowRefused(`${item.key} has no pull request to merge. Send it back to Implement.`)
+  if (!context.github) throw new FlowRefused('Sofa Lite has no GitHub App, so it cannot merge the pull request.')
+  try {
+    const ref = { installationId: project.installationId, repo: project.repo }
+    await context.github.squashMerge(ref, item.prNumber, `${item.key}: ${item.title} (#${item.prNumber})`)
+  } catch (error) {
+    throw new FlowRefused(`GitHub did not merge ${project.repo}#${item.prNumber}: ${(error as Error).message}`)
+  }
+  updateWorkItem(context.db, item.id, { prMerged: true })
+  const phaseRun = currentPhaseRun(context, found)
+  if (phaseRun) endPhaseRun(context.db, phaseRun.id, 'done', by)
+  setFlow(context.db, item.id, 'done')
+  await context.refresh(item.id)
+}
+
+/** Retries the failed Phase: its Runs that ended well count, the rest run again. */
+export async function retry(context: FlowContext, found: WorkItemWithProject) {
+  refuseUnless(found, 'failed', 'a retry')
+  const phaseRun = currentPhaseRun(context, found)
+  if (phaseRun?.status !== 'failed' || phaseRun.completedAt) {
+    return startPhase(context, found, found.item.phase, { force: true })
+  }
+  const running = updatePhaseRun(context.db, phaseRun.id, { status: 'running' })
+  setFlow(context.db, found.item.id, 'running')
+  await drivePhase(context, reload(context, found), running)
+}
+
+/** Stops whatever the Work Item is doing and starts a Phase afresh, even one it went past. */
+export async function runAgain(context: FlowContext, found: WorkItemWithProject, phase: PhaseKey) {
+  if (found.item.status === 'closed') throw new FlowRefused(`${found.item.key} is closed.`)
+  const phaseRun = currentPhaseRun(context, found)
+  if (phaseRun && activeStatuses.includes(phaseRun.status)) endPhaseRun(context.db, phaseRun.id, 'stopped')
+  closeQuestionsOf(context.db, found.item.id)
+  for (const run of activeRunsOfWorkItem(context.db, found.item.id)) await context.cancel(run.id)
+  await startPhase(context, reload(context, found), phase, { force: true })
+}

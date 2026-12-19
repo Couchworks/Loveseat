@@ -13,8 +13,8 @@ const accountOf = (account: unknown) =>
 export function webhookRoutes(secret: string, db: Db, intake: Intake) {
   const webhooks = new Webhooks({ secret })
 
-  webhooks.on('issues.labeled', ({ payload }) => {
-    if (payload.label) intake.issueLabeled(payload.repository.full_name, payload.label.name, payload.issue)
+  webhooks.on('issues.labeled', async ({ payload }) => {
+    if (payload.label) await intake.issueLabeled(payload.repository.full_name, payload.label.name, payload.issue)
   })
   webhooks.on('issues.closed', ({ payload }) => intake.issueClosed(payload.repository.full_name, payload.issue.number))
   webhooks.on('issues.reopened', ({ payload }) =>

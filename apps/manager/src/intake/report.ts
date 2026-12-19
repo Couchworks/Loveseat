@@ -1,11 +1,11 @@
-import { desc, eq } from 'drizzle-orm'
-import { runs } from '../db/schema.ts'
+import { findingsOf, toFinding } from '../flow/findings.ts'
+import { phaseRunsOf } from '../flow/phaseRuns.ts'
 import { contributionsOf } from '../workItems/contributions.ts'
 import { findWorkItem, updateWorkItem } from '../workItems/store.ts'
-import { reportComment } from './comments.ts'
 import { tryGitHub, type IntakeContext } from './context.ts'
+import { reportComment } from './reportComment.ts'
 
-/** Keeps one Report comment per Work Item, created on its first Run and edited in place afterwards. */
+/** Keeps one Report comment per Work Item, created when its Flow starts and edited in place afterwards. */
 export function createReporter(context: IntakeContext) {
   const { db, config } = context
   const chains = new Map<number, Promise<void>>()
@@ -14,12 +14,13 @@ export function createReporter(context: IntakeContext) {
     const found = findWorkItem(db, workItemId)
     if (!found) return
     const { item, project } = found
-    const run = db.select().from(runs).where(eq(runs.workItemId, item.id)).orderBy(desc(runs.id)).get() ?? null
-    if (!run && item.reportCommentId === null) return
+    const phaseRuns = phaseRunsOf(db, item.id)
+    if (phaseRuns.length === 0 && item.reportCommentId === null) return
     const body = reportComment({
       item,
-      run,
-      contribution: contributionsOf(db, item.id).at(-1) ?? null,
+      phaseRuns,
+      latest: contributionsOf(db, item.id).at(-1) ?? null,
+      findings: findingsOf(db, item.id).map(toFinding),
       publicUrl: config.publicUrl,
     })
     const issue = { installationId: project.installationId, repo: project.repo, issueNumber: item.issueNumber }

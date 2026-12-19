@@ -1,77 +1,60 @@
-import type { ContributionOutcome } from '@sofa-lite/shared'
+import { phaseOf } from '@sofa-lite/shared'
 import type { RunRow } from '../db/schema.ts'
-import { contributionOfRun, contributionsOf, createContribution } from '../workItems/contributions.ts'
-import { createQuestion, questionOfRun, questionsOf, setQuestionComment } from '../workItems/questions.ts'
-import { findWorkItem, setState } from '../workItems/store.ts'
+import { FlowRefused, type FlowContext } from '../flow/context.ts'
+import { finish as finishPhaseRun } from '../flow/finish.ts'
+import { asked } from '../flow/lifecycle.ts'
+import { findPhaseRun } from '../flow/phaseRuns.ts'
+import { contributionOfRun } from '../workItems/contributions.ts'
+import { createQuestion, questionOfRun, setQuestionComment } from '../workItems/questions.ts'
+import { findWorkItem } from '../workItems/store.ts'
 import { questionComment } from './comments.ts'
-import { tryGitHub, type IntakeContext } from './context.ts'
-import type { Refresh } from './report.ts'
+import { tryGitHub } from './context.ts'
+import { readWorkItem as describe } from './readWorkItem.ts'
 
-export class ToolRefused extends Error {}
+const stop = 'Stop now: end your turn without calling any more tools.'
 
-function workItemOf(context: IntakeContext, run: RunRow) {
+function flowOf(context: FlowContext, run: RunRow) {
   const found = run.workItemId ? findWorkItem(context.db, run.workItemId) : null
-  if (!found) throw new ToolRefused('This Run has no Work Item.')
-  return found
+  const phaseRun = run.phaseRunId ? findPhaseRun(context.db, run.phaseRunId) : null
+  if (!found || !phaseRun) throw new FlowRefused('This Run has no Work Item.')
+  const phase = phaseOf(phaseRun.phase)
+  const agent = [phase.lead, ...phase.panel].find((one) => one?.name === run.role)
+  if (!agent) throw new FlowRefused(`The ${phase.name} has no ${run.role}.`)
+  return { found, phaseRun, phase, agent }
 }
 
-function refuseIfEnded(context: IntakeContext, run: RunRow) {
-  if (contributionOfRun(context.db, run.id)) throw new ToolRefused('This Run already finished. Stop now.')
-  if (questionOfRun(context.db, run.id)) throw new ToolRefused('This Run already asked its Question. Stop now.')
+function refuseIfEnded(context: FlowContext, run: RunRow) {
+  if (contributionOfRun(context.db, run.id)) throw new FlowRefused(`This Run already finished. ${stop}`)
+  if (questionOfRun(context.db, run.id)) throw new FlowRefused(`This Run already asked its Question. ${stop}`)
 }
 
-export function readWorkItem(context: IntakeContext, run: RunRow) {
-  const { item, project } = workItemOf(context, run)
-  const contributions = contributionsOf(context.db, item.id)
-  const questions = questionsOf(context.db, item.id)
-  return [
-    `# ${item.key}: ${item.title}`,
-    `Issue ${project.repo}#${item.issueNumber}, state ${item.state}.`,
-    `## The issue\n\n${item.body.trim() || '_No body._'}`,
-    `## Contributions of earlier Runs\n\n${
-      contributions.length === 0
-        ? '_None yet._'
-        : contributions.map((c) => `### Run ${c.runId} (${c.outcome})\n\n${c.markdown.trim()}`).join('\n\n')
-    }`,
-    `## Questions\n\n${
-      questions.length === 0
-        ? '_None yet._'
-        : questions
-            .map(({ question: q }) =>
-              q.answer
-                ? `### Asked by Run ${q.runId}\n\n${q.text.trim()}\n\n**Answer from ${q.answeredBy}:**\n\n${q.answer.trim()}`
-                : `### Asked by Run ${q.runId}\n\n${q.text.trim()}\n\n_Not answered yet._`,
-            )
-            .join('\n\n')
-    }`,
-  ].join('\n\n')
+export function readWorkItem(context: FlowContext, run: RunRow) {
+  const { found, phaseRun, agent } = flowOf(context, run)
+  return describe(context.db, found, phaseRun, run, agent)
 }
 
-export async function ask(context: IntakeContext, refresh: Refresh, run: RunRow, text: string) {
-  const { item, project } = workItemOf(context, run)
+export async function ask(context: FlowContext, run: RunRow, text: string) {
+  const { found, phaseRun, phase } = flowOf(context, run)
   refuseIfEnded(context, run)
+  if (!phase.mayAsk || run.step !== 'lead') {
+    throw new FlowRefused(`This Run of the ${phase.name} can't ask a Question. Finish \`blocked\` and say why instead.`)
+  }
+  const { item, project } = found
   const question = createQuestion(context.db, item.id, run.id, text)
-  setState(context.db, item.id, 'waiting')
+  asked(context, found, phaseRun.id, run)
   const issue = { installationId: project.installationId, repo: project.repo, issueNumber: item.issueNumber }
   const commentId = await tryGitHub(context, `post the Question of ${item.key}`, (github) =>
     github.createComment(issue, questionComment(item, question, context.config.publicUrl)),
   )
   if (commentId !== null) setQuestionComment(context.db, question.id, commentId)
-  await refresh(item.id)
-  return 'Your Question is asked on the issue and in the Sofa Lite Inbox. A new Run reads the answer. Stop now: end your turn without calling any more tools.'
+  await context.refresh(item.id)
+  return `Your Question is asked on the issue and in the Sofa Lite Inbox. A new Run reads the answer. ${stop}`
 }
 
-export async function finish(
-  context: IntakeContext,
-  refresh: Refresh,
-  run: RunRow,
-  summary: string,
-  outcome: ContributionOutcome,
-) {
-  const { item } = workItemOf(context, run)
+export async function finish(context: FlowContext, run: RunRow, summary: string, outcome: string, fields: unknown) {
+  const { found, phaseRun } = flowOf(context, run)
   refuseIfEnded(context, run)
-  createContribution(context.db, run.id, summary, outcome)
-  setState(context.db, item.id, outcome === 'done' ? 'done' : 'open')
-  await refresh(item.id)
-  return 'Your Contribution is stored. Stop now: end your turn without calling any more tools.'
+  await finishPhaseRun(context, found, phaseRun, run, summary, outcome, fields)
+  await context.refresh(found.item.id)
+  return `Your Contribution is stored. ${stop}`
 }

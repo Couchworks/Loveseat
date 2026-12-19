@@ -1,17 +1,15 @@
 import { adHocHooks, type RunHooks } from '../executor/hooks.ts'
-import { updateRun } from '../runs/store.ts'
+import type { FlowContext } from '../flow/context.ts'
+import { runEnded } from '../flow/lifecycle.ts'
+import { findRunRow, updateRun } from '../runs/store.ts'
 import { contributionOfRun } from '../workItems/contributions.ts'
 import { questionOfRun } from '../workItems/questions.ts'
-import { findWorkItem, setState } from '../workItems/store.ts'
-import type { IntakeContext } from './context.ts'
-import type { Refresh } from './report.ts'
+import { findWorkItem } from '../workItems/store.ts'
 import { hashRunToken, newRunToken } from './runToken.ts'
-import { hasActiveRun } from './startRun.ts'
-import { findRunRow } from '../runs/store.ts'
 
 export const endedWithoutFinish = 'The Run ended without calling finish or ask.'
 
-export function intakeRunHooks(context: IntakeContext, refresh: Refresh): RunHooks {
+export function intakeRunHooks(context: FlowContext): RunHooks {
   const { db, config } = context
   const adHoc = adHocHooks(config)
 
@@ -39,11 +37,8 @@ export function intakeRunHooks(context: IntakeContext, refresh: Refresh): RunHoo
     },
 
     async ended(runId) {
-      const workItemId = findRunRow(db, runId)?.workItemId
-      const found = workItemId ? findWorkItem(db, workItemId) : null
-      if (!found) return
-      if (found.item.state === 'running' && !hasActiveRun(context, found.item.id)) setState(db, found.item.id, 'open')
-      await refresh(found.item.id)
+      const run = findRunRow(db, runId)
+      if (run) await runEnded(context, run)
     },
   }
 }

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import type { Level } from '@sofa-lite/shared'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
@@ -19,6 +20,10 @@ const envSchema = z
     GITHUB_APP_ID: z.string().default(''),
     GITHUB_APP_PRIVATE_KEY: z.string().default(''),
     GITHUB_WEBHOOK_SECRET: z.string().default(''),
+    FAKE_GITHUB: z
+      .string()
+      .regex(/^([\w.-]+\/[\w.-]+)?$/, 'Use owner/name')
+      .default(''),
     ALLOWED_GITHUB_LOGINS: z
       .string()
       .default('')
@@ -30,6 +35,9 @@ const envSchema = z
       ),
     DEV_LOGIN: flag,
     WORKER_IMAGE: z.string().min(1).default('sofa-lite-worker-claude'),
+    MODEL_EASY: z.string().min(1).default('haiku'),
+    MODEL_MEDIUM: z.string().min(1).default('sonnet'),
+    MODEL_HARD: z.string().min(1).default('opus'),
     WORKER_MCP_URL: z.union([z.literal(''), z.url()]).default(''),
     WORKER_NETWORK: z.string().default(''),
     GITHUB_TOKEN: z.string().default(''),
@@ -51,6 +59,10 @@ const envSchema = z
     message: 'DEV_LOGIN is refused when NODE_ENV=production',
     path: ['DEV_LOGIN'],
   })
+  .refine((env) => !(env.FAKE_GITHUB && env.NODE_ENV === 'production'), {
+    message: 'FAKE_GITHUB is refused when NODE_ENV=production',
+    path: ['FAKE_GITHUB'],
+  })
   .refine((env) => env.NODE_ENV !== 'production' || (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET), {
     message: 'GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are required when NODE_ENV=production',
     path: ['GITHUB_CLIENT_ID'],
@@ -68,10 +80,13 @@ export type Config = {
   webDist: string
   github: { clientId: string; clientSecret: string } | null
   githubApp: { appId: string; privateKey: string } | null
+  /** Dev only: a repository an in-memory GitHub pretends to have the App installed on. */
+  fakeGitHubRepo: string | null
   webhookSecret: string | null
   allowedLogins: string[]
   devLogin: boolean
   workerImage: string
+  models: Record<Level, string>
   workerMcpUrl: string
   workerNetwork: string | null
   githubToken: string | null
@@ -105,10 +120,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       e.GITHUB_APP_ID && e.GITHUB_APP_PRIVATE_KEY
         ? { appId: e.GITHUB_APP_ID, privateKey: privateKeyOf(e.GITHUB_APP_PRIVATE_KEY) }
         : null,
+    fakeGitHubRepo: e.FAKE_GITHUB || null,
     webhookSecret: e.GITHUB_WEBHOOK_SECRET || null,
     allowedLogins: e.ALLOWED_GITHUB_LOGINS,
     devLogin: e.DEV_LOGIN,
     workerImage: e.WORKER_IMAGE,
+    models: { easy: e.MODEL_EASY, medium: e.MODEL_MEDIUM, hard: e.MODEL_HARD },
     workerMcpUrl: e.WORKER_MCP_URL || `http://host.docker.internal:${e.PORT}/mcp`,
     workerNetwork: e.WORKER_NETWORK || null,
     githubToken: e.GITHUB_TOKEN || null,

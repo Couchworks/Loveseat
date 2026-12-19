@@ -1,4 +1,13 @@
-import type { ContributionOutcome, TranscriptEntry, WorkItemState } from '@sofa-lite/shared'
+import type {
+  Decision,
+  PhaseKey,
+  PhaseRunStatus,
+  Severity,
+  Step,
+  Track,
+  TranscriptEntry,
+  WorkItemStatus,
+} from '@sofa-lite/shared'
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 const now = () => new Date().toISOString()
@@ -45,6 +54,9 @@ export const runs = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     runnerId: integer('runner_id').references(() => runners.id, { onDelete: 'set null' }),
     workItemId: integer('work_item_id').references(() => workItems.id, { onDelete: 'set null' }),
+    phaseRunId: integer('phase_run_id').references(() => phaseRuns.id, { onDelete: 'set null' }),
+    role: text('role'),
+    step: text('step').$type<Step>(),
     /** SHA-256 of the Run's MCP bearer token; the token works only while the Run is running. */
     mcpTokenHash: text('mcp_token_hash'),
     repo: text('repo').notNull(),
@@ -119,7 +131,14 @@ export const workItems = sqliteTable(
     issueNumber: integer('issue_number').notNull(),
     title: text('title').notNull(),
     body: text('body').notNull(),
-    state: text('state').$type<WorkItemState>().notNull().default('open'),
+    phase: text('phase').$type<PhaseKey>().notNull().default('triage'),
+    status: text('status').$type<WorkItemStatus>().notNull().default('running'),
+    waitReason: text('wait_reason'),
+    track: text('track').$type<Track>(),
+    reviewLoop: integer('review_loop').notNull().default(0),
+    prNumber: integer('pr_number'),
+    prUrl: text('pr_url'),
+    prMerged: integer('pr_merged', { mode: 'boolean' }).notNull().default(false),
     reportCommentId: integer('report_comment_id'),
     createdAt: text('created_at').notNull().$defaultFn(now),
     updatedAt: text('updated_at').notNull().$defaultFn(now),
@@ -155,13 +174,66 @@ export const contributions = sqliteTable(
       .notNull()
       .references(() => runs.id, { onDelete: 'cascade' }),
     markdown: text('markdown').notNull(),
-    outcome: text('outcome').$type<ContributionOutcome>().notNull(),
+    outcome: text('outcome').notNull(),
+    fields: text('fields', { mode: 'json' }).$type<Record<string, unknown>>().notNull().default({}),
     createdAt: text('created_at').notNull().$defaultFn(now),
   },
   (table) => [index('contributions_run').on(table.runId)],
+)
+
+/** One attempt at a Phase of a Work Item, and how far its Pattern got. */
+export const phaseRuns = sqliteTable(
+  'phase_runs',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    workItemId: integer('work_item_id')
+      .notNull()
+      .references(() => workItems.id, { onDelete: 'cascade' }),
+    phase: text('phase').$type<PhaseKey>().notNull(),
+    attempt: integer('attempt').notNull().default(1),
+    status: text('status').$type<PhaseRunStatus>().notNull().default('running'),
+    step: text('step').$type<Step>().notNull().default('lead'),
+    loop: integer('loop').notNull().default(0),
+    note: text('note'),
+    noteBy: text('note_by'),
+    skippedReason: text('skipped_reason'),
+    decidedBy: text('decided_by'),
+    startedAt: text('started_at').notNull().$defaultFn(now),
+    /** Set once its Pattern is through, before any Gate. */
+    completedAt: text('completed_at'),
+    endedAt: text('ended_at'),
+  },
+  (table) => [index('phase_runs_work_item').on(table.workItemId)],
+)
+
+export const findings = sqliteTable(
+  'findings',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    workItemId: integer('work_item_id')
+      .notNull()
+      .references(() => workItems.id, { onDelete: 'cascade' }),
+    phaseRunId: integer('phase_run_id')
+      .notNull()
+      .references(() => phaseRuns.id, { onDelete: 'cascade' }),
+    runId: integer('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    loop: integer('loop').notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    severity: text('severity').$type<Severity>().notNull(),
+    file: text('file'),
+    line: integer('line'),
+    decision: text('decision').$type<Decision>(),
+    reason: text('reason'),
+  },
+  (table) => [index('findings_work_item').on(table.workItemId)],
 )
 
 export type ProjectRow = typeof projects.$inferSelect
 export type WorkItemRow = typeof workItems.$inferSelect
 export type QuestionRow = typeof questions.$inferSelect
 export type ContributionRow = typeof contributions.$inferSelect
+export type PhaseRunRow = typeof phaseRuns.$inferSelect
+export type FindingRow = typeof findings.$inferSelect

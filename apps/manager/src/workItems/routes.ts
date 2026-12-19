@@ -1,19 +1,17 @@
 import {
-  startWorkItemRunRequestSchema,
-  type RunResponse,
+  runAgainRequestSchema,
+  sendBackRequestSchema,
   type WorkItemResponse,
   type WorkItemsResponse,
 } from '@sofa-lite/shared'
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import type { AuthEnv } from '../auth/requireUser.ts'
 import type { Db } from '../db/index.ts'
+import { FlowRefused } from '../flow/context.ts'
 import type { Intake } from '../intake/intake.ts'
-import { RunRefused } from '../intake/startRun.ts'
-import { findRun, runsOfWorkItem } from '../runs/store.ts'
 import { jsonBody } from '../validation.ts'
-import { contributionsOf, toContribution } from './contributions.ts'
-import { questionsOf, toQuestion } from './questions.ts'
-import { findWorkItemByKey, listWorkItems, toWorkItem } from './store.ts'
+import { workItemDetails } from './details.ts'
+import { findWorkItemByKey, listWorkItems, toWorkItem, type WorkItemWithProject } from './store.ts'
 
 export function workItemRoutes(db: Db, intake: Intake) {
   const routes = new Hono<AuthEnv>()
@@ -23,26 +21,31 @@ export function workItemRoutes(db: Db, intake: Intake) {
 
   routes.get('/:key', (c) => {
     const found = findWorkItemByKey(db, c.req.param('key'))
-    if (!found) return c.json(notFound, 404)
-    return c.json<WorkItemResponse>({
-      workItem: toWorkItem(found),
-      runs: runsOfWorkItem(db, found.item.id),
-      contributions: contributionsOf(db, found.item.id).map(toContribution),
-      questions: questionsOf(db, found.item.id).map(toQuestion),
-    })
+    return found ? c.json<WorkItemResponse>(workItemDetails(db, found.item.id)) : c.json(notFound, 404)
   })
 
-  routes.post('/:key/runs', jsonBody(startWorkItemRunRequestSchema), (c) => {
-    const found = findWorkItemByKey(db, c.req.param('key'))
+  /** Runs a User's decision on the Work Item and answers with the Work Item as it stands after. */
+  async function decide(c: Context<AuthEnv>, act: (found: WorkItemWithProject) => Promise<void>) {
+    const found = findWorkItemByKey(db, c.req.param('key') ?? '')
     if (!found) return c.json(notFound, 404)
     try {
-      const run = intake.startRun(found, c.req.valid('json'))
-      return c.json<RunResponse>({ run: findRun(db, run.id)! }, 201)
+      await act(found)
     } catch (error) {
-      if (error instanceof RunRefused) return c.json({ error: error.message }, 409)
+      if (error instanceof FlowRefused) return c.json({ error: error.message }, 409)
       throw error
     }
-  })
+    return c.json<WorkItemResponse>(workItemDetails(db, found.item.id))
+  }
+
+  routes.post('/:key/approve', (c) => decide(c, (found) => intake.approve(found, c.var.user.login)))
+  routes.post('/:key/send-back', jsonBody(sendBackRequestSchema), (c) =>
+    decide(c, (found) => intake.sendBack(found, c.req.valid('json').note, c.var.user.login)),
+  )
+  routes.post('/:key/accept', (c) => decide(c, (found) => intake.accept(found, c.var.user.login)))
+  routes.post('/:key/retry', (c) => decide(c, (found) => intake.retry(found)))
+  routes.post('/:key/run-again', jsonBody(runAgainRequestSchema), (c) =>
+    decide(c, (found) => intake.runAgain(found, c.req.valid('json').phase)),
+  )
 
   return routes
 }

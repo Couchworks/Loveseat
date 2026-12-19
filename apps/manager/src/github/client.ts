@@ -1,6 +1,10 @@
 import type { Installation } from '@sofa-lite/shared'
 
-export type IssueRef = { installationId: number; repo: string; issueNumber: number }
+export type RepoRef = { installationId: number; repo: string }
+export type IssueRef = RepoRef & { issueNumber: number }
+
+/** GitHub's `mergeable_state`: `clean` merges as is; `dirty` conflicts; `unknown` is still being computed. */
+export type PullRequestFacts = { url: string; mergeableState: string; merged: boolean }
 
 export type GitHubClient = {
   listInstallations(): Promise<Installation[]>
@@ -8,4 +12,6 @@ export type GitHubClient = {
   repoToken(installationId: number, repo: string): Promise<string>
   createComment(issue: IssueRef, body: string): Promise<number>
   updateComment(issue: IssueRef, commentId: number, body: string): Promise<void>
+  pullRequest(repo: RepoRef, number: number): Promise<PullRequestFacts>
+  squashMerge(repo: RepoRef, number: number, title: string): Promise<void>
 }

@@ -1,4 +1,4 @@
-import type { WorkItem, WorkItemState } from '@sofa-lite/shared'
+import type { PhaseKey, WorkItem, WorkItemStatus } from '@sofa-lite/shared'
 import { and, desc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { projects, workItems, type ProjectRow, type WorkItemRow } from '../db/schema.ts'
@@ -15,7 +15,12 @@ export const toWorkItem = ({ item, project }: WorkItemWithProject): WorkItem => 
   issueUrl: `https://github.com/${project.repo}/issues/${item.issueNumber}`,
   title: item.title,
   body: item.body,
-  state: item.state,
+  phase: item.phase,
+  status: item.status,
+  waitReason: item.waitReason,
+  track: item.track,
+  reviewLoop: item.reviewLoop,
+  pullRequest: item.prNumber && item.prUrl ? { number: item.prNumber, url: item.prUrl, merged: item.prMerged } : null,
   createdAt: item.createdAt,
   updatedAt: item.updatedAt,
 })
@@ -69,7 +74,7 @@ export function createWorkItem(db: Db, project: ProjectRow, issue: Issue): WorkI
 export const updateWorkItem = (
   db: Db,
   id: number,
-  fields: Partial<Pick<WorkItemRow, 'state' | 'title' | 'body' | 'reportCommentId'>>,
+  fields: Partial<Omit<WorkItemRow, 'id' | 'key' | 'projectId' | 'issueNumber' | 'createdAt' | 'updatedAt'>>,
 ) =>
   db
     .update(workItems)
@@ -77,4 +82,10 @@ export const updateWorkItem = (
     .where(eq(workItems.id, id))
     .run()
 
-export const setState = (db: Db, id: number, state: WorkItemState) => updateWorkItem(db, id, { state })
+/** Moves the Work Item to a Phase and status; a status that waits on nothing clears the wait reason. */
+export const setFlow = (
+  db: Db,
+  id: number,
+  status: WorkItemStatus,
+  { phase, waitReason = null }: { phase?: PhaseKey; waitReason?: string | null } = {},
+) => updateWorkItem(db, id, { status, waitReason, ...(phase && { phase }) })

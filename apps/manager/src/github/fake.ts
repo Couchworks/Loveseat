@@ -1,0 +1,41 @@
+import type { Installation } from '@sofa-lite/shared'
+import type { GitHubClient, IssueRef, RepoRef } from './client.ts'
+
+export type FakeComment = IssueRef & { id: number; body: string }
+export type FakeMerge = RepoRef & { number: number; title: string }
+
+/** An in-memory GitHub for tests and for `FAKE_GITHUB` in dev: it writes nothing anywhere. */
+export function fakeGitHub(installations: Installation[] = [], log: (line: string) => void = () => {}) {
+  const comments: FakeComment[] = []
+  const merges: FakeMerge[] = []
+  /** Pull requests not listed here merge cleanly. */
+  const mergeableStates = new Map<number, string>()
+  let nextId = 1000
+
+  const client: GitHubClient = {
+    listInstallations: async () => installations,
+    repoToken: async (installationId, repo) => `ghs_fake_${installationId}_${repo.replace('/', '_')}`,
+    createComment: async (issue, body) => {
+      const id = nextId++
+      comments.push({ ...issue, id, body })
+      log(`comment ${id} on ${issue.repo}#${issue.issueNumber}: ${body.split('\n')[0]}`)
+      return id
+    },
+    updateComment: async (_issue, commentId, body) => {
+      const comment = comments.find((known) => known.id === commentId)
+      if (!comment) throw new Error(`no comment ${commentId}`)
+      comment.body = body
+      log(`comment ${commentId} edited`)
+    },
+    pullRequest: async ({ repo }, number) => ({
+      url: `https://github.com/${repo}/pull/${number}`,
+      mergeableState: mergeableStates.get(number) ?? 'clean',
+      merged: merges.some((merge) => merge.repo === repo && merge.number === number),
+    }),
+    squashMerge: async (ref, number, title) => {
+      merges.push({ ...ref, number, title })
+      log(`squash-merged ${ref.repo}#${number}: ${title}`)
+    },
+  }
+  return { client, comments, merges, mergeableStates }
+}

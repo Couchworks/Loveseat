@@ -17,6 +17,9 @@ const toRun = ({ run, runnerName, workItemKey }: RunJoined): Run => ({
   runnerId: run.runnerId,
   runnerName,
   workItemKey,
+  phaseRunId: run.phaseRunId,
+  role: run.role,
+  step: run.step,
   repo: run.repo,
   branch: run.branch,
   prompt: run.prompt,
@@ -45,8 +48,13 @@ export function findRun(db: Db, id: number): Run | null {
 
 export const findRunRow = (db: Db, id: number) => db.select().from(runs).where(eq(runs.id, id)).get() ?? null
 
-export const createRun = (db: Db, request: CreateRunRequest & { workItemId?: number }) =>
+type FlowRun = Partial<Pick<RunRow, 'workItemId' | 'phaseRunId' | 'role' | 'step'>>
+
+export const createRun = (db: Db, request: CreateRunRequest & FlowRun) =>
   db.insert(runs).values(request).returning().get()
+
+export const runsOfPhaseRun = (db: Db, phaseRunId: number) =>
+  db.select().from(runs).where(eq(runs.phaseRunId, phaseRunId)).orderBy(asc(runs.id)).all()
 
 export const activeRunsOfWorkItem = (db: Db, workItemId: number) =>
   db

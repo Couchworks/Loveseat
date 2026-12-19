@@ -1,6 +1,10 @@
 import { App } from '@octokit/app'
 import type { GitHubClient } from './client.ts'
 
+// GitHub computes mergeability in the background, so a fresh pull request says `unknown` for a moment.
+const mergeabilityTries = 4
+const mergeabilityWaitMs = 1500
+
 const split = (repo: string) => {
   const [owner, name] = repo.split('/')
   return { owner, repo: name }
@@ -47,6 +51,31 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
         ...split(repo),
         comment_id: commentId,
         body,
+      })
+    },
+
+    async pullRequest({ installationId, repo }, number) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      for (let attempt = 1; ; attempt++) {
+        const { data } = await octokit.request('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
+          ...split(repo),
+          pull_number: number,
+        })
+        const state = data.mergeable_state
+        if (state !== 'unknown' || attempt === mergeabilityTries) {
+          return { url: data.html_url, mergeableState: state, merged: data.merged }
+        }
+        await new Promise((resolve) => setTimeout(resolve, mergeabilityWaitMs))
+      }
+    },
+
+    async squashMerge({ installationId, repo }, number, title) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      await octokit.request('PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge', {
+        ...split(repo),
+        pull_number: number,
+        merge_method: 'squash',
+        commit_title: title,
       })
     },
   }

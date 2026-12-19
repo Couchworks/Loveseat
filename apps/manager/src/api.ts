@@ -1,4 +1,4 @@
-import type { ConfigResponse, MeResponse } from '@sofa-lite/shared'
+import type { ConfigResponse, InboxResponse, MeResponse } from '@sofa-lite/shared'
 import { Hono } from 'hono'
 import { requireUser, type AuthEnv } from './auth/requireUser.ts'
 import type { Config } from './config.ts'
@@ -9,13 +9,16 @@ import { runnerRoutes } from './runners/routes.ts'
 import { runRoutes } from './runs/routes.ts'
 import type { Services } from './services.ts'
 import { toUser } from './users.ts'
+import { inboxItems } from './workItems/inbox.ts'
 import { questionRoutes } from './workItems/questionRoutes.ts'
 import { workItemRoutes } from './workItems/routes.ts'
 
 export function apiRoutes(config: Config, db: Db, { executor, live, intake, github, docker }: Services) {
   const api = new Hono<AuthEnv>()
 
-  api.get('/config', (c) => c.json<ConfigResponse>({ devLogin: config.devLogin, githubLogin: config.github !== null }))
+  api.get('/config', (c) =>
+    c.json<ConfigResponse>({ devLogin: config.devLogin, githubLogin: config.github !== null, models: config.models }),
+  )
 
   api.use(requireUser(db))
   api.get('/me', (c) => c.json<MeResponse>({ user: toUser(c.var.user) }))
@@ -25,6 +28,7 @@ export function apiRoutes(config: Config, db: Db, { executor, live, intake, gith
   api.route('/projects', projectRoutes(db))
   api.route('/work-items', workItemRoutes(db, intake))
   api.route('/questions', questionRoutes(db, intake))
+  api.get('/inbox', (c) => c.json<InboxResponse>({ items: inboxItems(db) }))
   api.all('*', (c) => c.json({ error: 'not found' }, 404))
 
   return api

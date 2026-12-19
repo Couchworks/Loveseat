@@ -1,20 +1,24 @@
 import type { QuestionsResponse, WorkItemResponse, WorkItemsResponse } from '@sofa-lite/shared'
 import { expect, it } from 'vitest'
-import { createRun, updateRun } from '../src/runs/store.ts'
+import { latestPhaseRun, updatePhaseRun } from '../src/flow/phaseRuns.ts'
+import { runsOfPhaseRun } from '../src/runs/store.ts'
 import { createQuestion } from '../src/workItems/questions.ts'
-import { findWorkItemByKey, setState } from '../src/workItems/store.ts'
+import { findWorkItemByKey, setFlow } from '../src/workItems/store.ts'
 import { commented, deliver, issueEvent, labeled, setUpProject } from './agent.ts'
 import { fakeDocker } from './fakeDocker.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
 import { signIn, testApp } from './testApp.ts'
 
-const askingRun = (runnerId: number) => ({
-  runnerId,
-  repo: 'octo-org/web',
-  branch: 'sofa/WEB-1',
-  prompt: 'x',
-  model: 'opus',
-})
+/** Leaves WEB-1's Triage waiting on a Question its first Run asked. */
+function askInTriage(db: ReturnType<typeof testApp>['db']) {
+  const { item } = findWorkItemByKey(db, 'WEB-1')!
+  const phaseRun = latestPhaseRun(db, item.id, 'triage')!
+  const [asking] = runsOfPhaseRun(db, phaseRun.id)
+  createQuestion(db, item.id, asking.id, 'Which colours?')
+  updatePhaseRun(db, phaseRun.id, { status: 'waiting_question' })
+  setFlow(db, item.id, 'waiting_question')
+  return asking
+}
 
 it('creates one Work Item for a labelled issue, however often the label comes', async () => {
   const { app } = testApp({}, fakeDocker().client, fakeGitHub().client)
@@ -26,7 +30,7 @@ it('creates one Work Item for a labelled issue, however often the label comes', 
   expect((await deliver(app, 'issues', labeled())).status).toBe(200)
 
   const { workItems } = (await (await send('GET', '/api/work-items')).json()) as WorkItemsResponse
-  expect(workItems).toMatchObject([{ key: 'WEB-1', title: 'Add a dark mode', state: 'open', issueNumber: 7 }])
+  expect(workItems).toMatchObject([{ key: 'WEB-1', title: 'Add a dark mode', phase: 'triage', issueNumber: 7 }])
 })
 
 it('rejects a delivery with a bad signature', async () => {
@@ -40,15 +44,13 @@ it('rejects a delivery with a bad signature', async () => {
   expect(((await (await send('GET', '/api/work-items')).json()) as WorkItemsResponse).workItems).toEqual([])
 })
 
-it('answers the open Question with a reply on the issue and queues a Run', async () => {
+it('answers the open Question with a reply on the issue and resumes its Phase', async () => {
   const { app, db, services } = testApp({}, fakeDocker().client, fakeGitHub().client)
   const { send } = await signIn(app)
-  const { runnerId } = await setUpProject(app, send)
+  await setUpProject(app, send)
   await deliver(app, 'issues', labeled())
-  const { item } = findWorkItemByKey(db, 'WEB-1')!
-  const asking = createRun(db, askingRun(runnerId))
-  createQuestion(db, item.id, asking.id, 'Which colours?')
-  setState(db, item.id, 'waiting')
+  await services.idle()
+  const asking = askInTriage(db)
 
   await deliver(app, 'issue_comment', commented('Use the brand colours.', 'drive-by', 'NONE'))
   await deliver(app, 'issue_comment', commented('Use the grey palette.'))
@@ -58,52 +60,53 @@ it('answers the open Question with a reply on the issue and queues a Run', async
   expect(read.questions).toMatchObject([
     { text: 'Which colours?', answer: 'Use the grey palette.', answeredBy: 'octo' },
   ])
-  expect(read.runs[0]).toMatchObject({ workItemKey: 'WEB-1', model: 'opus', branch: 'sofa/WEB-1' })
+  expect(read.runs[0]).toMatchObject({ role: 'Triager', phaseRunId: asking.phaseRunId, branch: 'sofa/WEB-1' })
+  expect(read.runs[0].id).not.toBe(asking.id)
 })
 
 it('stops the Work Item when its issue closes: Runs cancelled, Questions closed, replies ignored', async () => {
   const docker = fakeDocker(() => ({ lines: [], hold: new Promise<void>(() => {}) }))
   const { app, db, services } = testApp({}, docker.client, fakeGitHub().client)
   const { send } = await signIn(app)
-  const { runnerId } = await setUpProject(app, send)
+  await setUpProject(app, send)
   await deliver(app, 'issues', labeled())
-  const { item } = findWorkItemByKey(db, 'WEB-1')!
-  const asking = createRun(db, { ...askingRun(runnerId), workItemId: item.id })
-  updateRun(db, asking.id, { status: 'succeeded' })
-  createQuestion(db, item.id, asking.id, 'Which colours?')
-  await send('POST', '/api/work-items/WEB-1/runs', {})
   while (docker.started.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+  askInTriage(db)
 
   await deliver(app, 'issues', issueEvent('closed'))
   await deliver(app, 'issue_comment', commented('Use the grey palette.'))
   await services.idle()
 
   const read = (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
-  expect(read.workItem.state).toBe('closed')
-  expect(read.runs.map((run) => run.status)).toEqual(['cancelled', 'succeeded'])
+  expect(read.workItem.status).toBe('closed')
+  expect(read.runs.map((run) => run.status)).toEqual(['cancelled'])
   expect(read.questions).toMatchObject([{ answer: null, closedAt: expect.any(String) }])
   expect(((await (await send('GET', '/api/questions')).json()) as QuestionsResponse).questions).toEqual([])
 })
 
-it('opens a closed Work Item again on reopen, unless the label is gone', async () => {
+it('resumes a closed Work Item at its Phase, waiting at the Gate, on reopen unless the label is gone', async () => {
   const github = fakeGitHub()
   const { app, services } = testApp({}, fakeDocker().client, github.client)
   const { send } = await signIn(app)
   await setUpProject(app, send)
   await deliver(app, 'issues', labeled())
-  await send('POST', '/api/work-items/WEB-1/runs', {})
   await services.idle()
-  const state = async () =>
-    ((await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse).workItem.state
+  const workItem = async () =>
+    ((await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse).workItem
 
   await deliver(app, 'issues', issueEvent('closed'))
   await deliver(app, 'issues', issueEvent('reopened', ['bug']))
   await services.idle()
-  expect(await state()).toBe('closed')
-  expect(github.comments[0].body).toContain('**State:** Closed')
+  expect((await workItem()).status).toBe('closed')
 
   await deliver(app, 'issues', issueEvent('reopened'))
   await services.idle()
-  expect(await state()).toBe('open')
-  expect(github.comments[0].body).toContain('**State:** Open')
+  expect(await workItem()).toMatchObject({ phase: 'triage', status: 'waiting_gate' })
+  expect(github.comments[0].body).toContain('Its issue was reopened: approve to go on with the Triage.')
+
+  await send('POST', '/api/work-items/WEB-1/approve')
+  await services.idle()
+  expect((await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse).toMatchObject({
+    runs: [{ role: 'Triager' }, { role: 'Triager' }],
+  })
 })

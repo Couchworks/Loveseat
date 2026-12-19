@@ -1,8 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { contributionOutcomes } from '@sofa-lite/shared'
 import { z } from 'zod'
 import type { RunRow } from '../db/schema.ts'
-import { ToolRefused } from '../intake/agentTools.ts'
+import { FlowRefused } from '../flow/context.ts'
 import { tools } from '../intake/brief.ts'
 import type { Intake } from '../intake/intake.ts'
 
@@ -12,7 +11,7 @@ async function answered(work: () => string | Promise<string>) {
   try {
     return text(await work())
   } catch (error) {
-    if (!(error instanceof ToolRefused)) throw error
+    if (!(error instanceof FlowRefused)) throw error
     return { ...text(error.message), isError: true }
   }
 }
@@ -40,10 +39,14 @@ export function mcpServerFor(run: RunRow, intake: Intake) {
       description: tools.finish,
       inputSchema: {
         summary: z.string().min(1).describe('Your Contribution in Markdown: what you did, why, and what is left.'),
-        outcome: z.enum(contributionOutcomes).describe('`done` or `blocked`.'),
+        outcome: z.string().min(1).describe("Your Phase's outcome, as your brief names it, or `blocked`."),
+        fields: z
+          .record(z.string(), z.unknown())
+          .optional()
+          .describe('The fields your Phase asks for, as your brief shows them; `{}` when it asks for none.'),
       },
     },
-    ({ summary, outcome }) => answered(() => intake.finish(run, summary, outcome)),
+    ({ summary, outcome, fields }) => answered(() => intake.finish(run, summary, outcome, fields ?? {})),
   )
 
   return server
