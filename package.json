@@ -13,7 +13,9 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "worker:build": "docker build -t sofa-lite-worker-claude --target claude worker",
+    "worker:build:stub": "docker build -t sofa-lite-worker-stub -f worker/stub/Dockerfile worker"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
