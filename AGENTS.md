@@ -1,0 +1,44 @@
+# Agent guidelines
+
+## Code style
+
+- Code explains itself through clear names. Don't write comments that restate what the code does.
+- Comment only what the code can't say: a non-obvious why, a workaround, a constraint from outside.
+- Keep it terse. No verbose docblocks, no banner comments, no commented-out code.
+
+## File size
+
+- Keep files small and focused on one responsibility.
+- When a file grows or mixes concerns, split it along its logical seams (route, service, schema, component, hook) rather than adding to it.
+- Prefer several small modules with clear names over one large file.
+
+## Tests
+
+- Test the behaviour that matters: that the system works, not every line. No coverage targets.
+- One test per behaviour. No duplicate tests, no testing the same path through different layers.
+- Skip tests for trivial code (plain config, type definitions, pass-through wrappers).
+- Unit tests sit next to the code they test as `*.test.ts(x)`.
+- Tests that span several modules (integration, end-to-end) go in a `tests/` folder in the app.
+
+## Commits
+
+- Use Conventional Commits: `type(scope): summary`, e.g. `feat(manager): add GitHub sign-in`.
+- Types: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`. Scope is the app or package (`manager`, `web`, `shared`, `deploy`), or omitted for repo-wide changes.
+
+## Project conventions
+
+- Node 24, pnpm workspaces, TypeScript strict. The manager runs `.ts` directly with Node's type stripping, so use only erasable syntax (no enums, no parameter properties) and import relative files with their `.ts` extension.
+- `@sofa-lite/shared` ships TS source. The manager may import only types from it (`import type`); runtime code there would not load inside the image's `node_modules`.
+
+### Commands
+
+- `pnpm dev`: manager on :3000 and Vite on :5173 (proxies `/api` and `/auth`).
+- `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format`.
+- `pnpm --filter @sofa-lite/manager db:generate --name <change>`: write a migration after editing `src/db/schema.ts`. Migrations apply at startup.
+
+### Where things go
+
+- `packages/shared/src`: zod schemas and the request/response types both sides use. Add each JSON route to `ApiRoutes`.
+- `apps/manager/src`: `app.ts` wires routes; `api.ts` holds `/api/*`; `auth/` holds sign-in; `db/` holds the Drizzle schema; `drizzle/` holds generated migrations.
+- `apps/web/src`: `pages/` one page per file, `shell/` the sidebar layout, `components/ui/` shadcn pieces (copied from Sofa; restyle there, not per page), `lib/` fetch helpers and TanStack Query options, `router.tsx` the route tree.
+- `deploy/`: Dockerfile, compose and Caddy for the VPS.
