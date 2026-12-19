@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronsUpDown } from 'lucide-react'
-import { useTheme } from 'next-themes'
+import { useTheme } from './useTheme'
 import {
   DropdownMenu,
   DropdownMenuContent,
