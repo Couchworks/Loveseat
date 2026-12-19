@@ -31,6 +31,7 @@ export function RunFacts({ run }: { run: Run }) {
       <span key="model" className="flex flex-wrap items-center gap-1.5">
         <VendorBadge vendor={run.vendor} />
         <span className="font-mono text-xs">{run.model}</span>
+        {run.effort && <span className="text-muted-foreground text-xs">{run.effort} effort</span>}
       </span>,
     ],
     ['Queued', momentOf(run.createdAt)],

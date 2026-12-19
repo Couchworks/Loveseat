@@ -7,11 +7,13 @@ import { HomeSection } from '@/home/HomeSection'
 import { runsQuery } from '@/lib/runQueries'
 import { inboxQuery, workItemsQuery } from '@/lib/workItemQueries'
 import { RunsTable } from '@/runs/RunsTable'
+import { RunnersToSignIn } from '@/inbox/RunnersToSignIn'
 import { Page } from '@/shell/Page'
 import { WorkItemsTable } from '@/workItems/WorkItemsTable'
 
 export function HomePage() {
-  const inbox = useQuery(inboxQuery).data?.items
+  const inboxData = useQuery(inboxQuery).data
+  const inbox = inboxData?.items
   const runs = useQuery(runsQuery).data?.runs
   const workItems = useQuery(workItemsQuery).data?.workItems
   const active = runs?.filter((run) => isRunActive(run.status))
@@ -19,6 +21,7 @@ export function HomePage() {
   return (
     <Page title="Home">
       <HomeSection title="Waiting on you" more={{ label: 'Inbox', link: { to: '/inbox' } }}>
+        {inboxData && inboxData.runnersToSignIn.length > 0 && <RunnersToSignIn runners={inboxData.runnersToSignIn} />}
         {inbox ? <WaitingOnYou items={inbox} /> : <Loading lines={2} />}
       </HomeSection>
       <HomeSection title="Running" more={{ label: 'All Runs', link: { to: '/runs' } }}>

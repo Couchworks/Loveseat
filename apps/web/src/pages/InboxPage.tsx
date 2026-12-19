@@ -5,6 +5,7 @@ import { Problem } from '@/components/Problem'
 import { groupsOf } from '@/inbox/grouping'
 import { InboxItemView } from '@/inbox/InboxItemView'
 import { InboxRow } from '@/inbox/InboxRow'
+import { RunnersToSignIn } from '@/inbox/RunnersToSignIn'
 import { inboxQuery } from '@/lib/workItemQueries'
 import { Page } from '@/shell/Page'
 
@@ -19,6 +20,7 @@ export function InboxPage({ itemId }: { itemId?: string }) {
     >
       {inbox.isPending && <Loading />}
       <Problem error={inbox.error} />
+      {inbox.data && inbox.data.runnersToSignIn.length > 0 && <RunnersToSignIn runners={inbox.data.runnersToSignIn} />}
       {items?.length === 0 && (
         <EmptyState title="Nothing waits for you.">
           Questions, Gates, validations and failed Phases land here.

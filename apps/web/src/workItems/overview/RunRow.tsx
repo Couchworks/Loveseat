@@ -14,6 +14,7 @@ export function RunRow({ run }: { run: Run }) {
       <span className="font-medium">{run.role ?? 'A Run'}</span>
       <span className="text-muted-foreground">
         Run {run.id} · {vendorNames[run.vendor]} · {run.model}
+        {run.effort && ` · ${run.effort} effort`}
       </span>
       <span className="ml-auto">
         <RunStatusBadge status={run.status} />
