@@ -1,12 +1,12 @@
 import type { MeResponse } from '@sofa-lite/shared'
 import { queryOptions } from '@tanstack/react-query'
-import { ApiError, getJson } from './api'
+import { ApiError, api } from './api'
 
 export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: async (): Promise<MeResponse | null> => {
     try {
-      return await getJson('/api/me')
+      return await api('GET /api/me')
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return null
       throw error
@@ -17,6 +17,6 @@ export const meQuery = queryOptions({
 
 export const configQuery = queryOptions({
   queryKey: ['config'],
-  queryFn: () => getJson('/api/config'),
+  queryFn: () => api('GET /api/config'),
   staleTime: Infinity,
 })

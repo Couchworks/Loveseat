@@ -1,0 +1,31 @@
+import type { Run, RunEvent } from '@sofa-lite/shared'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { runQuery, runsQuery } from './runQueries'
+
+// The server replays stored events and then streams live ones; on a reconnect EventSource sends
+// Last-Event-ID, so the replay resumes after the last event this page has.
+export function useRunStream(runId: number) {
+  const queryClient = useQueryClient()
+  const [events, setEvents] = useState<RunEvent[]>([])
+  const [streaming, setStreaming] = useState(true)
+
+  useEffect(() => {
+    const source = new EventSource(`/api/runs/${runId}/events`)
+    source.addEventListener('entry', (message) => {
+      const event = JSON.parse(message.data) as RunEvent
+      setEvents((seen) => (seen.some((known) => known.seq === event.seq) ? seen : [...seen, event]))
+    })
+    source.addEventListener('status', (message) => {
+      queryClient.setQueryData(runQuery(runId).queryKey, { run: JSON.parse(message.data) as Run })
+      void queryClient.invalidateQueries({ queryKey: runsQuery.queryKey, exact: true })
+    })
+    source.addEventListener('end', () => {
+      source.close()
+      setStreaming(false)
+    })
+    return () => source.close()
+  }, [runId, queryClient])
+
+  return { events, streaming }
+}

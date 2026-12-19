@@ -5,6 +5,7 @@ import { HomePage } from '@/pages/HomePage'
 import { InboxPage } from '@/pages/InboxPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProjectsPage } from '@/pages/ProjectsPage'
+import { RunPage } from '@/pages/RunPage'
 import { RunnersPage } from '@/pages/RunnersPage'
 import { RunsPage } from '@/pages/RunsPage'
 import { SignInPage } from '@/pages/SignInPage'
@@ -44,6 +45,15 @@ const shellRoute = createRoute({
 
 const getParentRoute = () => shellRoute
 
+const runRoute = createRoute({
+  getParentRoute,
+  path: '/runs/$runId',
+  component: function RunRoute() {
+    const { runId } = runRoute.useParams()
+    return <RunPage runId={Number(runId)} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   shellRoute.addChildren([
@@ -51,6 +61,7 @@ const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute, path: '/inbox', component: InboxPage }),
     createRoute({ getParentRoute, path: '/work-items', component: WorkItemsPage }),
     createRoute({ getParentRoute, path: '/runs', component: RunsPage }),
+    runRoute,
     createRoute({ getParentRoute, path: '/projects', component: ProjectsPage }),
     createRoute({ getParentRoute, path: '/runners', component: RunnersPage }),
   ]),
