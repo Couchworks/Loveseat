@@ -6,12 +6,25 @@ const isObject = (value: unknown): value is Json => typeof value === 'object' &&
 const str = (value: unknown) => (typeof value === 'string' ? value : null)
 const num = (value: unknown) => (typeof value === 'number' ? value : null)
 
+function resultPart(part: unknown): string {
+  if (!isObject(part)) return ''
+  switch (part.type) {
+    case 'text':
+      return String(part.text ?? '')
+    case 'image':
+      return '[image]'
+    // ToolSearch answers with references to the tools it loaded.
+    case 'tool_reference':
+      return `Loaded tool ${str(part.tool_name) ?? 'unknown'}`
+    default:
+      return `[${str(part.type) ?? 'unknown'}]`
+  }
+}
+
 function resultContent(content: unknown): string {
   if (typeof content === 'string') return content
   if (!Array.isArray(content)) return ''
-  return content
-    .map((part) => (isObject(part) && part.type === 'text' ? String(part.text ?? '') : '[image]'))
-    .join('\n')
+  return content.map(resultPart).join('\n')
 }
 
 function contentBlocks(line: Json): Json[] {

@@ -35,3 +35,48 @@ it('keeps a line that is not JSON as a system entry and skips noise', () => {
   expect(claudeEntries('{"type":"stream_event","event":{}}')).toEqual([])
   expect(claudeEntries('   ')).toEqual([])
 })
+
+// Run 3's ToolSearch result. The manager stored only the entries it made of it, so the line is rebuilt from its ids
+// and the shape Claude Code 2.1 streams.
+const toolSearchResult = JSON.stringify({
+  type: 'user',
+  message: {
+    role: 'user',
+    content: [
+      {
+        tool_use_id: 'toolu_015W3FMTqGSmqybZ5P9DSmpV',
+        type: 'tool_result',
+        content: [
+          { type: 'tool_reference', tool_name: 'mcp__sofa__read_work_item' },
+          { type: 'tool_reference', tool_name: 'mcp__sofa__finish' },
+          { type: 'tool_reference', tool_name: 'mcp__sofa__ask' },
+        ],
+      },
+    ],
+  },
+  parent_tool_use_id: null,
+})
+
+it('names the tools a ToolSearch result loaded, and other blocks by their type, keeping images as images', () => {
+  expect(claudeEntries(toolSearchResult)).toEqual([
+    {
+      kind: 'tool_result',
+      toolUseId: 'toolu_015W3FMTqGSmqybZ5P9DSmpV',
+      content: 'Loaded tool mcp__sofa__read_work_item\nLoaded tool mcp__sofa__finish\nLoaded tool mcp__sofa__ask',
+      isError: false,
+    },
+  ])
+  const mixed = JSON.stringify({
+    type: 'user',
+    message: {
+      content: [
+        {
+          type: 'tool_result',
+          tool_use_id: 't',
+          content: [{ type: 'image', source: {} }, { type: 'search_result' }],
+        },
+      ],
+    },
+  })
+  expect(claudeEntries(mixed)).toMatchObject([{ content: '[image]\n[search_result]' }])
+})
