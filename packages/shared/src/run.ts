@@ -11,6 +11,7 @@ export const runSchema = z.object({
   id: z.number().int(),
   runnerId: z.number().int().nullable(),
   runnerName: z.string().nullable(),
+  workItemKey: z.string().nullable(),
   repo: z.string(),
   branch: z.string(),
   prompt: z.string(),

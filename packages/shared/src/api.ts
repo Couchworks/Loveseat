@@ -1,7 +1,16 @@
 import { z } from 'zod'
+import type { CreateProjectRequest, GitHubResponse, ProjectResponse, ProjectsResponse } from './project.ts'
 import type { CreateRunRequest, RunResponse, RunsResponse } from './run.ts'
 import type { CreateRunnerRequest, RunnerResponse, RunnersResponse, UpdateRunnerRequest } from './runner.ts'
 import { userSchema } from './user.ts'
+import type {
+  AnswerQuestionRequest,
+  QuestionResponse,
+  QuestionsResponse,
+  StartWorkItemRunRequest,
+  WorkItemResponse,
+  WorkItemsResponse,
+} from './workItem.ts'
 
 export const meResponseSchema = z.object({ user: userSchema })
 export type MeResponse = z.infer<typeof meResponseSchema>
@@ -28,5 +37,15 @@ export type ApiRoutes = {
   'POST /api/runs': Route<RunResponse, CreateRunRequest>
   'GET /api/runs/:id': Route<RunResponse>
   'POST /api/runs/:id/cancel': Route<RunResponse>
+  'GET /api/github': Route<GitHubResponse>
+  'GET /api/projects': Route<ProjectsResponse>
+  'POST /api/projects': Route<ProjectResponse, CreateProjectRequest>
+  'GET /api/projects/:key': Route<ProjectResponse>
+  'GET /api/work-items': Route<WorkItemsResponse>
+  'GET /api/projects/:key/work-items': Route<WorkItemsResponse>
+  'GET /api/work-items/:key': Route<WorkItemResponse>
+  'POST /api/work-items/:key/runs': Route<RunResponse, StartWorkItemRunRequest>
+  'GET /api/questions': Route<QuestionsResponse>
+  'POST /api/questions/:id/answer': Route<QuestionResponse, AnswerQuestionRequest>
 }
 export type ApiRoute = keyof ApiRoutes
