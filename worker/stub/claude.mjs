@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { mcpClientFrom } from './mcp.mjs'
 import { playOf } from './play.mjs'
+import { showcase } from './showcase.mjs'
 
 const args = process.argv.slice(2)
 
@@ -59,8 +60,9 @@ if (mcpConfig !== -1) {
     return answer
   }
 
-  const workItem = await call('read_work_item', {})
-  const play = playOf(workItem.content.map((part) => part.text).join('\n'), process.env)
+  const workItem = (await call('read_work_item', {})).content.map((part) => part.text).join('\n')
+  const shown = workItem.includes('**Phase:** showcase') ? await showcase(call, workItem, process.env) : {}
+  const play = playOf(workItem, process.env, shown)
   await call(play.tool, play.input)
 }
 

@@ -7,8 +7,30 @@ const undecidedFindings = (workItem) =>
     (match) => Number(match[1]),
   )
 
-/** Returns `{ tool: 'ask', input }` or `{ tool: 'finish', input }` for the Run's Phase and step. */
-export function playOf(workItem, env = {}) {
+const showcaseChecks = ({ screenshots = [], preview = null }) => [
+  {
+    title: 'The change shows in the Preview',
+    steps: ['Open the Preview', 'Look at the first page'],
+    expected: 'The page shows what the Request asks for.',
+    screenshot: screenshots[0] ?? null,
+    result: preview ? 'pass' : 'not_checked',
+    note: preview ? 'The stub saw its own page.' : 'There was no Preview, so the screenshot is a fixture.',
+  },
+  {
+    title: 'Nothing else changed',
+    steps: ['Open the Preview', 'Click through the other pages'],
+    expected: 'Every other page looks as before.',
+    screenshot: screenshots[1] ?? null,
+    result: 'not_checked',
+    note: 'The stub checks nothing for real.',
+  },
+]
+
+/**
+ * Returns `{ tool: 'ask', input }` or `{ tool: 'finish', input }` for the Run's Phase and step. In Showcase, `shown`
+ * holds the screenshots and Preview the stub uploaded.
+ */
+export function playOf(workItem, env = {}, shown = {}) {
   const phase = fieldOf(workItem, 'Phase')
   const step = fieldOf(workItem, 'Step')
   const role = fieldOf(workItem, 'Role')
@@ -50,6 +72,8 @@ export function playOf(workItem, env = {}) {
       })
     case 'integrate':
       return finish('integrated')
+    case 'showcase':
+      return finish('showcased', { preview: shown.preview ?? null, checks: showcaseChecks(shown) })
     default:
       return finish('blocked', {}, `The stub doesn't know the ${phase}.`)
   }
