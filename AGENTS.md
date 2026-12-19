@@ -12,6 +12,13 @@
 - When a file grows or mixes concerns, split it along its logical seams (route, service, schema, component, hook) rather than adding to it.
 - Prefer several small modules with clear names over one large file.
 
+## Naming
+
+- Files exporting a React component are PascalCase, named after the component: `Button.tsx`, `RunPage.tsx`.
+- All other files are camelCase: `useMobile.ts`, `requireUser.ts`, `queries.ts`.
+- Folders are lowercase.
+- This applies to shadcn components too: after `shadcn add`, rename the generated kebab-case file and fix its imports.
+
 ## Tests
 
 - Test the behaviour that matters: that the system works, not every line. No coverage targets.
