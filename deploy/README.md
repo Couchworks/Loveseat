@@ -89,14 +89,14 @@ Caddy gets the certificate on its first request. The SQLite database lives in th
 
 On the **Runners** page, choose what it runs, Claude Code or Codex, and add one of:
 
-- **API key:** paste an Anthropic or OpenAI API key. It is stored encrypted and never shown again. A Run hands it to its container: Codex logs in with it inside the container, which has no volume. (Sofa kept the OpenAI key outside the container behind a forwarder; that hardening is left for later.)
+- **API key:** paste an Anthropic or OpenAI API key. It is stored encrypted and never shown again. The key never enters a container: a Run gets a token that works only while it runs, and sends its model requests through the manager (`/forward/anthropic` or `/forward/openai`), which swaps the token for the key.
 - **Subscription:** the Runner gets its own Docker volume with a random name, such as `sofa-lite-claude-3f9a1c2e`. Sign it in once by running the command the Runners page shows, on the host:
 
   ```sh
   docker run -it --rm -v sofa-lite-claude-<suffix>:/claude sofa-lite-worker-claude claude auth login
   ```
 
-  Follow the link it prints and paste the code back. Every Run on that Runner mounts the volume at `/claude`. Deleting the Runner also removes its volume.
+  Follow the link it prints and paste the code back. Every Run on that Runner mounts the volume at `/claude`. Deleting the Runner also removes its volume. Before a Run, the manager checks the sign-in in a short-lived container on the volume; a signed-out Runner fails the Phase with this command, and shows in the Inbox until you sign it in and Retry. The Runners page shows each sign-in, when Claude's expires, and warns a week ahead.
 
   A Codex Runner on a ChatGPT subscription gets a volume such as `sofa-lite-codex-7d2e90b1`, mounted at `/codex`, and signs in with a device code:
 
