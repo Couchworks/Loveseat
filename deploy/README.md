@@ -18,9 +18,10 @@ Repository permissions:
 | Contents      | Read & write | cloning, and pushing `sofa/<KEY>` branches                 |
 | Issues        | Read & write | labelled issues, posting Questions and Reports as comments |
 | Pull requests | Read & write | the PRs a Run opens with `gh`                              |
+| Deployments   | Read-only    | CI previews, through the Deployment status event           |
 | Metadata      | Read-only    | required by GitHub                                         |
 
-Subscribe to these events: **Issues** and **Issue comment**. Installation events (`installation`, `installation_repositories`) come without subscribing.
+Subscribe to these events: **Issues**, **Issue comment** and **Deployment status**. A successful deployment of a `sofa/<KEY>` branch with an environment URL becomes that Work Item's CI preview, which Showcase prefers over a preview it uploads itself when it is for the latest commit. Installation events (`installation`, `installation_repositories`) come without subscribing.
 
 On the App's page, then:
 
@@ -96,6 +97,10 @@ On the **Runners** page, add one of:
   Follow the link it prints and paste the code back. Every Run on that Runner mounts the volume at `/claude`. Deleting the Runner also removes its volume.
 
 Then, on the **Projects** page, **New project**: pick a repository the App is installed on, a key such as `WEB`, the label (default `sofa`) and the default Runner. Labelling an issue there creates Work Item `WEB-1`; **Run** on its page starts the agent.
+
+## 6. Artifacts and Showcase (optional)
+
+Showcase needs the artifacts Worker on Cloudflare. Deploy it as `apps/artifacts/README.md` describes, then add `ARTIFACTS_URL`, `ARTIFACTS_SIGNING_SECRET` and `PREVIEW_DOMAIN` to `deploy/.env` and restart. Projects choose on their settings whether Showcase builds and uploads a preview, waits for a CI deployment, or has none.
 
 ## Update
 
