@@ -33,6 +33,8 @@ export const runners = sqliteTable('runners', {
   authKind: text('auth_kind', { enum: ['api_key', 'subscription'] }).notNull(),
   /** AES-256-GCM sealed; see secretBox.ts. */
   apiKey: text('api_key'),
+  /** The Docker volume a subscription Runner is signed in on; random, so two databases never share one. */
+  volumeName: text('volume_name'),
   concurrency: integer('concurrency').notNull().default(1),
   createdAt: text('created_at').notNull().$defaultFn(now),
 })

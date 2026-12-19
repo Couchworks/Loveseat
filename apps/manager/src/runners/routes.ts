@@ -13,7 +13,6 @@ import type { DockerClient } from '../executor/docker.ts'
 import type { Executor } from '../executor/executor.ts'
 import { idParam, jsonBody } from '../validation.ts'
 import { createRunner, deleteRunner, findRunner, hasActiveRuns, listRunners, toRunner, updateRunner } from './store.ts'
-import { volumeOf } from './volume.ts'
 
 export function runnerRoutes(config: Config, db: Db, executor: Executor, docker: DockerClient) {
   const routes = new Hono<AuthEnv>()
@@ -40,9 +39,10 @@ export function runnerRoutes(config: Config, db: Db, executor: Executor, docker:
     if (!runner) return c.json({ error: 'not found' }, 404)
     if (hasActiveRuns(db, runner.id)) return c.json({ error: 'The Runner has queued or running Runs.' }, 409)
     deleteRunner(db, runner.id)
-    if (runner.authKind === 'subscription') {
-      await docker.removeVolume(volumeOf(runner.id)).catch((error) => {
-        console.error(`Could not remove the volume ${volumeOf(runner.id)}:`, error)
+    const { volumeName } = runner
+    if (volumeName) {
+      await docker.removeVolume(volumeName).catch((error) => {
+        console.error(`Could not remove the volume ${volumeName}:`, error)
       })
     }
     return c.json<OkResponse>({ ok: true })

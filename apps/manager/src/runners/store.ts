@@ -3,7 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { runners, runs, type RunnerRow } from '../db/schema.ts'
 import { open, seal } from '../secretBox.ts'
-import { signInCommandOf } from './volume.ts'
+import { newVolumeName, signInCommandOf } from './volume.ts'
 
 export const toRunner = (row: RunnerRow, workerImage: string): Runner => ({
   id: row.id,
@@ -11,7 +11,7 @@ export const toRunner = (row: RunnerRow, workerImage: string): Runner => ({
   vendor: row.vendor,
   authKind: row.authKind,
   concurrency: row.concurrency,
-  signInCommand: row.authKind === 'subscription' ? signInCommandOf(row.id, workerImage) : null,
+  signInCommand: row.volumeName ? signInCommandOf(row.volumeName, workerImage) : null,
   createdAt: row.createdAt,
 })
 
@@ -23,7 +23,13 @@ export function createRunner(db: Db, request: CreateRunnerRequest, secretKey: st
   const apiKey = request.authKind === 'api_key' ? seal(request.apiKey, secretKey) : null
   return db
     .insert(runners)
-    .values({ name: request.name, authKind: request.authKind, apiKey, concurrency: request.concurrency })
+    .values({
+      name: request.name,
+      authKind: request.authKind,
+      apiKey,
+      volumeName: request.authKind === 'subscription' ? newVolumeName() : null,
+      concurrency: request.concurrency,
+    })
     .returning()
     .get()
 }

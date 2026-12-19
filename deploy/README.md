@@ -87,10 +87,10 @@ Caddy gets the certificate on its first request. The SQLite database lives in th
 On the **Runners** page, add one of:
 
 - **API key:** paste an Anthropic API key. It is stored encrypted and never shown again.
-- **Subscription:** the Runner gets its own Docker volume, `sofa-lite-claude-<id>`. Sign it in once by running the command the Runners page shows, on the host:
+- **Subscription:** the Runner gets its own Docker volume with a random name, such as `sofa-lite-claude-3f9a1c2e`. Sign it in once by running the command the Runners page shows, on the host:
 
   ```sh
-  docker run -it --rm -v sofa-lite-claude-<id>:/claude sofa-lite-worker-claude claude auth login
+  docker run -it --rm -v sofa-lite-claude-<suffix>:/claude sofa-lite-worker-claude claude auth login
   ```
 
   Follow the link it prints and paste the code back. Every Run on that Runner mounts the volume at `/claude`. Deleting the Runner also removes its volume.

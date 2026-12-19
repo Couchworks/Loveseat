@@ -1,6 +1,6 @@
 import type { Config } from '../config.ts'
 import type { RunnerRow, RunRow } from '../db/schema.ts'
-import { claudeConfigDir, volumeOf } from '../runners/volume.ts'
+import { claudeConfigDir } from '../runners/volume.ts'
 import type { ContainerSpec } from './docker.ts'
 
 export const runLabel = 'sofa-lite.run'
@@ -27,7 +27,7 @@ export function containerSpecOf(
     image: config.workerImage,
     env,
     labels: { [runLabel]: String(run.id) },
-    volume: runner.authKind === 'subscription' ? { name: volumeOf(runner.id), target: claudeConfigDir } : null,
+    volume: runner.volumeName ? { name: runner.volumeName, target: claudeConfigDir } : null,
     network: config.workerNetwork,
     // Docker Desktop knows host.docker.internal; Linux needs it mapped to the host's gateway.
     extraHosts: config.workerNetwork ? [] : ['host.docker.internal:host-gateway'],
