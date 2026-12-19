@@ -2,7 +2,7 @@
 
 A lighter TypeScript rewrite of Sofa, the software factory: a labelled GitHub issue becomes a Work Item that moves through Phases, and each Phase runs Claude Code or Codex in a fresh container. Sofa Lite collapses Sofa's services into one manager process (Hono + SQLite) that also serves the web app, deployed with `docker compose` behind Caddy.
 
-This is milestone 3: GitHub intake. Labelling an issue in a Project's repository creates a Work Item. **Run** on it starts Claude Code in a fresh container, which reads the item through the manager's MCP server and ends by calling `finish` or `ask`. Questions and the Work Item's Report appear as issue comments, and an answer, on the issue or in the Inbox, starts the next Run. The flow engine and its Phases (milestone 4) and Cloudflare come later.
+This is milestone 4: the flow engine. Labelling an issue in a Project's repository creates a Work Item and starts its Flow: Triage, Spec, Plan, Implement, Review, Integrate, Showcase and Validate. Each Phase runs Claude Code in fresh containers, one per Agent (a Panel of planners, two reviewers, a lead), on the model its Agent's Level picks. Agents read the item through the manager's MCP server and end by calling `finish` or, in the Spec, `ask`. The Spec and the Plan wait for approval, and Validate waits for **Accept**, which squash-merges the pull request; all of it shows in the **Inbox**. A small Track skips the Spec and the Plan; Review findings loop back to Implement at most twice. The Report is one issue comment, edited as the Phases move. Showcase is skipped until milestone 5.
 
 ## Layout
 
@@ -47,32 +47,38 @@ Other commands: `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format`.
 3. In `.env`, set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (a path to the `.pem` works), `GITHUB_WEBHOOK_SECRET` and `SMEE_URL`. For a free run, also set `WORKER_IMAGE=sofa-lite-worker-stub` after `pnpm worker:build:stub`.
 4. Run `pnpm dev` and, in a second terminal, `pnpm dev:webhooks`.
 5. Add a Runner, then on **Projects** choose **New project**: pick the repository, a key such as `WEB`, the label `sofa` and the Runner.
-6. Label an issue `sofa`. `WEB-1` shows on **Work Items**; open it and choose **Run**.
+6. Label an issue `sofa`. `WEB-1` shows on **Work Items** and its Triage starts on its own.
 
-The Run's container reaches the manager at `http://host.docker.internal:3000/mcp` (`WORKER_MCP_URL`). With the stub, the Run reads the item and finishes it, so the item becomes Done and the issue gets its Report. With `WORKER_ENV=SOFA_STUB_ASK=1`, the stub asks a Question instead. Answer it on the issue or in the **Inbox**, and the next Run starts.
+The Run's container reaches the manager at `http://host.docker.internal:3000/mcp` (`WORKER_MCP_URL`). The stub plays every Phase: its Triage picks the small Track unless `WORKER_ENV=SOFA_STUB_TRACK=full`, its reviewers raise one Finding each, its lead fixes them in the first loop and dismisses them after, and its Implement reports pull request `SOFA_STUB_PR` (default 1). With `SOFA_STUB_ASK=1` the Spec's lead asks a Question first; answer it on the issue or in the **Inbox** and the Spec runs again. Approve the gates and Accept in the **Inbox**.
+
+To try the Flow without GitHub at all, set `FAKE_GITHUB=octocat/Hello-World`: the manager uses an in-memory GitHub that logs comments and merges, every Project gets that public repository, and you send `issues.labeled` webhooks signed with `GITHUB_WEBHOOK_SECRET` yourself.
 
 ## Environment
 
-| Variable                 | Default                                 | Meaning                                                                                 |
-| ------------------------ | --------------------------------------- | --------------------------------------------------------------------------------------- |
-| `NODE_ENV`               | `development`                           | `production` sets secure cookies, requires GitHub credentials, forbids `DEV_LOGIN`.     |
-| `PORT`                   | `3000`                                  | Manager port.                                                                           |
-| `DATABASE_PATH`          | `./data/sofa-lite.db`                   | SQLite file, relative to `apps/manager`. Opened in WAL mode; migrations run at startup. |
-| `PUBLIC_URL`             | `http://localhost:$PORT`                | Public origin of the app; the OAuth callback is `$PUBLIC_URL/auth/github/callback`.     |
-| `GITHUB_CLIENT_ID`       |                                         | The GitHub App's OAuth client id.                                                       |
-| `GITHUB_CLIENT_SECRET`   |                                         | The GitHub App's OAuth client secret.                                                   |
-| `GITHUB_APP_ID`          |                                         | The GitHub App's id. With the private key, it turns on Projects and Run tokens.         |
-| `GITHUB_APP_PRIVATE_KEY` |                                         | The App's private key: the PEM (newlines may be `\n`) or a path to the `.pem`.          |
-| `GITHUB_WEBHOOK_SECRET`  |                                         | Verifies `/webhooks/github`; the route is off without it.                               |
-| `SMEE_URL`               |                                         | Dev only: the smee.io channel `pnpm dev:webhooks` forwards from.                        |
-| `ALLOWED_GITHUB_LOGINS`  | empty                                   | Comma-separated GitHub logins that may sign in. Empty lets anyone in.                   |
-| `DEV_LOGIN`              | off                                     | `1` adds `/auth/dev`, which signs in a fake dev user. Refused in production.            |
-| `WEB_DIST`               | `apps/web/dist`                         | Built SPA to serve. Served whenever it exists; in dev Vite serves the SPA.              |
-| `WORKER_IMAGE`           | `sofa-lite-worker-claude`               | Image each Run starts.                                                                  |
-| `GITHUB_TOKEN`           | empty                                   | Optional PAT for ad-hoc Runs; Work Item Runs get an installation token for their repo.  |
-| `WORKER_MCP_URL`         | `http://host.docker.internal:$PORT/mcp` | Where worker containers reach the MCP server. Compose uses `http://manager:3000/mcp`.   |
-| `WORKER_NETWORK`         | empty                                   | Docker network for worker containers; compose sets `sofa-lite`.                         |
-| `SECRET_KEY`             | dev-only value                          | Encrypts Runner API keys (AES-256-GCM). Required in production.                         |
-| `WORKER_ENV`             | empty                                   | Extra `KEY=VALUE,...` env for every worker container, e.g. `SOFA_STUB_DELAY=20`.        |
-| `DOCKER_HOST`            | local socket                            | Read by dockerode to reach Docker.                                                      |
-| `DOMAIN`                 |                                         | Deploy only: the hostname Caddy serves and gets a certificate for.                      |
+| Variable                 | Default                                 | Meaning                                                                                   |
+| ------------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `NODE_ENV`               | `development`                           | `production` sets secure cookies, requires GitHub credentials, forbids `DEV_LOGIN`.       |
+| `PORT`                   | `3000`                                  | Manager port.                                                                             |
+| `DATABASE_PATH`          | `./data/sofa-lite.db`                   | SQLite file, relative to `apps/manager`. Opened in WAL mode; migrations run at startup.   |
+| `PUBLIC_URL`             | `http://localhost:$PORT`                | Public origin of the app; the OAuth callback is `$PUBLIC_URL/auth/github/callback`.       |
+| `GITHUB_CLIENT_ID`       |                                         | The GitHub App's OAuth client id.                                                         |
+| `GITHUB_CLIENT_SECRET`   |                                         | The GitHub App's OAuth client secret.                                                     |
+| `GITHUB_APP_ID`          |                                         | The GitHub App's id. With the private key, it turns on Projects and Run tokens.           |
+| `GITHUB_APP_PRIVATE_KEY` |                                         | The App's private key: the PEM (newlines may be `\n`) or a path to the `.pem`.            |
+| `GITHUB_WEBHOOK_SECRET`  |                                         | Verifies `/webhooks/github`; the route is off without it.                                 |
+| `SMEE_URL`               |                                         | Dev only: the smee.io channel `pnpm dev:webhooks` forwards from.                          |
+| `ALLOWED_GITHUB_LOGINS`  | empty                                   | Comma-separated GitHub logins that may sign in. Empty lets anyone in.                     |
+| `DEV_LOGIN`              | off                                     | `1` adds `/auth/dev`, which signs in a fake dev user. Refused in production.              |
+| `WEB_DIST`               | `apps/web/dist`                         | Built SPA to serve. Served whenever it exists; in dev Vite serves the SPA.                |
+| `WORKER_IMAGE`           | `sofa-lite-worker-claude`               | Image each Run starts.                                                                    |
+| `GITHUB_TOKEN`           | empty                                   | Optional PAT for ad-hoc Runs; Work Item Runs get an installation token for their repo.    |
+| `WORKER_MCP_URL`         | `http://host.docker.internal:$PORT/mcp` | Where worker containers reach the MCP server. Compose uses `http://manager:3000/mcp`.     |
+| `WORKER_NETWORK`         | empty                                   | Docker network for worker containers; compose sets `sofa-lite`.                           |
+| `SECRET_KEY`             | dev-only value                          | Encrypts Runner API keys (AES-256-GCM). Required in production.                           |
+| `WORKER_ENV`             | empty                                   | Extra `KEY=VALUE,...` env for every worker container, e.g. `SOFA_STUB_DELAY=20`.          |
+| `MODEL_EASY`             | `haiku`                                 | Model for Agents of Level easy (the Triager).                                             |
+| `MODEL_MEDIUM`           | `sonnet`                                | Model for Agents of Level medium.                                                         |
+| `MODEL_HARD`             | `opus`                                  | Model for Agents of Level hard (the lead, the builder).                                   |
+| `FAKE_GITHUB`            | off                                     | Dev only: `owner/name` swaps the GitHub App for an in-memory fake. Refused in production. |
+| `DOCKER_HOST`            | local socket                            | Read by dockerode to reach Docker.                                                        |
+| `DOMAIN`                 |                                         | Deploy only: the hostname Caddy serves and gets a certificate for.                        |
