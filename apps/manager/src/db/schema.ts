@@ -140,6 +140,8 @@ export const questions = sqliteTable(
     answer: text('answer'),
     answeredBy: text('answered_by'),
     answeredAt: text('answered_at'),
+    /** Set when its issue closes unanswered; a closed Question takes no answer. */
+    closedAt: text('closed_at'),
     askedAt: text('asked_at').notNull().$defaultFn(now),
   },
   (table) => [index('questions_work_item').on(table.workItemId)],

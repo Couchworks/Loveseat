@@ -17,6 +17,12 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake) {
     if (payload.label) intake.issueLabeled(payload.repository.full_name, payload.label.name, payload.issue)
   })
   webhooks.on('issues.closed', ({ payload }) => intake.issueClosed(payload.repository.full_name, payload.issue.number))
+  webhooks.on('issues.reopened', ({ payload }) =>
+    intake.issueReopened(payload.repository.full_name, {
+      number: payload.issue.number,
+      labels: (payload.issue.labels ?? []).flatMap((label) => (label ? [{ name: label.name }] : [])),
+    }),
+  )
   webhooks.on('issues.edited', ({ payload }) => intake.issueEdited(payload.repository.full_name, payload.issue))
   webhooks.on('issue_comment.created', async ({ payload }) => {
     const { comment } = payload

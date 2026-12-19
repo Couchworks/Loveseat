@@ -36,7 +36,7 @@ const stateLines: Record<WorkItemRow['state'], string> = {
   running: 'Running.',
   waiting: 'Waiting on an answer to its Question.',
   done: 'Done.',
-  closed: 'Closed.',
+  closed: 'Closed with its issue.',
 }
 
 export type ReportFacts = {

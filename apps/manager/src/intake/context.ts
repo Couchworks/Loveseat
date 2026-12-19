@@ -7,6 +7,7 @@ export type IntakeContext = {
   config: Config
   github: GitHubClient | null
   kick: () => void
+  cancel: (runId: number) => Promise<void>
 }
 
 /** GitHub being down must not stop a Work Item's state from moving on, so failures are logged, not thrown. */

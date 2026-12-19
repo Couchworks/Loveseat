@@ -4,7 +4,7 @@ import type { WorkItemWithProject } from '../workItems/store.ts'
 import { ask, finish, readWorkItem } from './agentTools.ts'
 import { answer } from './answer.ts'
 import type { IntakeContext } from './context.ts'
-import { issueClosed, issueCommented, issueEdited, issueLabeled } from './issues.ts'
+import { issueClosed, issueCommented, issueEdited, issueLabeled, issueReopened } from './issues.ts'
 import { createReporter } from './report.ts'
 import { intakeRunHooks } from './runHooks.ts'
 import { startWorkItemRun } from './startRun.ts'
@@ -32,6 +32,8 @@ export function createIntake(context: IntakeContext) {
     issueLabeled: (repo: string, label: string, issue: Parameters<typeof issueLabeled>[3]) =>
       issueLabeled(context, repo, label, issue),
     issueClosed: (repo: string, issueNumber: number) => issueClosed(context, refresh, repo, issueNumber),
+    issueReopened: (repo: string, issue: Parameters<typeof issueReopened>[3]) =>
+      issueReopened(context, refresh, repo, issue),
     issueEdited: (repo: string, issue: Parameters<typeof issueEdited>[2]) => issueEdited(context, repo, issue),
     issueCommented: (repo: string, issueNumber: number, comment: { body: string; login: string }) =>
       issueCommented(context, refresh, repo, issueNumber, comment),

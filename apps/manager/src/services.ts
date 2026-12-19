@@ -8,10 +8,14 @@ import { createLive } from './runs/live.ts'
 
 export function createServices(config: Config, db: Db, docker: DockerClient, github: GitHubClient | null) {
   const live = createLive()
+  // The intake and the executor need each other: Runs end through the intake's hooks, and the intake queues
+  // and cancels Runs.
   let kick = () => {}
-  const intake = createIntake({ db, config, github, kick: () => kick() })
+  let cancel = async (_runId: number) => {}
+  const intake = createIntake({ db, config, github, kick: () => kick(), cancel: (runId) => cancel(runId) })
   const executor = createExecutor({ db, docker, live, config, hooks: intake.hooks })
   kick = executor.kick
+  cancel = executor.cancel
 
   // Waits until no Run and no GitHub write is in flight; tests use it to settle.
   async function idle() {

@@ -1,5 +1,5 @@
 import type { CreateRunRequest, Run, RunEvent, TranscriptEntry } from '@sofa-lite/shared'
-import { and, asc, desc, eq, gt, max } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, max } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { runEvents, runners, runs, workItems, type RunRow } from '../db/schema.ts'
 
@@ -47,6 +47,13 @@ export const findRunRow = (db: Db, id: number) => db.select().from(runs).where(e
 
 export const createRun = (db: Db, request: CreateRunRequest & { workItemId?: number }) =>
   db.insert(runs).values(request).returning().get()
+
+export const activeRunsOfWorkItem = (db: Db, workItemId: number) =>
+  db
+    .select()
+    .from(runs)
+    .where(and(eq(runs.workItemId, workItemId), inArray(runs.status, ['queued', 'running'])))
+    .all()
 
 export const findRunningRunByToken = (db: Db, mcpTokenHash: string) =>
   db

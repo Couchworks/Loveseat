@@ -42,6 +42,7 @@ export const questionSchema = z.object({
   answer: z.string().nullable(),
   answeredBy: z.string().nullable(),
   answeredAt: z.string().nullable(),
+  closedAt: z.string().nullable(),
   askedAt: z.string(),
 })
 export type Question = z.infer<typeof questionSchema>

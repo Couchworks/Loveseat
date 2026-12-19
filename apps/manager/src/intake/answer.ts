@@ -20,7 +20,8 @@ export async function answer(
   const question = findQuestion(context.db, questionId)?.question
   const found = question && findWorkItem(context.db, question.workItemId)
   if (!question || !found) throw new AnswerRefused('No such Question.')
-  if (!answerQuestion(context.db, question.id, text, answeredBy)) throw new AnswerRefused('It is already answered.')
+  if (!answerQuestion(context.db, question.id, text, answeredBy))
+    throw new AnswerRefused('It is already answered, or its issue was closed.')
   const { item, project } = found
 
   if (from === 'inbox') {

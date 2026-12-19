@@ -1,7 +1,5 @@
-import { and, eq, inArray } from 'drizzle-orm'
-import { runs } from '../db/schema.ts'
 import { findRunner } from '../runners/store.ts'
-import { createRun } from '../runs/store.ts'
+import { activeRunsOfWorkItem, createRun } from '../runs/store.ts'
 import { setState, type WorkItemWithProject } from '../workItems/store.ts'
 import { branchOf, briefOf } from './brief.ts'
 import type { IntakeContext } from './context.ts'
@@ -12,11 +10,7 @@ export class RunRefused extends Error {}
 export const defaultModel = 'sonnet'
 
 export const hasActiveRun = (context: IntakeContext, workItemId: number) =>
-  context.db
-    .select({ id: runs.id })
-    .from(runs)
-    .where(and(eq(runs.workItemId, workItemId), inArray(runs.status, ['queued', 'running'])))
-    .get() !== undefined
+  activeRunsOfWorkItem(context.db, workItemId).length > 0
 
 export function startWorkItemRun(
   context: IntakeContext,

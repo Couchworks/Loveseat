@@ -59,6 +59,14 @@ export const labeled = (label = 'sofa') => ({
   sender: { login: 'octo', type: 'User' },
 })
 
+export const issueEvent = (action: 'closed' | 'reopened', labels: string[] = ['sofa']) => ({
+  action,
+  issue: { ...issue, labels: labels.map((name) => ({ name })) },
+  repository,
+  installation,
+  sender: { login: 'octo', type: 'User' },
+})
+
 export const commented = (body: string, login = 'octo', association = 'OWNER', type = 'User') => ({
   action: 'created',
   issue,
