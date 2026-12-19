@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { mcpClientFrom } from './mcp.mjs'
+import { playOf } from './play.mjs'
 
 const args = process.argv.slice(2)
 
@@ -34,7 +35,7 @@ const emit = async (line) => {
 
 for (const line of lines) await emit(line)
 
-// With Sofa Lite's MCP server configured, play the agent's part: read the Work Item, then finish (or ask).
+// With Sofa Lite's MCP server configured, play the agent's part: read the Work Item, then finish or ask as its Phase needs.
 const mcpConfig = args.indexOf('--mcp-config')
 if (mcpConfig !== -1) {
   const sofa = mcpClientFrom(args[mcpConfig + 1])
@@ -55,17 +56,12 @@ if (mcpConfig !== -1) {
       },
     })
     if (answer.isError) throw new Error(`${name}: ${answer.content.map((part) => part.text).join(' ')}`)
+    return answer
   }
 
-  await call('read_work_item', {})
-  if (process.env.SOFA_STUB_ASK === '1') {
-    await call('ask', { question: 'The stub wonders: should the change also cover the mobile layout?' })
-  } else {
-    await call('finish', {
-      summary: `The stub of Claude Code read ${process.env.SOFA_WORK_ITEM ?? 'the Work Item'} and finished it.\n\nNo code was changed: this Run played back a recorded transcript.`,
-      outcome: 'done',
-    })
-  }
+  const workItem = await call('read_work_item', {})
+  const play = playOf(workItem.content.map((part) => part.text).join('\n'), process.env)
+  await call(play.tool, play.input)
 }
 
 await emit(result)
