@@ -1,6 +1,6 @@
 import { Outlet } from '@tanstack/react-router'
 import { ThemeProvider } from 'next-themes'
-import { TooltipProvider } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/Tooltip'
 import { themeKey } from './theme'
 
 export function Root() {

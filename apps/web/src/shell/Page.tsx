@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarTrigger } from '@/components/ui/Sidebar'
 import { Breadcrumbs, type Crumb } from './Breadcrumbs'
 
 export function Page({

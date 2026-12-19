@@ -12,8 +12,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
+} from '@/components/ui/DropdownMenu'
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/Sidebar'
 import { signOut } from '@/lib/api'
 import { meQuery } from '@/lib/queries'
 import { themes } from './theme'
