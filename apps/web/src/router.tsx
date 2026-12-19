@@ -13,6 +13,7 @@ import { SignInPage } from '@/pages/SignInPage'
 import { WorkItemPage } from '@/pages/WorkItemPage'
 import { WorkItemsPage } from '@/pages/WorkItemsPage'
 import { AppShell } from '@/shell/AppShell'
+import { workItemTabs, type WorkItemTab } from '@/workItems/WorkItemTabs'
 import { Root } from '@/shell/Root'
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -68,8 +69,10 @@ const projectRoute = createRoute({
 const workItemRoute = createRoute({
   getParentRoute,
   path: '/work-items/$workItemKey',
-  validateSearch: (search: Record<string, unknown>): { tab?: 'questions' } =>
-    search.tab === 'questions' ? { tab: 'questions' } : {},
+  validateSearch: (search: Record<string, unknown>): { tab?: WorkItemTab } =>
+    workItemTabs.includes(search.tab as WorkItemTab) && search.tab !== 'overview'
+      ? { tab: search.tab as WorkItemTab }
+      : {},
   component: function WorkItemRoute() {
     const { workItemKey } = workItemRoute.useParams()
     const { tab } = workItemRoute.useSearch()
@@ -77,11 +80,22 @@ const workItemRoute = createRoute({
   },
 })
 
+const inboxRoute = createRoute({
+  getParentRoute,
+  path: '/inbox',
+  validateSearch: (search: Record<string, unknown>): { item?: string } =>
+    typeof search.item === 'string' ? { item: search.item } : {},
+  component: function InboxRoute() {
+    const { item } = inboxRoute.useSearch()
+    return <InboxPage itemId={item} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   shellRoute.addChildren([
     createRoute({ getParentRoute, path: '/', component: HomePage }),
-    createRoute({ getParentRoute, path: '/inbox', component: InboxPage }),
+    inboxRoute,
     createRoute({ getParentRoute, path: '/work-items', component: WorkItemsPage }),
     workItemRoute,
     createRoute({ getParentRoute, path: '/runs', component: RunsPage }),

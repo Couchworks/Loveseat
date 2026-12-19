@@ -13,6 +13,7 @@ export function AnswerForm({ question }: { question: Question }) {
     mutationFn: () => api('POST /api/questions/:id/answer', { params: { id: question.id }, body: { answer } }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['questions'] })
+      await queryClient.invalidateQueries({ queryKey: ['inbox'] })
       await queryClient.invalidateQueries({ queryKey: ['work-items'] })
       await queryClient.invalidateQueries({ queryKey: ['runs'] })
     },
@@ -31,7 +32,7 @@ export function AnswerForm({ question }: { question: Question }) {
       </label>
       <Textarea
         id={id}
-        placeholder="Your answer. It is posted on the issue too, and a new Run starts with it."
+        placeholder="Your answer. It is posted on the issue too, and the Phase goes on with it."
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
         required

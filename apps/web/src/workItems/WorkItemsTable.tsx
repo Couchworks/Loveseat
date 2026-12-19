@@ -1,8 +1,8 @@
-import type { WorkItem } from '@sofa-lite/shared'
+import { phaseOf, type WorkItem } from '@sofa-lite/shared'
 import { Link } from '@tanstack/react-router'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { momentOf } from '@/lib/format'
-import { WorkItemStateBadge } from './WorkItemStateBadge'
+import { WorkItemStatusBadge } from './WorkItemStatusBadge'
 
 export function WorkItemsTable({ workItems, showProject = true }: { workItems: WorkItem[]; showProject?: boolean }) {
   return (
@@ -13,7 +13,8 @@ export function WorkItemsTable({ workItems, showProject = true }: { workItems: W
             <TableHead className="w-24">Key</TableHead>
             <TableHead>Title</TableHead>
             {showProject && <TableHead className="hidden sm:table-cell">Project</TableHead>}
-            <TableHead>State</TableHead>
+            <TableHead>Phase</TableHead>
+            <TableHead>Status</TableHead>
             <TableHead className="hidden md:table-cell">Updated</TableHead>
           </TableRow>
         </TableHeader>
@@ -41,8 +42,9 @@ export function WorkItemsTable({ workItems, showProject = true }: { workItems: W
                   </Link>
                 </TableCell>
               )}
+              <TableCell>{phaseOf(item.phase).name}</TableCell>
               <TableCell>
-                <WorkItemStateBadge state={item.state} />
+                <WorkItemStatusBadge status={item.status} />
               </TableCell>
               <TableCell className="hidden whitespace-nowrap md:table-cell">{momentOf(item.updatedAt)}</TableCell>
             </TableRow>

@@ -8,7 +8,7 @@ export const workItemsQuery = queryOptions({
   queryKey: ['work-items'],
   queryFn: () => api('GET /api/work-items'),
   refetchInterval: (query) =>
-    query.state.data?.workItems.some((item) => item.state === 'running') ? whileRunning : false,
+    query.state.data?.workItems.some((item) => item.status === 'running') ? whileRunning : false,
 })
 
 export const projectWorkItemsQuery = (key: string) =>
@@ -23,7 +23,7 @@ export const workItemQuery = (key: string) =>
     queryFn: () => api('GET /api/work-items/:key', { params: { key } }),
     refetchInterval: (query) => {
       const data = query.state.data
-      return data && (data.workItem.state === 'running' || data.runs.some((run) => isRunActive(run.status)))
+      return data && (data.workItem.status === 'running' || data.runs.some((run) => isRunActive(run.status)))
         ? whileRunning
         : false
     },
@@ -33,4 +33,10 @@ export const questionsQuery = queryOptions({
   queryKey: ['questions'],
   queryFn: () => api('GET /api/questions'),
   refetchInterval: 10_000,
+})
+
+export const inboxQuery = queryOptions({
+  queryKey: ['inbox'],
+  queryFn: () => api('GET /api/inbox'),
+  refetchInterval: 5_000,
 })

@@ -48,7 +48,7 @@ export function QuestionsList({ questions }: { questions: Question[] }) {
                   </span>
                 </div>
               ) : question.closedAt ? (
-                <Badge variant="outline">Closed with its issue, unanswered</Badge>
+                <Badge variant="outline">Closed unanswered</Badge>
               ) : (
                 <Badge variant="destructive">Not answered yet</Badge>
               )}

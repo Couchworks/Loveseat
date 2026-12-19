@@ -1,0 +1,44 @@
+import type { WorkItemResponse } from '@sofa-lite/shared'
+import { EmptyState } from '@/components/EmptyState'
+import { Collapsible } from '@/runs/transcript/Collapsible'
+import { ContributionView } from '../ContributionView'
+import { contributionsOfPhaseRun, leadContributions } from '../phaseView'
+
+export function PlanTab({ data }: { data: WorkItemResponse }) {
+  const syntheses = leadContributions(data, 'plan')
+  if (syntheses.length === 0) {
+    const small = data.workItem.track === 'small'
+    return (
+      <EmptyState title="No plan">
+        {small ? 'The small Track skips the Plan.' : 'Three Planners write plans, and the Lead synthesises them.'}
+      </EmptyState>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-6">
+      {syntheses.map(({ phaseRun, contribution }, position) => {
+        const plans = contributionsOfPhaseRun(data, phaseRun.id).filter((one) => one.role !== contribution.role)
+        return (
+          <section
+            key={contribution.id}
+            aria-label={`Plan, attempt ${phaseRun.attempt}`}
+            className="flex flex-col gap-2"
+          >
+            <h2 className="font-medium">
+              Synthesis
+              {syntheses.length > 1 && <span className="text-muted-foreground">, attempt {phaseRun.attempt}</span>}
+            </h2>
+            <ContributionView contribution={contribution} open={position === 0} />
+            {plans.length > 0 && (
+              <Collapsible summary={<span>The Planners&apos; {plans.length} plans it weighed</span>}>
+                {plans.map((plan) => (
+                  <ContributionView key={plan.id} contribution={plan} open={false} />
+                ))}
+              </Collapsible>
+            )}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
