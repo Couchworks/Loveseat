@@ -1,4 +1,5 @@
 import type { WorkItemResponse } from '@sofa-lite/shared'
+import { attachmentsOfWorkItem } from '../artifacts/attachments.ts'
 import type { Db } from '../db/index.ts'
 import { findingsOf, toFinding } from '../flow/findings.ts'
 import { phaseRunsOf, toPhaseRun } from '../flow/phaseRuns.ts'
@@ -16,5 +17,6 @@ export function workItemDetails(db: Db, workItemId: number): WorkItemResponse {
     contributions: contributionsOf(db, workItemId).map(toContribution),
     questions: questionsOf(db, workItemId).map(toQuestion),
     findings: findingsOf(db, workItemId).map(toFinding),
+    attachments: attachmentsOfWorkItem(db, workItemId),
   }
 }

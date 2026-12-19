@@ -48,7 +48,19 @@ export const createRunRequestSchema = z.object({
 })
 export type CreateRunRequest = z.infer<typeof createRunRequestSchema>
 
-export const runResponseSchema = z.object({ run: runSchema })
+export const attachmentSchema = z.object({
+  id: z.number().int(),
+  runId: z.number().int(),
+  name: z.string(),
+  /** Public: it may be embedded anywhere, GitHub comments included. */
+  url: z.string(),
+  contentType: z.string(),
+  size: z.number().int(),
+  createdAt: z.string(),
+})
+export type Attachment = z.infer<typeof attachmentSchema>
+
+export const runResponseSchema = z.object({ run: runSchema, attachments: z.array(attachmentSchema) })
 export type RunResponse = z.infer<typeof runResponseSchema>
 
 export const runsResponseSchema = z.object({ runs: z.array(runSchema) })

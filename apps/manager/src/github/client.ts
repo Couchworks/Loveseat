@@ -4,7 +4,7 @@ export type RepoRef = { installationId: number; repo: string }
 export type IssueRef = RepoRef & { issueNumber: number }
 
 /** GitHub's `mergeable_state`: `clean` merges as is; `dirty` conflicts; `unknown` is still being computed. */
-export type PullRequestFacts = { url: string; mergeableState: string; merged: boolean }
+export type PullRequestFacts = { url: string; mergeableState: string; merged: boolean; headSha: string }
 
 export type GitHubClient = {
   listInstallations(): Promise<Installation[]>

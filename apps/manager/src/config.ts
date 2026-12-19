@@ -42,6 +42,14 @@ const envSchema = z
     WORKER_NETWORK: z.string().default(''),
     GITHUB_TOKEN: z.string().default(''),
     SECRET_KEY: z.string().default(''),
+    ARTIFACTS_URL: z.union([z.literal(''), z.url()]).default(''),
+    WORKER_ARTIFACTS_URL: z.union([z.literal(''), z.url()]).default(''),
+    ARTIFACTS_SIGNING_SECRET: z.string().default(''),
+    PREVIEW_DOMAIN: z
+      .string()
+      .regex(/^([a-z0-9-]+\.)*[a-z0-9-]+$/i, 'Use a domain such as preview.example.com')
+      .or(z.literal(''))
+      .default(''),
     WORKER_ENV: z
       .string()
       .default('')
@@ -92,6 +100,18 @@ export type Config = {
   githubToken: string | null
   secretKey: string
   workerEnv: Record<string, string>
+  /** The artifacts Worker; without it, Runs attach nothing and Showcase is skipped. */
+  artifacts: ArtifactsConfig | null
+}
+
+export type ArtifactsConfig = {
+  /** Public base URL, as browsers and GitHub reach it. */
+  url: string
+  /** The same Worker as worker containers reach it. */
+  workerUrl: string
+  signingSecret: string
+  /** Previews answer at `<branch slug>--<project>.<previewDomain>`; null turns uploaded previews off. */
+  previewDomain: string | null
 }
 
 const devSecretKey = 'sofa-lite-development-only-secret'
@@ -131,5 +151,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     githubToken: e.GITHUB_TOKEN || null,
     secretKey: e.SECRET_KEY || devSecretKey,
     workerEnv: e.WORKER_ENV,
+    artifacts:
+      e.ARTIFACTS_URL && e.ARTIFACTS_SIGNING_SECRET
+        ? {
+            url: e.ARTIFACTS_URL.replace(/\/$/, ''),
+            workerUrl: (e.WORKER_ARTIFACTS_URL || e.ARTIFACTS_URL).replace(/\/$/, ''),
+            signingSecret: e.ARTIFACTS_SIGNING_SECRET,
+            previewDomain: e.PREVIEW_DOMAIN.toLowerCase() || null,
+          }
+        : null,
   }
 }

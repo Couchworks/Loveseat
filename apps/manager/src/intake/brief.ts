@@ -1,4 +1,5 @@
 import { phaseOf, type Agent, type Phase, type PhaseKey, type Step } from '@sofa-lite/shared'
+import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow } from '../db/schema.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
@@ -11,7 +12,24 @@ export const tools = {
   ask: "ends this Run with a Question for a User, when the Phase allows one and you can't go on without their answer; a new Run reads the answer, so stop once it's asked",
   finish:
     'ends this Run with your Contribution in Markdown, an outcome and the fields your Phase asks for; call it once, last, and stop',
+  attachment_upload_url:
+    'gives a signed URL to upload one file of this Run, such as a screenshot, with `curl`, and the public URL it is then served at, which you name in finish',
+  preview_upload:
+    "gives the `sofa-upload` command that publishes a built static site as the Work Item's Preview, and the Preview's URL",
 } as const
+
+type ToolName = keyof typeof tools
+
+/** The tools a Run may use: attachments need the artifacts Worker, and only Showcase uploads a Preview. */
+export function toolsOf(config: Config, phase: PhaseKey): ToolName[] {
+  const always: ToolName[] = ['read_work_item', 'ask', 'finish']
+  if (!config.artifacts) return always
+  return [
+    ...always,
+    'attachment_upload_url',
+    ...(phase === 'showcase' && config.artifacts.previewDomain ? ['preview_upload' as const] : []),
+  ]
+}
 
 export const branchOf = (workItemKey: string) => `sofa/${workItemKey}`
 
@@ -31,7 +49,7 @@ function repositoryText(found: WorkItemWithProject, phase: Phase) {
 
 type BriefOf = { found: WorkItemWithProject; phaseRun: PhaseRunRow; agent: Agent; step: Step }
 
-export function briefOf(db: Db, { found, phaseRun, agent, step }: BriefOf) {
+export function briefOf(db: Db, config: Config, { found, phaseRun, agent, step }: BriefOf) {
   const { item, project } = found
   const phase = phaseOf(phaseRun.phase)
   const panelNote =
@@ -50,9 +68,11 @@ Sofa Lite takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as
     `## Sofa's tools
 
 Sofa's tools for this Run are ready to call, with no need to search for them:
-${Object.entries(tools)
-  .map(([name, purpose]) => `- ${name}: ${purpose}`)
-  .join('\n')}`,
+${toolsOf(config, phase.key)
+  .map((name) => `- ${name}: ${tools[name]}`)
+  .join(
+    '\n',
+  )}${phase.key === 'showcase' ? "\n\nThe browser tools (Playwright's, named `browser_…`) open the Preview, click through it and take screenshots." : ''}`,
     `## The repository\n\n${repositoryText(found, phase)}`,
   ]
     .filter(Boolean)

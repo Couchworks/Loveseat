@@ -1,4 +1,14 @@
-import { blocked, checkFinish, contractOf, phaseOf, type RaisedFinding, type TriageDecision } from '@sofa-lite/shared'
+import {
+  blocked,
+  checkFinish,
+  contractOf,
+  phaseOf,
+  type RaisedFinding,
+  type TriageDecision,
+  type ValidationGuide,
+} from '@sofa-lite/shared'
+import { recordAttachments } from '../artifacts/attachments.ts'
+import { confirmAttachments } from '../artifacts/confirm.ts'
 import type { PhaseRunRow, RunRow } from '../db/schema.ts'
 import { tryGitHub } from '../intake/context.ts'
 import { createContribution } from '../workItems/contributions.ts'
@@ -31,6 +41,7 @@ export async function finish(
   summary: string,
   outcome: string,
   rawFields: unknown,
+  attachmentUrls: string[] = [],
 ) {
   const phase = phaseOf(phaseRun.phase)
   const contract = run.step ? contractOf(phase, run.step) : null
@@ -43,7 +54,14 @@ export async function finish(
     refuseUntriaged(context, phaseRun, fields.decisions as TriageDecision[])
   }
 
+  const screenshots =
+    phase.key === 'showcase' && outcome !== blocked
+      ? (fields as ValidationGuide).checks.flatMap((check) => (check.screenshot ? [check.screenshot] : []))
+      : []
+  const files = await confirmAttachments(context, run, [...screenshots, ...attachmentUrls])
+
   createContribution(context.db, run.id, summary, outcome, fields)
+  recordAttachments(context.db, run.id, files)
   if (outcome === blocked) return
   const at = { workItemId: found.item.id, phaseRunId: phaseRun.id, runId: run.id, loop: phaseRun.loop }
   if (phase.key === 'triage') updateWorkItem(context.db, found.item.id, { track: fields.track as 'small' | 'full' })

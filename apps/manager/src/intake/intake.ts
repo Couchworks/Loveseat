@@ -5,7 +5,9 @@ import { accept, approve, retry, runAgain, sendBack } from '../flow/decisions.ts
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import { ask, finish, readWorkItem } from './agentTools.ts'
 import { answer } from './answer.ts'
+import { attachmentUploadUrl, previewUploadCommand } from './artifactTools.ts'
 import type { IntakeContext } from './context.ts'
+import { deploymentStatus, type DeploymentStatus } from './deployments.ts'
 import { issueClosed, issueCommented, issueEdited, issueLabeled, issueReopened } from './issues.ts'
 import { createReporter } from './report.ts'
 import { intakeRunHooks } from './runHooks.ts'
@@ -26,8 +28,12 @@ export function createIntake(base: IntakeContext) {
     hooks: intakeRunHooks(context),
     readWorkItem: (run: RunRow) => readWorkItem(context, run),
     ask: (run: RunRow, text: string) => ask(context, run, text),
-    finish: (run: RunRow, summary: string, outcome: string, fields: unknown) =>
-      finish(context, run, summary, outcome, fields),
+    finish: (run: RunRow, summary: string, outcome: string, fields: unknown, attachments: string[] = []) =>
+      finish(context, run, summary, outcome, fields, attachments),
+    attachmentUploadUrl: (run: RunRow, name: string, contentType: string) =>
+      attachmentUploadUrl(context, run, name, contentType),
+    previewUpload: (run: RunRow, dir: string) => previewUploadCommand(context, run, dir),
+    deploymentStatus: (repo: string, status: DeploymentStatus) => deploymentStatus(context, repo, status),
     answer: (questionId: number, text: string, by: string) => answer(context, questionId, text, by, 'inbox'),
     approve: (found: WorkItemWithProject, by: string) => approve(context, found, by),
     sendBack: (found: WorkItemWithProject, note: string, by: string) => sendBack(context, found, note, by),

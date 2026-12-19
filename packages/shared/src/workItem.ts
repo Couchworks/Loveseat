@@ -7,7 +7,19 @@ import {
   workItemStatusSchema,
 } from './flow/progress.ts'
 import { tracks } from './flow/types.ts'
-import { runSchema } from './run.ts'
+import { attachmentSchema, runSchema } from './run.ts'
+
+export const previewSources = ['ci', 'upload'] as const
+
+/** Where its branch can be seen running: deployed by the Project's CI, or uploaded by a Showcaser. */
+export const previewSchema = z.object({
+  url: z.string(),
+  source: z.enum(previewSources),
+  /** The commit a CI Preview was deployed from; unknown for an upload. */
+  sha: z.string().nullable(),
+  at: z.string(),
+})
+export type Preview = z.infer<typeof previewSchema>
 
 export const workItemSchema = z.object({
   id: z.number().int(),
@@ -25,6 +37,7 @@ export const workItemSchema = z.object({
   track: z.enum(tracks).nullable(),
   reviewLoop: z.number().int(),
   pullRequest: pullRequestSchema.nullable(),
+  preview: previewSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -66,6 +79,7 @@ export const workItemResponseSchema = z.object({
   contributions: z.array(contributionSchema),
   questions: z.array(questionSchema),
   findings: z.array(findingSchema),
+  attachments: z.array(attachmentSchema),
 })
 export type WorkItemResponse = z.infer<typeof workItemResponseSchema>
 

@@ -1,4 +1,4 @@
-import type { PhaseKey, WorkItem, WorkItemStatus } from '@sofa-lite/shared'
+import type { PhaseKey, Preview, WorkItem, WorkItemStatus } from '@sofa-lite/shared'
 import { and, desc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { projects, workItems, type ProjectRow, type WorkItemRow } from '../db/schema.ts'
@@ -21,9 +21,15 @@ export const toWorkItem = ({ item, project }: WorkItemWithProject): WorkItem => 
   track: item.track,
   reviewLoop: item.reviewLoop,
   pullRequest: item.prNumber && item.prUrl ? { number: item.prNumber, url: item.prUrl, merged: item.prMerged } : null,
+  preview: previewOf(item),
   createdAt: item.createdAt,
   updatedAt: item.updatedAt,
 })
+
+export const previewOf = (item: WorkItemRow): Preview | null =>
+  item.previewUrl && item.previewSource && item.previewAt
+    ? { url: item.previewUrl, source: item.previewSource, sha: item.previewSha, at: item.previewAt }
+    : null
 
 const withProject = (db: Db) =>
   db
@@ -89,3 +95,11 @@ export const setFlow = (
   status: WorkItemStatus,
   { phase, waitReason = null }: { phase?: PhaseKey; waitReason?: string | null } = {},
 ) => updateWorkItem(db, id, { status, waitReason, ...(phase && { phase }) })
+
+export const setPreview = (db: Db, id: number, preview: Omit<Preview, 'at'>) =>
+  updateWorkItem(db, id, {
+    previewUrl: preview.url,
+    previewSource: preview.source,
+    previewSha: preview.sha,
+    previewAt: new Date().toISOString(),
+  })

@@ -39,8 +39,8 @@ it("starts the Plan's lead only after every Planner finished, with their plans i
 
 it('loops a `fix` from Review back to Implement at most twice, then goes on with the Findings open', async () => {
   const flow = flowWithFakeExecutor()
-  const alwaysFix: Agent = (run, workItem) => {
-    if (run.role !== 'Lead') return stubAgent()(run, workItem)
+  const alwaysFix: Agent = (run, workItem, shown) => {
+    if (run.role !== 'Lead') return stubAgent()(run, workItem, shown)
     const ids = [...workItem.matchAll(/### Finding (\d+)[^\n]*\n\n[^\n]*undecided/g)].map((match) => Number(match[1]))
     const decisions = ids.map((finding) => ({ finding, decision: 'fix', reason: 'Still wrong.' }))
     return { tool: 'finish', input: { summary: 'Fix them.', outcome: 'triaged', fields: { decisions } } }

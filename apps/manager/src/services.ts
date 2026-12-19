@@ -1,3 +1,4 @@
+import { httpArtifactsClient, type ArtifactsClient } from './artifacts/client.ts'
 import type { Config } from './config.ts'
 import type { Db } from './db/index.ts'
 import type { DockerClient } from './executor/docker.ts'
@@ -6,13 +7,19 @@ import type { GitHubClient } from './github/client.ts'
 import { createIntake } from './intake/intake.ts'
 import { createLive } from './runs/live.ts'
 
-export function createServices(config: Config, db: Db, docker: DockerClient, github: GitHubClient | null) {
+export function createServices(
+  config: Config,
+  db: Db,
+  docker: DockerClient,
+  github: GitHubClient | null,
+  artifacts: ArtifactsClient | null = config.artifacts && httpArtifactsClient(config.artifacts),
+) {
   const live = createLive()
   // The intake and the executor need each other: Runs end through the intake's hooks, and the intake queues
   // and cancels Runs.
   let kick = () => {}
   let cancel = async (_runId: number) => {}
-  const intake = createIntake({ db, config, github, kick: () => kick(), cancel: (runId) => cancel(runId) })
+  const intake = createIntake({ db, config, github, artifacts, kick: () => kick(), cancel: (runId) => cancel(runId) })
   const executor = createExecutor({ db, docker, live, config, hooks: intake.hooks })
   kick = executor.kick
   cancel = executor.cancel

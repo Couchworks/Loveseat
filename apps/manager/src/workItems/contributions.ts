@@ -1,7 +1,7 @@
-import type { Contribution } from '@sofa-lite/shared'
-import { and, asc, eq } from 'drizzle-orm'
+import { showcaseFields, type Contribution } from '@sofa-lite/shared'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
-import { contributions, runs, type ContributionRow, type RunRow } from '../db/schema.ts'
+import { contributions, phaseRuns, runs, type ContributionRow, type RunRow } from '../db/schema.ts'
 
 export type ContributionOfRun = { contribution: ContributionRow; run: RunRow }
 
@@ -42,3 +42,15 @@ export const createContribution = (
   outcome: string,
   fields: Record<string, unknown> = {},
 ) => db.insert(contributions).values({ runId, markdown, outcome, fields }).returning().get()
+
+/** The Validation guide of the latest Showcase that finished `showcased`. */
+export function latestGuide(db: Db, workItemId: number) {
+  const latest = withRun(db)
+    .innerJoin(phaseRuns, eq(phaseRuns.id, runs.phaseRunId))
+    .where(
+      and(eq(runs.workItemId, workItemId), eq(phaseRuns.phase, 'showcase'), eq(contributions.outcome, 'showcased')),
+    )
+    .orderBy(desc(contributions.id))
+    .get()
+  return latest ? showcaseFields.parse(latest.contribution.fields) : null
+}

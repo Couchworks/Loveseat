@@ -35,7 +35,14 @@ const notesOf = (phaseRuns: PhaseRunRow[]) =>
     .map((phaseRun) => `- To the ${phaseOf(phaseRun.phase).name}, from ${phaseRun.noteBy}: ${phaseRun.note!.trim()}`)
 
 /** The Work Item as the agent of one Run sees it: its own place in the Flow first, then everything before. */
-export function readWorkItem(db: Db, found: WorkItemWithProject, phaseRun: PhaseRunRow, run: RunRow, agent: Agent) {
+export function readWorkItem(
+  db: Db,
+  found: WorkItemWithProject,
+  phaseRun: PhaseRunRow,
+  run: RunRow,
+  agent: Agent,
+  preview: string,
+) {
   const { item, project } = found
   const phase = phaseOf(phaseRun.phase)
   const step = run.step ?? 'lead'
@@ -56,6 +63,7 @@ export function readWorkItem(db: Db, found: WorkItemWithProject, phaseRun: Phase
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
     `## The issue\n\n${item.body.trim() || '_No body._'}`,
     `## The pull request\n\n${pullRequest}`,
+    `## The Preview\n\n${preview}`,
     `## Notes Users sent back\n\n${listOr(notesOf(phaseRuns))}`,
     `## Contributions by Phase\n\n${listOr(contributionsByPhase(db, found, phaseRuns))}`,
     `## Findings\n\n${listOr(findingsOf(db, item.id).map(toFinding).map(findingText))}`,

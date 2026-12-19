@@ -9,11 +9,12 @@ import { createQuestion, questionOfRun, setQuestionComment } from '../workItems/
 import { findWorkItem } from '../workItems/store.ts'
 import { questionComment } from './comments.ts'
 import { tryGitHub } from './context.ts'
+import { previewText } from './previewText.ts'
 import { readWorkItem as describe } from './readWorkItem.ts'
 
 const stop = 'Stop now: end your turn without calling any more tools.'
 
-function flowOf(context: FlowContext, run: RunRow) {
+export function flowOf(context: FlowContext, run: RunRow) {
   const found = run.workItemId ? findWorkItem(context.db, run.workItemId) : null
   const phaseRun = run.phaseRunId ? findPhaseRun(context.db, run.phaseRunId) : null
   if (!found || !phaseRun) throw new FlowRefused('This Run has no Work Item.')
@@ -28,9 +29,9 @@ function refuseIfEnded(context: FlowContext, run: RunRow) {
   if (questionOfRun(context.db, run.id)) throw new FlowRefused(`This Run already asked its Question. ${stop}`)
 }
 
-export function readWorkItem(context: FlowContext, run: RunRow) {
+export async function readWorkItem(context: FlowContext, run: RunRow) {
   const { found, phaseRun, agent } = flowOf(context, run)
-  return describe(context.db, found, phaseRun, run, agent)
+  return describe(context.db, found, phaseRun, run, agent, await previewText(context, found, phaseRun.phase))
 }
 
 export async function ask(context: FlowContext, run: RunRow, text: string) {
@@ -51,10 +52,17 @@ export async function ask(context: FlowContext, run: RunRow, text: string) {
   return `Your Question is asked on the issue and in the Sofa Lite Inbox. A new Run reads the answer. ${stop}`
 }
 
-export async function finish(context: FlowContext, run: RunRow, summary: string, outcome: string, fields: unknown) {
+export async function finish(
+  context: FlowContext,
+  run: RunRow,
+  summary: string,
+  outcome: string,
+  fields: unknown,
+  attachments: string[] = [],
+) {
   const { found, phaseRun } = flowOf(context, run)
   refuseIfEnded(context, run)
-  await finishPhaseRun(context, found, phaseRun, run, summary, outcome, fields)
+  await finishPhaseRun(context, found, phaseRun, run, summary, outcome, fields, attachments)
   await context.refresh(found.item.id)
   return `Your Contribution is stored. ${stop}`
 }

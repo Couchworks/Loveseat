@@ -34,3 +34,26 @@ export const triageDecisionSchema = z
 export type TriageDecision = z.infer<typeof triageDecisionSchema>
 
 export const triagedFields = z.object({ decisions: z.array(triageDecisionSchema) }).strict()
+
+export const checkResults = ['pass', 'fail', 'not_checked'] as const
+export const checkResultSchema = z.enum(checkResults)
+export type CheckResult = z.infer<typeof checkResultSchema>
+
+export const validationCheckSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    steps: z.array(z.string().trim().min(1)).min(1),
+    expected: z.string().trim().min(1),
+    /** The public URL of a screenshot uploaded with attachment_upload_url. */
+    screenshot: z.url().nullable(),
+    result: checkResultSchema,
+    note: z.string().trim().default(''),
+  })
+  .strict()
+export type ValidationCheck = z.infer<typeof validationCheckSchema>
+
+/** The Validation guide: what the Showcaser checked in the Preview, for the User who validates. */
+export const showcaseFields = z
+  .object({ preview: z.url().nullable(), checks: z.array(validationCheckSchema).min(1) })
+  .strict()
+export type ValidationGuide = z.infer<typeof showcaseFields>

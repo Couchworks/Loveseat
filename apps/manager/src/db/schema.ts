@@ -1,11 +1,13 @@
 import type {
   Decision,
   PhaseKey,
+  ProjectPreviews,
   PhaseRunStatus,
   Severity,
   Step,
   Track,
   TranscriptEntry,
+  Preview,
   WorkItemStatus,
 } from '@sofa-lite/shared'
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
@@ -116,6 +118,7 @@ export const projects = sqliteTable('projects', {
   label: text('label').notNull().default('sofa'),
   installationId: integer('installation_id').notNull(),
   defaultRunnerId: integer('default_runner_id').references(() => runners.id, { onDelete: 'set null' }),
+  previews: text('previews').$type<ProjectPreviews>().notNull().default('build'),
   nextItemNumber: integer('next_item_number').notNull().default(1),
   createdAt: text('created_at').notNull().$defaultFn(now),
 })
@@ -140,6 +143,10 @@ export const workItems = sqliteTable(
     prUrl: text('pr_url'),
     prMerged: integer('pr_merged', { mode: 'boolean' }).notNull().default(false),
     reportCommentId: integer('report_comment_id'),
+    previewUrl: text('preview_url'),
+    previewSource: text('preview_source').$type<Preview['source']>(),
+    previewSha: text('preview_sha'),
+    previewAt: text('preview_at'),
     createdAt: text('created_at').notNull().$defaultFn(now),
     updatedAt: text('updated_at').notNull().$defaultFn(now),
   },
@@ -237,3 +244,22 @@ export type QuestionRow = typeof questions.$inferSelect
 export type ContributionRow = typeof contributions.$inferSelect
 export type PhaseRunRow = typeof phaseRuns.$inferSelect
 export type FindingRow = typeof findings.$inferSelect
+
+/** A file a Run uploaded to the artifacts Worker and listed when it finished, such as a screenshot. */
+export const attachments = sqliteTable(
+  'attachments',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    runId: integer('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    url: text('url').notNull(),
+    contentType: text('content_type').notNull(),
+    size: integer('size').notNull(),
+    createdAt: text('created_at').notNull().$defaultFn(now),
+  },
+  (table) => [uniqueIndex('attachments_run_name').on(table.runId, table.name)],
+)
+
+export type AttachmentRow = typeof attachments.$inferSelect

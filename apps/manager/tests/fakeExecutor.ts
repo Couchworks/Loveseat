@@ -1,4 +1,4 @@
-import { playOf, type Play } from '../../../worker/stub/play.mjs'
+import { playOf, type Play, type Shown } from '../../../worker/stub/play.mjs'
 import { loadConfig } from '../src/config.ts'
 import { openDb } from '../src/db/index.ts'
 import type { RunRow } from '../src/db/schema.ts'
@@ -8,33 +8,64 @@ import { createRunner } from '../src/runners/store.ts'
 import { findRunRow, runsWithStatus, updateRun } from '../src/runs/store.ts'
 import { workItemDetails } from '../src/workItems/details.ts'
 import { findWorkItemByKey } from '../src/workItems/store.ts'
+import { fakeArtifacts } from './fakeArtifacts.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
 
-export type Agent = (run: RunRow, workItem: string) => Play
+export type Agent = (run: RunRow, workItem: string, shown: Shown) => Play
 
 export const stubAgent =
   (env: Record<string, string> = {}): Agent =>
-  (_run, workItem) =>
-    playOf(workItem, env)
+  (_run, workItem, shown) =>
+    playOf(workItem, env, shown)
 
-/** The flow engine with an executor that plays each queued Run at once, as the stub worker would by default. */
-export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}) {
-  const config = loadConfig({ NODE_ENV: 'test', PUBLIC_URL: 'https://sofa.test' })
+const fieldOf = (text: string, name: string) => text.match(new RegExp(`\\*\\*${name}:\\*\\* (\\S+)`))?.[1] ?? null
+
+/**
+ * The flow engine with an executor that plays each queued Run at once, as the stub worker would by default.
+ * `configEnv` adds to the manager's environment, such as the artifacts Worker's.
+ */
+export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, configEnv: Record<string, string> = {}) {
+  const config = loadConfig({ NODE_ENV: 'test', PUBLIC_URL: 'https://sofa.test', ...configEnv })
   const db = openDb(':memory:')
   const github = fakeGitHub()
+  const artifacts = fakeArtifacts()
   const cancel = async (runId: number) => {
     updateRun(db, runId, { status: 'cancelled' })
   }
-  const intake = createIntake({ db, config, github: github.client, kick: () => {}, cancel })
+  const intake = createIntake({
+    db,
+    config,
+    github: github.client,
+    artifacts: artifacts.client,
+    kick: () => {},
+    cancel,
+  })
   const runner = createRunner(db, { name: 'Claude', authKind: 'api_key', apiKey: 'sk-ant-test', concurrency: 2 }, 'k')
   const project = { key: 'WEB', name: 'Website', repo: 'octo-org/web', label: 'sofa', installationId: 42 }
   createProject(db, { ...project, defaultRunnerId: runner.id })
 
   const stub = stubAgent(stubEnv)
 
+  /** What the stub's Showcase uploads, with the upload itself faked. */
+  async function showcase(run: RunRow, workItem: string): Promise<Shown> {
+    const screenshots = []
+    for (const name of ['check-1.png', 'check-2.png']) {
+      const url = fieldOf(await intake.attachmentUploadUrl(run, name, 'image/png'), 'Public URL')!
+      artifacts.files.set(url, { contentType: 'image/png', size: 16360 })
+      screenshots.push(url)
+    }
+    let preview = fieldOf(workItem, 'Preview')
+    if (!preview && stubEnv.SOFA_STUB_PREVIEW === '1')
+      preview = fieldOf(await intake.previewUpload(run, 'site'), 'Preview')
+    return { screenshots, preview }
+  }
+
   async function playRun(run: RunRow, agent: Agent = stub) {
     updateRun(db, run.id, { status: 'running' })
-    const play = agent(run, intake.readWorkItem(findRunRow(db, run.id)!))
+    const running = findRunRow(db, run.id)!
+    const workItem = await intake.readWorkItem(running)
+    const shown = workItem.includes('**Phase:** showcase') ? await showcase(running, workItem) : {}
+    const play = agent(run, workItem, shown)
     const current = findRunRow(db, run.id)!
     if (play.tool === 'ask') await intake.ask(current, String(play.input.question))
     else await intake.finish(current, String(play.input.summary), String(play.input.outcome), play.input.fields)
@@ -57,6 +88,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}) {
     db,
     intake,
     github,
+    artifacts,
     label: () => intake.issueLabeled(project.repo, 'sofa', { number: 7, title: 'Add a dark mode', body: 'Dark mode.' }),
     found: () => findWorkItemByKey(db, 'WEB-1')!,
     details: () => workItemDetails(db, findWorkItemByKey(db, 'WEB-1')!.item.id),

@@ -10,6 +10,8 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
   const merges: FakeMerge[] = []
   /** Pull requests not listed here merge cleanly. */
   const mergeableStates = new Map<number, string>()
+  /** Pull requests not listed here have the head `head-of-<number>`. */
+  const headShas = new Map<number, string>()
   let nextId = 1000
 
   const client: GitHubClient = {
@@ -18,24 +20,25 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
     createComment: async (issue, body) => {
       const id = nextId++
       comments.push({ ...issue, id, body })
-      log(`comment ${id} on ${issue.repo}#${issue.issueNumber}: ${body.split('\n')[0]}`)
+      log(`comment ${id} on ${issue.repo}#${issue.issueNumber}:\n${body}`)
       return id
     },
     updateComment: async (_issue, commentId, body) => {
       const comment = comments.find((known) => known.id === commentId)
       if (!comment) throw new Error(`no comment ${commentId}`)
       comment.body = body
-      log(`comment ${commentId} edited`)
+      log(`comment ${commentId} edited:\n${body}`)
     },
     pullRequest: async ({ repo }, number) => ({
       url: `https://github.com/${repo}/pull/${number}`,
       mergeableState: mergeableStates.get(number) ?? 'clean',
       merged: merges.some((merge) => merge.repo === repo && merge.number === number),
+      headSha: headShas.get(number) ?? `head-of-${number}`,
     }),
     squashMerge: async (ref, number, title) => {
       merges.push({ ...ref, number, title })
       log(`squash-merged ${ref.repo}#${number}: ${title}`)
     },
   }
-  return { client, comments, merges, mergeableStates }
+  return { client, comments, merges, mergeableStates, headShas }
 }

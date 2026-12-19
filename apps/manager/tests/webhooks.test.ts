@@ -4,7 +4,7 @@ import { latestPhaseRun, updatePhaseRun } from '../src/flow/phaseRuns.ts'
 import { runsOfPhaseRun } from '../src/runs/store.ts'
 import { createQuestion } from '../src/workItems/questions.ts'
 import { findWorkItemByKey, setFlow } from '../src/workItems/store.ts'
-import { commented, deliver, issueEvent, labeled, setUpProject } from './agent.ts'
+import { commented, deliver, deployed, issueEvent, labeled, setUpProject } from './agent.ts'
 import { fakeDocker } from './fakeDocker.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
 import { signIn, testApp } from './testApp.ts'
@@ -108,5 +108,28 @@ it('resumes a closed Work Item at its Phase, waiting at the Gate, on reopen unle
   await services.idle()
   expect((await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse).toMatchObject({
     runs: [{ role: 'Triager' }, { role: 'Triager' }],
+  })
+})
+
+it("records a successful deployment of a Work Item's branch by the Project's CI as its Preview", async () => {
+  const { app, services } = testApp({}, fakeDocker().client, fakeGitHub().client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  await deliver(app, 'issues', labeled())
+  await services.idle()
+
+  await deliver(app, 'deployment_status', deployed('sofa/WEB-1', 'failure'))
+  await deliver(app, 'deployment_status', deployed('sofa/WEB-2'))
+  await deliver(app, 'deployment_status', deployed('main'))
+  const before = (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
+  expect(before.workItem.preview).toBeNull()
+
+  expect((await deliver(app, 'deployment_status', deployed('sofa/WEB-1'))).status).toBe(200)
+  await services.idle()
+  const read = (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
+  expect(read.workItem.preview).toMatchObject({
+    url: 'https://4f1c2b9a.sofa-trial-web.pages.dev',
+    source: 'ci',
+    sha: 'a93a91ae711100b236680433c900db6eb128a0f8',
   })
 })

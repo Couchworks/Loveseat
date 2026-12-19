@@ -1,4 +1,11 @@
-import { defaultFlow, reviewLoopCap, type Finding, type PhaseRunStatus } from '@sofa-lite/shared'
+import {
+  defaultFlow,
+  reviewLoopCap,
+  type CheckResult,
+  type Finding,
+  type PhaseRunStatus,
+  type ValidationGuide,
+} from '@sofa-lite/shared'
 import type { PhaseRunRow, WorkItemRow } from '../db/schema.ts'
 import type { ContributionOfRun } from '../workItems/contributions.ts'
 import { inboxUrl, workItemUrl } from './comments.ts'
@@ -8,7 +15,24 @@ export type ReportFacts = {
   phaseRuns: PhaseRunRow[]
   latest: ContributionOfRun | null
   findings: Finding[]
+  /** The latest Validation guide a Showcaser finished with. */
+  guide: ValidationGuide | null
   publicUrl: string
+}
+
+const results: Record<CheckResult, string> = { pass: '✅ pass', fail: '❌ fail', not_checked: '◻️ not checked' }
+
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** Each check with its result and its screenshot inline: the artifacts Worker serves them publicly. */
+function guideText(guide: ValidationGuide) {
+  const checks = guide.checks.map((check, at) => {
+    const note = check.note ? ` ${oneLine(check.note)}` : ''
+    const screenshot = check.screenshot ? `\n\n![Check ${at + 1}: ${oneLine(check.title)}](${check.screenshot})` : ''
+    return `**${at + 1}. ${oneLine(check.title)}**: ${results[check.result]}.${note}\n\n_Expected:_ ${oneLine(check.expected)}${screenshot}`
+  })
+  const preview = guide.preview ? `Checked in the [Preview](${guide.preview}).` : 'Checked without a Preview.'
+  return `#### Validation guide\n\n${preview}\n\n${checks.join('\n\n')}`
 }
 
 const marks: Record<PhaseRunStatus | 'ahead', string> = {
@@ -52,20 +76,22 @@ function standing({ item, findings, publicUrl }: ReportFacts) {
 }
 
 export function reportComment(facts: ReportFacts) {
-  const { item, latest, publicUrl } = facts
+  const { item, latest, guide, publicUrl } = facts
   const contribution = latest
     ? `#### Latest Contribution: the ${latest.run.role} (${latest.contribution.outcome})\n\n${latest.contribution.markdown.trim()}`
     : '_No Contribution yet._'
   const pullRequest = item.prNumber ? `\n\n**Pull request:** [#${item.prNumber}](${item.prUrl})` : ''
+  const preview = item.previewUrl ? `\n\n**Preview:** ${item.previewUrl}` : ''
+  const validation = guide ? `\n\n${guideText(guide)}` : ''
   return `### Sofa Lite · ${item.key}
 
-${standing(facts)}${pullRequest}
+${standing(facts)}${pullRequest}${preview}
 
 | Phase | Status |
 | --- | --- |
 ${timeline(facts)}
 
-${contribution}
+${contribution}${validation}
 
 [See ${item.key} in Sofa Lite](${workItemUrl(publicUrl, item.key)})`
 }

@@ -11,6 +11,7 @@ export const toProject = (row: ProjectRow): Project => ({
   label: row.label,
   installationId: row.installationId,
   defaultRunnerId: row.defaultRunnerId,
+  previews: row.previews,
   createdAt: row.createdAt,
 })
 
@@ -28,14 +29,15 @@ export const projectsOfRepo = (db: Db, repo: string) =>
     .where(sql`lower(${projects.repo}) = ${repo.toLowerCase()}`)
     .all()
 
-export type NewProject = Omit<ProjectRow, 'id' | 'nextItemNumber' | 'createdAt'>
+export type NewProject = Omit<ProjectRow, 'id' | 'nextItemNumber' | 'createdAt' | 'previews'> &
+  Partial<Pick<ProjectRow, 'previews'>>
 
 export const createProject = (db: Db, project: NewProject) => db.insert(projects).values(project).returning().get()
 
 export const updateProject = (
   db: Db,
   id: number,
-  fields: Partial<Pick<ProjectRow, 'name' | 'label' | 'defaultRunnerId'>>,
+  fields: Partial<Pick<ProjectRow, 'name' | 'label' | 'defaultRunnerId' | 'previews'>>,
 ) => db.update(projects).set(fields).where(eq(projects.id, id)).returning().get()
 
 const runsOfProject = (db: Db, projectId: number) =>

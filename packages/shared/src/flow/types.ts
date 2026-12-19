@@ -39,8 +39,6 @@ export type Phase = {
   panel: Agent[]
   mayAsk: boolean
   skippedOnSmallTrack: boolean
-  /** Set while the Phase is not built yet: it is always skipped, with this reason. */
-  placeholder: string | null
   finish: { lead: FinishContract; panel: FinishContract | null } | null
 }
 

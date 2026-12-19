@@ -1,5 +1,13 @@
 import { z } from 'zod'
 
+/**
+ * How Showcase gets a Preview: `build` builds the site and uploads it, unless the Project's CI deployed the head
+ * commit; `ci` waits for the Project's CI only; `none` skips Showcase.
+ */
+export const projectPreviews = ['build', 'ci', 'none'] as const
+export const projectPreviewsSchema = z.enum(projectPreviews)
+export type ProjectPreviews = z.infer<typeof projectPreviewsSchema>
+
 export const projectSchema = z.object({
   id: z.number().int(),
   key: z.string(),
@@ -8,6 +16,7 @@ export const projectSchema = z.object({
   label: z.string(),
   installationId: z.number().int(),
   defaultRunnerId: z.number().int().nullable(),
+  previews: projectPreviewsSchema,
   createdAt: z.string(),
 })
 export type Project = z.infer<typeof projectSchema>
@@ -24,6 +33,7 @@ export const createProjectRequestSchema = z.object({
     .regex(/^[\w.-]+\/[\w.-]+$/, 'Use owner/name'),
   label: z.string().trim().min(1).max(50).default('sofa'),
   defaultRunnerId: z.number().int().nullable(),
+  previews: projectPreviewsSchema.default('build'),
 })
 export type CreateProjectRequest = z.input<typeof createProjectRequestSchema>
 
@@ -32,6 +42,7 @@ export const updateProjectRequestSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   label: z.string().trim().min(1).max(50).optional(),
   defaultRunnerId: z.number().int().nullable().optional(),
+  previews: projectPreviewsSchema.optional(),
 })
 export type UpdateProjectRequest = z.infer<typeof updateProjectRequestSchema>
 

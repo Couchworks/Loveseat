@@ -44,9 +44,37 @@ export function mcpServerFor(run: RunRow, intake: Intake) {
           .record(z.string(), z.unknown())
           .optional()
           .describe('The fields your Phase asks for, as your brief shows them; `{}` when it asks for none.'),
+        attachments: z
+          .array(z.string())
+          .optional()
+          .describe(
+            "Public URLs of files you uploaded with attachment_upload_url to keep with your Contribution; a Showcase's screenshots count already.",
+          ),
       },
     },
-    ({ summary, outcome, fields }) => answered(() => intake.finish(run, summary, outcome, fields ?? {})),
+    ({ summary, outcome, fields, attachments }) =>
+      answered(() => intake.finish(run, summary, outcome, fields ?? {}, attachments ?? [])),
+  )
+
+  server.registerTool(
+    'attachment_upload_url',
+    {
+      description: tools.attachment_upload_url,
+      inputSchema: {
+        name: z.string().min(1).describe('A plain file name, such as `check-1.png`.'),
+        contentType: z.string().min(1).describe('Its media type, such as `image/png`.'),
+      },
+    },
+    ({ name, contentType }) => answered(() => intake.attachmentUploadUrl(run, name, contentType)),
+  )
+
+  server.registerTool(
+    'preview_upload',
+    {
+      description: tools.preview_upload,
+      inputSchema: { dir: z.string().min(1).describe('The folder of the built site, such as `dist`.') },
+    },
+    ({ dir }) => answered(() => intake.previewUpload(run, dir)),
   )
 
   return server

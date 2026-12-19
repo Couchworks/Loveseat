@@ -76,6 +76,6 @@ it('takes a labelled issue on the full Track through every Phase to done, with b
   const reports = github.comments.filter((comment) => comment.body.startsWith('### Sofa Lite · WEB-1'))
   expect(reports).toHaveLength(1)
   expect(reports[0].body).toContain(
-    '| Showcase | ⏭️ skipped: Showcase comes with previews and Playwright in milestone 5. |',
+    '| Showcase | ⏭️ skipped: Sofa Lite has no artifacts Worker (ARTIFACTS_URL and ARTIFACTS_SIGNING_SECRET), so it can keep no screenshots. |',
   )
 })

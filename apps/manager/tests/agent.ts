@@ -67,6 +67,15 @@ export const issueEvent = (action: 'closed' | 'reopened', labels: string[] = ['s
   sender: { login: 'octo', type: 'User' },
 })
 
+export const deployed = (ref: string, state = 'success') => ({
+  action: 'created',
+  deployment_status: { state, environment_url: 'https://4f1c2b9a.sofa-trial-web.pages.dev' },
+  deployment: { ref, sha: 'a93a91ae711100b236680433c900db6eb128a0f8', environment: 'preview' },
+  repository,
+  installation,
+  sender: { login: 'github-actions[bot]', type: 'Bot' },
+})
+
 export const commented = (body: string, login = 'octo', association = 'OWNER', type = 'User') => ({
   action: 'created',
   issue,

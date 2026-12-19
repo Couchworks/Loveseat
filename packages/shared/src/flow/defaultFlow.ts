@@ -1,5 +1,5 @@
 import { builder, integrator, lead, planners, reviewers, showcaser, triager } from './agents.ts'
-import { implementFields, noFields, reviewFields, triagedFields, triageFields } from './fields.ts'
+import { implementFields, noFields, reviewFields, showcaseFields, triagedFields, triageFields } from './fields.ts'
 import { phaseInstructions, reviewTriageInstructions, synthesisInstructions } from './instructions.ts'
 import type { FinishContract, Flow, Phase, PhaseKey } from './types.ts'
 
@@ -20,7 +20,6 @@ const solo = (key: PhaseKey, name: string, agent: Phase['lead'], finish: FinishC
   panel: [],
   mayAsk: false,
   skippedOnSmallTrack: false,
-  placeholder: null,
   finish: { lead: finish, panel: null },
 })
 
@@ -63,10 +62,24 @@ export const defaultFlow: Flow = [
     },
   },
   solo('integrate', 'Integrate', integrator, contract('integrated', noFields)),
-  {
-    ...solo('showcase', 'Showcase', showcaser, contract('showcased', noFields)),
-    placeholder: 'Showcase comes with previews and Playwright in milestone 5.',
-  },
+  solo(
+    'showcase',
+    'Showcase',
+    showcaser,
+    contract('showcased', showcaseFields, {
+      preview: 'https://sofa-web-1--web.preview.example.com/',
+      checks: [
+        {
+          title: 'The settings page offers dark mode',
+          steps: ['Open /settings', 'Switch Theme to Dark'],
+          expected: 'The page turns dark at once.',
+          screenshot: 'https://artifacts.example.com/runs/12/dark-mode.png',
+          result: 'pass',
+          note: '',
+        },
+      ],
+    }),
+  ),
   {
     ...solo('validate', 'Validate', null, contract('accepted', noFields)),
     pattern: 'human',

@@ -63,7 +63,7 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
         })
         const state = data.mergeable_state
         if (state !== 'unknown' || attempt === mergeabilityTries) {
-          return { url: data.html_url, mergeableState: state, merged: data.merged }
+          return { url: data.html_url, mergeableState: state, merged: data.merged, headSha: data.head.sha }
         }
         await new Promise((resolve) => setTimeout(resolve, mergeabilityWaitMs))
       }

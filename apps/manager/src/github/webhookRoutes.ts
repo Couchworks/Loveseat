@@ -33,6 +33,14 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake) {
       login: comment.user?.login ?? 'someone',
     })
   })
+  webhooks.on('deployment_status', ({ payload }) =>
+    intake.deploymentStatus(payload.repository.full_name, {
+      state: payload.deployment_status.state,
+      environmentUrl: payload.deployment_status.environment_url ?? null,
+      ref: payload.deployment.ref,
+      sha: payload.deployment.sha,
+    }),
+  )
   webhooks.on(
     ['installation.created', 'installation.new_permissions_accepted', 'installation.unsuspend'],
     ({ payload }) =>

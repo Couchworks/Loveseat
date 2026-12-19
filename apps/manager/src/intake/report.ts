@@ -1,6 +1,6 @@
 import { findingsOf, toFinding } from '../flow/findings.ts'
 import { phaseRunsOf } from '../flow/phaseRuns.ts'
-import { contributionsOf } from '../workItems/contributions.ts'
+import { contributionsOf, latestGuide } from '../workItems/contributions.ts'
 import { findWorkItem, updateWorkItem } from '../workItems/store.ts'
 import { tryGitHub, type IntakeContext } from './context.ts'
 import { reportComment } from './reportComment.ts'
@@ -21,6 +21,7 @@ export function createReporter(context: IntakeContext) {
       phaseRuns,
       latest: contributionsOf(db, item.id).at(-1) ?? null,
       findings: findingsOf(db, item.id).map(toFinding),
+      guide: latestGuide(db, item.id),
       publicUrl: config.publicUrl,
     })
     const issue = { installationId: project.installationId, repo: project.repo, issueNumber: item.issueNumber }

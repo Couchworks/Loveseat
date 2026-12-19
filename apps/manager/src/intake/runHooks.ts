@@ -1,5 +1,7 @@
 import { adHocHooks, type RunHooks } from '../executor/hooks.ts'
+import type { Config } from '../config.ts'
 import type { FlowContext } from '../flow/context.ts'
+import { findPhaseRun } from '../flow/phaseRuns.ts'
 import { runEnded } from '../flow/lifecycle.ts'
 import { findRunRow, updateRun } from '../runs/store.ts'
 import { contributionOfRun } from '../workItems/contributions.ts'
@@ -8,6 +10,14 @@ import { findWorkItem } from '../workItems/store.ts'
 import { hashRunToken, newRunToken } from './runToken.ts'
 
 export const endedWithoutFinish = 'The Run ended without calling finish or ask.'
+
+// Chromium resolves every *.localhost name to its own loopback, so in a container a local Preview needs mapping to the host.
+const browserEnv = (config: Config): Record<string, string> => ({
+  SOFA_BROWSER: '1',
+  ...(config.artifacts?.previewDomain === 'localhost' && {
+    SOFA_BROWSER_HOST_RULES: 'MAP *.localhost host.docker.internal',
+  }),
+})
 
 export function intakeRunHooks(context: FlowContext): RunHooks {
   const { db, config } = context
@@ -24,6 +34,7 @@ export function intakeRunHooks(context: FlowContext): RunHooks {
         SOFA_WORK_ITEM: found.item.key,
         SOFA_MCP_URL: config.workerMcpUrl,
         SOFA_RUN_TOKEN: runToken,
+        ...(run.phaseRunId && findPhaseRun(db, run.phaseRunId)?.phase === 'showcase' && browserEnv(config)),
       }
       if (context.github) {
         env.GH_TOKEN = await context.github.repoToken(found.project.installationId, found.project.repo)

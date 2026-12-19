@@ -23,7 +23,7 @@ export function queueRun(
     runnerId,
     repo: project.repo,
     branch: branchOf(item.key),
-    prompt: briefOf(context.db, { found, phaseRun, agent, step }),
+    prompt: briefOf(context.db, context.config, { found, phaseRun, agent, step }),
     model: context.config.models[agent.level],
     workItemId: item.id,
     phaseRunId: phaseRun.id,
