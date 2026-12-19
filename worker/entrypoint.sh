@@ -25,5 +25,13 @@ if [ -n "${SOFA_BRANCH:-}" ]; then
   fi
 fi
 
+# A Run on a Work Item reaches Sofa Lite's MCP server (read_work_item, ask, finish) with its own bearer token.
+if [ -n "${SOFA_MCP_URL:-}" ] && [ -n "${SOFA_RUN_TOKEN:-}" ]; then
+  mkdir -p /tmp/sofa
+  printf '{"mcpServers":{"sofa":{"type":"http","url":"%s","headers":{"Authorization":"Bearer %s"}}}}' \
+    "$SOFA_MCP_URL" "$SOFA_RUN_TOKEN" > /tmp/sofa/mcp.json
+  set -- --mcp-config /tmp/sofa/mcp.json --strict-mcp-config
+fi
+
 exec claude -p "$SOFA_PROMPT" --model "$SOFA_MODEL" --output-format stream-json --verbose \
-  --no-session-persistence --permission-mode bypassPermissions < /dev/null
+  --no-session-persistence --permission-mode bypassPermissions "$@" < /dev/null
