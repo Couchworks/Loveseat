@@ -58,16 +58,18 @@ Leave `DEV_LOGIN` empty: the manager refuses to start with it in production. Com
 
 `SECRET_KEY` encrypts Runner API keys in the database; keep it, since a new key makes the stored ones unreadable. `DOCKER_GID` lets the manager, which runs as `node`, use the Docker socket.
 
-## 3. Build the worker image
+## 3. Build the worker images
 
-Runs start containers from `sofa-lite-worker-claude` on the same host:
+Runs start containers on the same host: Claude Code Runs from `sofa-lite-worker-claude`, Codex Runs from `sofa-lite-worker-codex`. Build the ones your Runners need:
 
 ```sh
 docker build -t sofa-lite-worker-claude --target claude worker
 docker run --rm sofa-lite-worker-claude claude --version
+docker build -t sofa-lite-worker-codex --target codex worker
+docker run --rm sofa-lite-worker-codex codex --version
 ```
 
-Rebuild it to update Claude Code (bump `CLAUDE_CODE_VERSION` in `worker/Dockerfile`). For a dry run without model cost, build the stub, which plays back a recorded transcript, and set `WORKER_IMAGE=sofa-lite-worker-stub`:
+Rebuild them to update Claude Code or Codex (bump `CLAUDE_CODE_VERSION` or `CODEX_VERSION` in `worker/Dockerfile`). For a dry run without model cost, build the stub, which plays either vendor, and set `WORKER_IMAGE_CLAUDE` and `WORKER_IMAGE_CODEX` to `sofa-lite-worker-stub`:
 
 ```sh
 docker build -t sofa-lite-worker-stub -f worker/stub/Dockerfile worker
@@ -85,9 +87,9 @@ Caddy gets the certificate on its first request. The SQLite database lives in th
 
 ## 5. Add a Runner and a Project
 
-On the **Runners** page, add one of:
+On the **Runners** page, choose what it runs, Claude Code or Codex, and add one of:
 
-- **API key:** paste an Anthropic API key. It is stored encrypted and never shown again.
+- **API key:** paste an Anthropic or OpenAI API key. It is stored encrypted and never shown again. A Run hands it to its container: Codex logs in with it inside the container, which has no volume. (Sofa kept the OpenAI key outside the container behind a forwarder; that hardening is left for later.)
 - **Subscription:** the Runner gets its own Docker volume with a random name, such as `sofa-lite-claude-3f9a1c2e`. Sign it in once by running the command the Runners page shows, on the host:
 
   ```sh
@@ -96,7 +98,15 @@ On the **Runners** page, add one of:
 
   Follow the link it prints and paste the code back. Every Run on that Runner mounts the volume at `/claude`. Deleting the Runner also removes its volume.
 
-Then, on the **Projects** page, **New project**: pick a repository the App is installed on, a key such as `WEB`, the label (default `sofa`) and the default Runner. Labelling an issue there creates Work Item `WEB-1`; **Run** on its page starts the agent.
+  A Codex Runner on a ChatGPT subscription gets a volume such as `sofa-lite-codex-7d2e90b1`, mounted at `/codex`, and signs in with a device code:
+
+  ```sh
+  docker run -it --rm -v sofa-lite-codex-<suffix>:/codex sofa-lite-worker-codex codex login --device-auth
+  ```
+
+  Turn device codes on in ChatGPT's security settings first (or ask the workspace's admin). Codex keeps the sign-in in `auth.json` on the volume and refreshes it there; each Run writes its `config.toml` beside it, which holds no secret. Such a Runner runs one Run at once.
+
+Then, on the **Projects** page, **New project**: pick a repository the App is installed on, a key such as `WEB`, the label (default `sofa`) and the default Runner. To run a Phase on another Runner, such as Review on Codex, edit the Project and set it under **Runners per Phase**. Labelling an issue there creates Work Item `WEB-1`; **Run** on its page starts the agent.
 
 ## 6. Artifacts and Showcase (optional)
 
@@ -107,6 +117,7 @@ Showcase needs the artifacts Worker on Cloudflare. Deploy it as `apps/artifacts/
 ```sh
 git pull && docker compose -f deploy/compose.yml up -d --build
 docker build -t sofa-lite-worker-claude --target claude worker
+docker build -t sofa-lite-worker-codex --target codex worker
 ```
 
 A Run that was running when the manager restarted is marked failed and its container removed; queued Runs start again.

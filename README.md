@@ -2,9 +2,11 @@
 
 A lighter TypeScript rewrite of Sofa, the software factory: a labelled GitHub issue becomes a Work Item that moves through Phases, and each Phase runs Claude Code or Codex in a fresh container. Sofa Lite collapses Sofa's services into one manager process (Hono + SQLite) that also serves the web app, deployed with `docker compose` behind Caddy.
 
-This is milestone 4: the flow engine. Labelling an issue in a Project's repository creates a Work Item and starts its Flow: Triage, Spec, Plan, Implement, Review, Integrate, Showcase and Validate. Each Phase runs Claude Code in fresh containers, one per Agent (a Panel of planners, two reviewers, a lead), on the model its Agent's Level picks. Agents read the item through the manager's MCP server and end by calling `finish` or, in the Spec, `ask`. The Spec and the Plan wait for approval, and Validate waits for **Accept**, which squash-merges the pull request; all of it shows in the **Inbox**. A small Track skips the Spec and the Plan; Review findings loop back to Implement at most twice. The Report is one issue comment, edited as the Phases move.
+Milestone 4 is the flow engine. Labelling an issue in a Project's repository creates a Work Item and starts its Flow: Triage, Spec, Plan, Implement, Review, Integrate, Showcase and Validate. Each Phase runs Claude Code in fresh containers, one per Agent (a Panel of planners, two reviewers, a lead), on the model its Agent's Level picks. Agents read the item through the manager's MCP server and end by calling `finish` or, in the Spec, `ask`. The Spec and the Plan wait for approval, and Validate waits for **Accept**, which squash-merges the pull request; all of it shows in the **Inbox**. A small Track skips the Spec and the Plan; Review findings loop back to Implement at most twice. The Report is one issue comment, edited as the Phases move.
 
 Milestone 5 adds Showcase. A Cloudflare Worker (`apps/artifacts`) keeps Run attachments and serves each branch's preview from R2. In Showcase, an Agent with a headless Chromium (Playwright MCP) opens the preview, walks the acceptance criteria, uploads screenshots and finishes with a Validation guide: checks with steps, the expected result, a screenshot and pass, fail or not checked. The guide shows in the **Inbox** next to **Accept**, on the Work Item's **Validation** tab and in the Report. The preview is a CI deployment of the latest commit (the `deployment_status` webhook) or, failing that, a build the Agent uploads with `preview_upload`. Without the Worker configured, Showcase is skipped with a reason.
+
+Milestone 6 adds Codex as a second vendor. A Runner is Claude Code or Codex, on an API key or a subscription (a Claude or ChatGPT sign-in on the Runner's own volume), and every Phase runs on either. A Project runs each Phase on its default Runner unless its **Runners per Phase** pins one, say Claude Code to build and Codex to review; Retries and answered Questions resolve the Runner the same way. An Agent's Level picks its vendor's model (`MODEL_<VENDOR>_<LEVEL>`). Codex's `codex exec --json` transcript becomes the same entries as Claude Code's; Codex reports tokens but no cost, so its Runs show `—` for cost. A Codex Runner on a ChatGPT subscription runs one Run at once, because Codex rotates the sign-in's refresh token as it runs and two Runs would sign each other out.
 
 ## Layout
 
@@ -13,7 +15,7 @@ apps/manager/     Hono API on Node: SQLite (Drizzle), GitHub OAuth sign-in, serv
 apps/artifacts/   Cloudflare Worker + R2: Run attachments and branch previews (see its README)
 apps/web/         React SPA: Vite, Tailwind 4, shadcn/ui, TanStack Router + Query (shell ported from Sofa)
 packages/shared/  zod schemas and API types shared by both
-worker/           Worker image (target `claude`) and its entrypoint; worker/stub/ plays back a recorded transcript
+worker/           Worker image (targets `claude` and `codex`), its entrypoint and run scripts; worker/stub/ plays either vendor
 deploy/           Dockerfile, compose.yml, Caddyfile and VPS steps
 scripts/          pnpm dev:webhooks (smee.io forwarding)
 ```
@@ -34,10 +36,10 @@ To start Runs, build a worker image. The stub costs nothing and needs no sign-in
 
 ```sh
 pnpm worker:build:stub
-WORKER_IMAGE=sofa-lite-worker-stub pnpm dev
+WORKER_IMAGE_CLAUDE=sofa-lite-worker-stub WORKER_IMAGE_CODEX=sofa-lite-worker-stub pnpm dev
 ```
 
-`pnpm worker:build` builds the real `sofa-lite-worker-claude`. Add a Runner on the Runners page, then **New run** on the Runs page. Docker is reached through dockerode's defaults (`DOCKER_HOST` or the local socket).
+The stub plays Claude Code or Codex, as the Run's Runner says, so a mixed-vendor Flow runs for free. `pnpm worker:build` builds the real `sofa-lite-worker-claude`, and `pnpm worker:build:codex` the real `sofa-lite-worker-codex`. Add a Runner on the Runners page, then **New run** on the Runs page. Docker is reached through dockerode's defaults (`DOCKER_HOST` or the local socket).
 
 To run it the way production does: `pnpm build && pnpm start`, then open http://localhost:3000.
 
@@ -47,7 +49,7 @@ Other commands: `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format`.
 
 1. Create a channel at https://smee.io/new.
 2. Create a dev GitHub App as `deploy/README.md` describes, with these changes: the webhook URL is the smee channel, the callback is `http://localhost:5173/auth/github/callback`, and you install it on a throwaway repository.
-3. In `.env`, set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (a path to the `.pem` works), `GITHUB_WEBHOOK_SECRET` and `SMEE_URL`. For a free run, also set `WORKER_IMAGE=sofa-lite-worker-stub` after `pnpm worker:build:stub`.
+3. In `.env`, set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (a path to the `.pem` works), `GITHUB_WEBHOOK_SECRET` and `SMEE_URL`. For a free run, also set `WORKER_IMAGE_CLAUDE` and `WORKER_IMAGE_CODEX` to `sofa-lite-worker-stub` after `pnpm worker:build:stub`.
 4. Run `pnpm dev` and, in a second terminal, `pnpm dev:webhooks`.
 5. Add a Runner, then on **Projects** choose **New project**: pick the repository, a key such as `WEB`, the label `sofa` and the Runner.
 6. Label an issue `sofa`. `WEB-1` shows on **Work Items** and its Triage starts on its own.
@@ -75,15 +77,20 @@ To try the Flow without GitHub at all, set `FAKE_GITHUB=octocat/Hello-World`: th
 | `ALLOWED_GITHUB_LOGINS`    | empty                                   | Comma-separated GitHub logins that may sign in. Empty lets anyone in.                        |
 | `DEV_LOGIN`                | off                                     | `1` adds `/auth/dev`, which signs in a fake dev user. Refused in production.                 |
 | `WEB_DIST`                 | `apps/web/dist`                         | Built SPA to serve. Served whenever it exists; in dev Vite serves the SPA.                   |
-| `WORKER_IMAGE`             | `sofa-lite-worker-claude`               | Image each Run starts.                                                                       |
+| `WORKER_IMAGE_CLAUDE`      | `$WORKER_IMAGE`                         | Image a Claude Code Run starts.                                                              |
+| `WORKER_IMAGE`             | `sofa-lite-worker-claude`               | The older name for `WORKER_IMAGE_CLAUDE`.                                                    |
+| `WORKER_IMAGE_CODEX`       | `sofa-lite-worker-codex`                | Image a Codex Run starts.                                                                    |
 | `GITHUB_TOKEN`             | empty                                   | Optional PAT for ad-hoc Runs; Work Item Runs get an installation token for their repo.       |
 | `WORKER_MCP_URL`           | `http://host.docker.internal:$PORT/mcp` | Where worker containers reach the MCP server. Compose uses `http://manager:3000/mcp`.        |
 | `WORKER_NETWORK`           | empty                                   | Docker network for worker containers; compose sets `sofa-lite`.                              |
 | `SECRET_KEY`               | dev-only value                          | Encrypts Runner API keys (AES-256-GCM). Required in production.                              |
 | `WORKER_ENV`               | empty                                   | Extra `KEY=VALUE,...` env for every worker container, e.g. `SOFA_STUB_DELAY=20`.             |
-| `MODEL_EASY`               | `haiku`                                 | Model for Agents of Level easy (the Triager).                                                |
-| `MODEL_MEDIUM`             | `sonnet`                                | Model for Agents of Level medium.                                                            |
-| `MODEL_HARD`               | `opus`                                  | Model for Agents of Level hard (the lead, the builder).                                      |
+| `MODEL_CLAUDE_EASY`        | `$MODEL_EASY`, else `haiku`             | Claude Code's model for Agents of Level easy (the Triager).                                  |
+| `MODEL_CLAUDE_MEDIUM`      | `$MODEL_MEDIUM`, else `sonnet`          | Claude Code's model for Agents of Level medium.                                              |
+| `MODEL_CLAUDE_HARD`        | `$MODEL_HARD`, else `opus`              | Claude Code's model for Agents of Level hard (the lead, the builder).                        |
+| `MODEL_CODEX_EASY`         | `gpt-6.1-terra`                         | Codex's model for Level easy.                                                                |
+| `MODEL_CODEX_MEDIUM`       | `gpt-6.2-sol`                           | Codex's model for Level medium.                                                              |
+| `MODEL_CODEX_HARD`         | `gpt-6.3-astra`                         | Codex's model for Level hard.                                                                |
 | `ARTIFACTS_URL`            |                                         | The artifacts Worker's public origin. With the secret, it turns on attachments and Showcase. |
 | `WORKER_ARTIFACTS_URL`     | `$ARTIFACTS_URL`                        | Where worker containers reach the Worker; in dev `http://host.docker.internal:8787`.         |
 | `ARTIFACTS_SIGNING_SECRET` |                                         | Signs upload tokens; the Worker's secret of the same name.                                   |
