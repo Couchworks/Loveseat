@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { phaseKeys } from './flow/types.ts'
 
 /**
  * How Showcase gets a Preview: `build` builds the site and uploads it, unless the Project's CI deployed the head
@@ -8,6 +9,11 @@ export const projectPreviews = ['build', 'ci', 'none'] as const
 export const projectPreviewsSchema = z.enum(projectPreviews)
 export type ProjectPreviews = z.infer<typeof projectPreviewsSchema>
 
+/** Phases a Project may pin to a Runner other than its default; Validate has no Runs. */
+export const runnerPhaseKeySchema = z.enum(phaseKeys).exclude(['validate'])
+export const phaseRunnersSchema = z.partialRecord(runnerPhaseKeySchema, z.number().int())
+export type PhaseRunners = z.infer<typeof phaseRunnersSchema>
+
 export const projectSchema = z.object({
   id: z.number().int(),
   key: z.string(),
@@ -16,6 +22,7 @@ export const projectSchema = z.object({
   label: z.string(),
   installationId: z.number().int(),
   defaultRunnerId: z.number().int().nullable(),
+  phaseRunners: phaseRunnersSchema,
   previews: projectPreviewsSchema,
   createdAt: z.string(),
 })
@@ -33,6 +40,7 @@ export const createProjectRequestSchema = z.object({
     .regex(/^[\w.-]+\/[\w.-]+$/, 'Use owner/name'),
   label: z.string().trim().min(1).max(50).default('sofa'),
   defaultRunnerId: z.number().int().nullable(),
+  phaseRunners: phaseRunnersSchema.default({}),
   previews: projectPreviewsSchema.default('build'),
 })
 export type CreateProjectRequest = z.input<typeof createProjectRequestSchema>
@@ -42,6 +50,7 @@ export const updateProjectRequestSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   label: z.string().trim().min(1).max(50).optional(),
   defaultRunnerId: z.number().int().nullable().optional(),
+  phaseRunners: phaseRunnersSchema.optional(),
   previews: projectPreviewsSchema.optional(),
 })
 export type UpdateProjectRequest = z.infer<typeof updateProjectRequestSchema>

@@ -91,6 +91,7 @@ export function claudeEntries(raw: string): TranscriptEntry[] {
       return [
         {
           kind: 'init',
+          vendor: 'claude',
           model: str(line.model) ?? 'unknown',
           version: str(line.claude_code_version),
           cwd: str(line.cwd),

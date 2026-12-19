@@ -1,8 +1,11 @@
 import { z } from 'zod'
+import { vendorSchema } from './runner.ts'
 
 export const transcriptEntrySchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('init'),
+    /** Missing on entries recorded before Codex. */
+    vendor: vendorSchema.optional(),
     model: z.string(),
     version: z.string().nullable(),
     cwd: z.string().nullable(),

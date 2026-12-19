@@ -19,8 +19,9 @@ export function runRoutes(db: Db, executor: Executor, live: Live) {
 
   routes.post('/', jsonBody(createRunRequestSchema), (c) => {
     const request = c.req.valid('json')
-    if (!findRunner(db, request.runnerId)) return c.json({ error: 'No such Runner.' }, 400)
-    const { id } = createRun(db, request)
+    const runner = findRunner(db, request.runnerId)
+    if (!runner) return c.json({ error: 'No such Runner.' }, 400)
+    const { id } = createRun(db, { ...request, vendor: runner.vendor })
     executor.kick()
     return c.json<RunResponse>(responseOf(id), 201)
   })

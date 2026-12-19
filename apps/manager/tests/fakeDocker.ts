@@ -1,9 +1,13 @@
 import { readFileSync } from 'node:fs'
 import type { ContainerSpec, DockerClient } from '../src/executor/docker.ts'
 
-export const fixtureLines = readFileSync(new URL('../../../worker/stub/transcript.jsonl', import.meta.url), 'utf8')
-  .split('\n')
-  .filter(Boolean)
+const linesOf = (name: string) =>
+  readFileSync(new URL(`../../../worker/stub/${name}`, import.meta.url), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+
+export const fixtureLines = linesOf('transcript.jsonl')
+export const codexFixtureLines = linesOf('codex-transcript.jsonl')
 
 /** `hold` keeps the container running after its lines, as a real agent does while it calls tools. */
 type Script = { lines: string[]; exitCode?: number; hold?: Promise<void> }

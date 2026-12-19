@@ -1,6 +1,7 @@
 import type {
   Decision,
   PhaseKey,
+  PhaseRunners,
   ProjectPreviews,
   PhaseRunStatus,
   Severity,
@@ -8,6 +9,7 @@ import type {
   Track,
   TranscriptEntry,
   Preview,
+  Vendor,
   WorkItemStatus,
 } from '@sofa-lite/shared'
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
@@ -38,9 +40,7 @@ export type UserRow = typeof users.$inferSelect
 export const runners = sqliteTable('runners', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
-  vendor: text('vendor', { enum: ['claude'] })
-    .notNull()
-    .default('claude'),
+  vendor: text('vendor').$type<Vendor>().notNull().default('claude'),
   authKind: text('auth_kind', { enum: ['api_key', 'subscription'] }).notNull(),
   /** AES-256-GCM sealed; see secretBox.ts. */
   apiKey: text('api_key'),
@@ -64,6 +64,8 @@ export const runs = sqliteTable(
     repo: text('repo').notNull(),
     branch: text('branch').notNull(),
     prompt: text('prompt').notNull(),
+    /** Its Runner's vendor when it was queued, so it outlives the Runner. */
+    vendor: text('vendor').$type<Vendor>().notNull().default('claude'),
     model: text('model').notNull(),
     status: text('status', { enum: ['queued', 'running', 'succeeded', 'failed', 'cancelled'] })
       .notNull()
@@ -118,6 +120,8 @@ export const projects = sqliteTable('projects', {
   label: text('label').notNull().default('sofa'),
   installationId: integer('installation_id').notNull(),
   defaultRunnerId: integer('default_runner_id').references(() => runners.id, { onDelete: 'set null' }),
+  /** Runners pinned to Phases, overriding the default; deleting a Runner removes it from here. */
+  phaseRunners: text('phase_runners', { mode: 'json' }).$type<PhaseRunners>().notNull().default({}),
   previews: text('previews').$type<ProjectPreviews>().notNull().default('build'),
   nextItemNumber: integer('next_item_number').notNull().default(1),
   createdAt: text('created_at').notNull().$defaultFn(now),

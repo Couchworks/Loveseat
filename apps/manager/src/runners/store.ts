@@ -1,17 +1,17 @@
-import type { CreateRunnerRequest, Runner, UpdateRunnerRequest } from '@sofa-lite/shared'
+import type { CreateRunnerRequest, Runner, UpdateRunnerRequest, Vendor } from '@sofa-lite/shared'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { runners, runs, type RunnerRow } from '../db/schema.ts'
 import { open, seal } from '../secretBox.ts'
 import { newVolumeName, signInCommandOf } from './volume.ts'
 
-export const toRunner = (row: RunnerRow, workerImage: string): Runner => ({
+export const toRunner = (row: RunnerRow, workerImages: Record<Vendor, string>): Runner => ({
   id: row.id,
   name: row.name,
   vendor: row.vendor,
   authKind: row.authKind,
   concurrency: row.concurrency,
-  signInCommand: row.volumeName ? signInCommandOf(row.volumeName, workerImage) : null,
+  signInCommand: row.volumeName ? signInCommandOf(row.vendor, row.volumeName, workerImages[row.vendor]) : null,
   createdAt: row.createdAt,
 })
 
@@ -21,13 +21,15 @@ export const findRunner = (db: Db, id: number) => db.select().from(runners).wher
 
 export function createRunner(db: Db, request: CreateRunnerRequest, secretKey: string): RunnerRow {
   const apiKey = request.authKind === 'api_key' ? seal(request.apiKey, secretKey) : null
+  const vendor = request.vendor ?? 'claude'
   return db
     .insert(runners)
     .values({
       name: request.name,
+      vendor,
       authKind: request.authKind,
       apiKey,
-      volumeName: request.authKind === 'subscription' ? newVolumeName() : null,
+      volumeName: request.authKind === 'subscription' ? newVolumeName(vendor) : null,
       concurrency: request.concurrency,
     })
     .returning()

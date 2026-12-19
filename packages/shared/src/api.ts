@@ -8,6 +8,7 @@ import type {
 } from './project.ts'
 import type { CreateRunRequest, RunResponse, RunsResponse } from './run.ts'
 import type { CreateRunnerRequest, RunnerResponse, RunnersResponse, UpdateRunnerRequest } from './runner.ts'
+import { vendorSchema } from './runner.ts'
 import { userSchema } from './user.ts'
 import type {
   AnswerQuestionRequest,
@@ -26,8 +27,8 @@ export type MeResponse = z.infer<typeof meResponseSchema>
 export const configResponseSchema = z.object({
   devLogin: z.boolean(),
   githubLogin: z.boolean(),
-  /** The model each Agent Level runs on. */
-  models: z.object({ easy: z.string(), medium: z.string(), hard: z.string() }),
+  /** The model each Agent Level runs on, for each vendor. */
+  models: z.record(vendorSchema, z.object({ easy: z.string(), medium: z.string(), hard: z.string() })),
 })
 export type ConfigResponse = z.infer<typeof configResponseSchema>
 

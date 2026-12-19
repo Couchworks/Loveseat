@@ -1,5 +1,6 @@
 import type { RunStatus, TranscriptEntry } from '@sofa-lite/shared'
 import { claudeEntries } from '../claude/adapter.ts'
+import { codexAdapter } from '../codex/adapter.ts'
 import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { RunnerRow, RunRow } from '../db/schema.ts'
@@ -17,6 +18,8 @@ type Result = Extract<TranscriptEntry, { kind: 'result' }>
 type Ending = { status: RunStatus; exitCode?: number | null; error?: string | null; result?: Result | null }
 
 export type Executor = ReturnType<typeof createExecutor>
+
+const adapterOf = (run: RunRow) => (run.vendor === 'codex' ? codexAdapter(run.model) : claudeEntries)
 
 export function createExecutor({
   db,
@@ -69,10 +72,11 @@ export function createExecutor({
     let scrub = scrubberOf([apiKey, config.githubToken])
     let seq = nextSeq(db, run.id)
     let result: Result | null = null
+    const entriesOf = adapterOf(run)
     const record = ({ stream, line }: OutputLine) => {
       const clean = scrub(line)
       const entries: TranscriptEntry[] =
-        stream === 'stdout' ? claudeEntries(clean) : clean.trim() ? [{ kind: 'system', text: clean }] : []
+        stream === 'stdout' ? entriesOf(clean) : clean.trim() ? [{ kind: 'system', text: clean }] : []
       for (const entry of entries) {
         if (entry.kind === 'result') result = entry
         live.publish(run.id, { type: 'entry', event: appendEvent(db, run.id, seq++, entry) })

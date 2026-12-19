@@ -23,6 +23,9 @@ import {
   updateProject,
 } from './store.ts'
 
+const unknownRunnerIn = (db: Db, runnerIds: (number | null | undefined)[]) =>
+  runnerIds.some((id) => typeof id === 'number' && !findRunner(db, id))
+
 export function projectRoutes(db: Db) {
   const routes = new Hono<AuthEnv>()
   const notFound = { error: 'not found' } as const
@@ -35,7 +38,7 @@ export function projectRoutes(db: Db) {
     if (!installation) return c.json({ error: `The GitHub App is not installed on ${request.repo}.` }, 400)
     if (findProjectByKey(db, request.key))
       return c.json({ error: `A Project already has the key ${request.key}.` }, 409)
-    if (request.defaultRunnerId !== null && !findRunner(db, request.defaultRunnerId)) {
+    if (unknownRunnerIn(db, [request.defaultRunnerId, ...Object.values(request.phaseRunners)])) {
       return c.json({ error: 'No such Runner.' }, 400)
     }
     const repo = installation.repos.find((known) => known.toLowerCase() === request.repo.toLowerCase())!
@@ -52,7 +55,7 @@ export function projectRoutes(db: Db) {
     const project = findProjectByKey(db, c.req.param('key'))
     if (!project) return c.json(notFound, 404)
     const request = c.req.valid('json')
-    if (request.defaultRunnerId && !findRunner(db, request.defaultRunnerId)) {
+    if (unknownRunnerIn(db, [request.defaultRunnerId, ...Object.values(request.phaseRunners ?? {})])) {
       return c.json({ error: 'No such Runner.' }, 400)
     }
     const updated = Object.keys(request).length > 0 ? updateProject(db, project.id, request)! : project

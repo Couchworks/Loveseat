@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { vendorSchema } from './runner.ts'
 import { runEventSchema } from './transcript.ts'
 
 export const runStatuses = ['queued', 'running', 'succeeded', 'failed', 'cancelled'] as const
@@ -19,6 +20,7 @@ export const runSchema = z.object({
   repo: z.string(),
   branch: z.string(),
   prompt: z.string(),
+  vendor: vendorSchema,
   model: z.string(),
   status: runStatusSchema,
   exitCode: z.number().int().nullable(),

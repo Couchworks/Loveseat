@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { Level } from '@sofa-lite/shared'
+import type { Level, Vendor } from '@sofa-lite/shared'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
@@ -35,9 +35,18 @@ const envSchema = z
       ),
     DEV_LOGIN: flag,
     WORKER_IMAGE: z.string().min(1).default('sofa-lite-worker-claude'),
+    WORKER_IMAGE_CLAUDE: z.string().default(''),
+    WORKER_IMAGE_CODEX: z.string().min(1).default('sofa-lite-worker-codex'),
     MODEL_EASY: z.string().min(1).default('haiku'),
     MODEL_MEDIUM: z.string().min(1).default('sonnet'),
     MODEL_HARD: z.string().min(1).default('opus'),
+    MODEL_CLAUDE_EASY: z.string().default(''),
+    MODEL_CLAUDE_MEDIUM: z.string().default(''),
+    MODEL_CLAUDE_HARD: z.string().default(''),
+    // The newest model of each of Codex's families: Terra for light work, Sol for everyday work, Astra for the hardest.
+    MODEL_CODEX_EASY: z.string().min(1).default('gpt-6.1-terra'),
+    MODEL_CODEX_MEDIUM: z.string().min(1).default('gpt-6.2-sol'),
+    MODEL_CODEX_HARD: z.string().min(1).default('gpt-6.3-astra'),
     WORKER_MCP_URL: z.union([z.literal(''), z.url()]).default(''),
     WORKER_NETWORK: z.string().default(''),
     GITHUB_TOKEN: z.string().default(''),
@@ -93,8 +102,8 @@ export type Config = {
   webhookSecret: string | null
   allowedLogins: string[]
   devLogin: boolean
-  workerImage: string
-  models: Record<Level, string>
+  workerImages: Record<Vendor, string>
+  models: Record<Vendor, Record<Level, string>>
   workerMcpUrl: string
   workerNetwork: string | null
   githubToken: string | null
@@ -144,8 +153,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webhookSecret: e.GITHUB_WEBHOOK_SECRET || null,
     allowedLogins: e.ALLOWED_GITHUB_LOGINS,
     devLogin: e.DEV_LOGIN,
-    workerImage: e.WORKER_IMAGE,
-    models: { easy: e.MODEL_EASY, medium: e.MODEL_MEDIUM, hard: e.MODEL_HARD },
+    workerImages: { claude: e.WORKER_IMAGE_CLAUDE || e.WORKER_IMAGE, codex: e.WORKER_IMAGE_CODEX },
+    models: {
+      claude: {
+        easy: e.MODEL_CLAUDE_EASY || e.MODEL_EASY,
+        medium: e.MODEL_CLAUDE_MEDIUM || e.MODEL_MEDIUM,
+        hard: e.MODEL_CLAUDE_HARD || e.MODEL_HARD,
+      },
+      codex: { easy: e.MODEL_CODEX_EASY, medium: e.MODEL_CODEX_MEDIUM, hard: e.MODEL_CODEX_HARD },
+    },
     workerMcpUrl: e.WORKER_MCP_URL || `http://host.docker.internal:${e.PORT}/mcp`,
     workerNetwork: e.WORKER_NETWORK || null,
     githubToken: e.GITHUB_TOKEN || null,
