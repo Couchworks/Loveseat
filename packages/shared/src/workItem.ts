@@ -1,9 +1,13 @@
 import { z } from 'zod'
+import {
+  findingSchema,
+  phaseKeySchema,
+  phaseRunSchema,
+  pullRequestSchema,
+  workItemStatusSchema,
+} from './flow/progress.ts'
+import { tracks } from './flow/types.ts'
 import { runSchema } from './run.ts'
-
-export const workItemStates = ['open', 'running', 'waiting', 'done', 'closed'] as const
-export const workItemStateSchema = z.enum(workItemStates)
-export type WorkItemState = z.infer<typeof workItemStateSchema>
 
 export const workItemSchema = z.object({
   id: z.number().int(),
@@ -14,21 +18,26 @@ export const workItemSchema = z.object({
   issueUrl: z.string(),
   title: z.string(),
   body: z.string(),
-  state: workItemStateSchema,
+  phase: phaseKeySchema,
+  status: workItemStatusSchema,
+  /** What it waits for, or why its Phase failed. */
+  waitReason: z.string().nullable(),
+  track: z.enum(tracks).nullable(),
+  reviewLoop: z.number().int(),
+  pullRequest: pullRequestSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
 export type WorkItem = z.infer<typeof workItemSchema>
 
-export const contributionOutcomes = ['done', 'blocked'] as const
-export const contributionOutcomeSchema = z.enum(contributionOutcomes)
-export type ContributionOutcome = z.infer<typeof contributionOutcomeSchema>
-
 export const contributionSchema = z.object({
   id: z.number().int(),
   runId: z.number().int(),
+  phaseRunId: z.number().int().nullable(),
+  role: z.string().nullable(),
   markdown: z.string(),
-  outcome: contributionOutcomeSchema,
+  outcome: z.string(),
+  fields: z.record(z.string(), z.unknown()),
   createdAt: z.string(),
 })
 export type Contribution = z.infer<typeof contributionSchema>
@@ -52,17 +61,19 @@ export type WorkItemsResponse = z.infer<typeof workItemsResponseSchema>
 
 export const workItemResponseSchema = z.object({
   workItem: workItemSchema,
+  phaseRuns: z.array(phaseRunSchema),
   runs: z.array(runSchema),
   contributions: z.array(contributionSchema),
   questions: z.array(questionSchema),
+  findings: z.array(findingSchema),
 })
 export type WorkItemResponse = z.infer<typeof workItemResponseSchema>
 
-export const startWorkItemRunRequestSchema = z.object({
-  runnerId: z.number().int().optional(),
-  model: z.string().trim().min(1).optional(),
-})
-export type StartWorkItemRunRequest = z.infer<typeof startWorkItemRunRequestSchema>
+export const sendBackRequestSchema = z.object({ note: z.string().trim().min(1) })
+export type SendBackRequest = z.infer<typeof sendBackRequestSchema>
+
+export const runAgainRequestSchema = z.object({ phase: phaseKeySchema })
+export type RunAgainRequest = z.infer<typeof runAgainRequestSchema>
 
 export const questionsResponseSchema = z.object({ questions: z.array(questionSchema) })
 export type QuestionsResponse = z.infer<typeof questionsResponseSchema>
@@ -72,3 +83,19 @@ export type AnswerQuestionRequest = z.infer<typeof answerQuestionRequestSchema>
 
 export const questionResponseSchema = z.object({ question: questionSchema })
 export type QuestionResponse = z.infer<typeof questionResponseSchema>
+
+export const inboxKinds = ['question', 'gate', 'validate', 'failed'] as const
+export const inboxKindSchema = z.enum(inboxKinds)
+export type InboxKind = z.infer<typeof inboxKindSchema>
+
+export const inboxItemSchema = z.object({
+  id: z.string(),
+  kind: inboxKindSchema,
+  workItem: workItemSchema,
+  since: z.string(),
+  question: questionSchema.nullable(),
+})
+export type InboxItem = z.infer<typeof inboxItemSchema>
+
+export const inboxResponseSchema = z.object({ items: z.array(inboxItemSchema) })
+export type InboxResponse = z.infer<typeof inboxResponseSchema>

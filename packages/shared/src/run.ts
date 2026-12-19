@@ -12,6 +12,10 @@ export const runSchema = z.object({
   runnerId: z.number().int().nullable(),
   runnerName: z.string().nullable(),
   workItemKey: z.string().nullable(),
+  phaseRunId: z.number().int().nullable(),
+  /** The Agent this Run played, such as `Lead` or `Simplest Planner`. */
+  role: z.string().nullable(),
+  step: z.enum(['panel', 'lead']).nullable(),
   repo: z.string(),
   branch: z.string(),
   prompt: z.string(),

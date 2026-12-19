@@ -1,0 +1,84 @@
+import { builder, integrator, lead, planners, reviewers, showcaser, triager } from './agents.ts'
+import { implementFields, noFields, reviewFields, triagedFields, triageFields } from './fields.ts'
+import { phaseInstructions, reviewTriageInstructions, synthesisInstructions } from './instructions.ts'
+import type { FinishContract, Flow, Phase, PhaseKey } from './types.ts'
+
+const contract = (outcome: string, fields: FinishContract['fields'], example: Record<string, unknown> = {}) => ({
+  outcomes: [outcome] as [string],
+  fields,
+  example,
+})
+
+const solo = (key: PhaseKey, name: string, agent: Phase['lead'], finish: FinishContract): Phase => ({
+  key,
+  name,
+  pattern: 'solo',
+  gate: 'auto',
+  instructions: phaseInstructions[key],
+  leadInstructions: null,
+  lead: agent,
+  panel: [],
+  mayAsk: false,
+  skippedOnSmallTrack: false,
+  placeholder: null,
+  finish: { lead: finish, panel: null },
+})
+
+export const defaultFlow: Flow = [
+  solo('triage', 'Triage', triager, contract('triaged', triageFields, { track: 'small' })),
+  {
+    ...solo('spec', 'Spec', lead, contract('specified', noFields)),
+    gate: 'approve',
+    mayAsk: true,
+    skippedOnSmallTrack: true,
+  },
+  {
+    ...solo('plan', 'Plan', lead, contract('planned', noFields)),
+    pattern: 'panel',
+    gate: 'approve',
+    panel: planners,
+    leadInstructions: `${synthesisInstructions} ${phaseInstructions.plan}`,
+    mayAsk: true,
+    skippedOnSmallTrack: true,
+    finish: { lead: contract('planned', noFields), panel: contract('planned', noFields) },
+  },
+  {
+    ...solo('implement', 'Implement', builder, contract('implemented', implementFields, { pullRequest: 12 })),
+    mayAsk: true,
+  },
+  {
+    ...solo('review', 'Review', lead, contract('triaged', triagedFields)),
+    pattern: 'review',
+    panel: reviewers,
+    leadInstructions: reviewTriageInstructions,
+    finish: {
+      lead: contract('triaged', triagedFields, {
+        decisions: [{ finding: 1, decision: 'fix', reason: 'It breaks X.' }],
+      }),
+      panel: contract('reviewed', reviewFields, {
+        findings: [
+          { title: 'Off by one', body: 'The loop skips the last item.', severity: 'high', file: 'src/a.ts', line: 3 },
+        ],
+      }),
+    },
+  },
+  solo('integrate', 'Integrate', integrator, contract('integrated', noFields)),
+  {
+    ...solo('showcase', 'Showcase', showcaser, contract('showcased', noFields)),
+    placeholder: 'Showcase comes with previews and Playwright in milestone 5.',
+  },
+  {
+    ...solo('validate', 'Validate', null, contract('accepted', noFields)),
+    pattern: 'human',
+    gate: 'approve',
+    finish: null,
+  },
+]
+
+/** How many times a `fix` from Review may send the work back to Implement. */
+export const reviewLoopCap = 2
+
+export const phaseOf = (key: PhaseKey) => defaultFlow.find((phase) => phase.key === key)!
+
+export const phaseAfter = (key: PhaseKey) =>
+  defaultFlow[defaultFlow.findIndex((phase) => phase.key === key) + 1] ?? null

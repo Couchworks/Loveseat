@@ -11,9 +11,11 @@ import type { CreateRunnerRequest, RunnerResponse, RunnersResponse, UpdateRunner
 import { userSchema } from './user.ts'
 import type {
   AnswerQuestionRequest,
+  InboxResponse,
   QuestionResponse,
   QuestionsResponse,
-  StartWorkItemRunRequest,
+  RunAgainRequest,
+  SendBackRequest,
   WorkItemResponse,
   WorkItemsResponse,
 } from './workItem.ts'
@@ -24,6 +26,8 @@ export type MeResponse = z.infer<typeof meResponseSchema>
 export const configResponseSchema = z.object({
   devLogin: z.boolean(),
   githubLogin: z.boolean(),
+  /** The model each Agent Level runs on. */
+  models: z.object({ easy: z.string(), medium: z.string(), hard: z.string() }),
 })
 export type ConfigResponse = z.infer<typeof configResponseSchema>
 
@@ -52,7 +56,12 @@ export type ApiRoutes = {
   'GET /api/work-items': Route<WorkItemsResponse>
   'GET /api/projects/:key/work-items': Route<WorkItemsResponse>
   'GET /api/work-items/:key': Route<WorkItemResponse>
-  'POST /api/work-items/:key/runs': Route<RunResponse, StartWorkItemRunRequest>
+  'POST /api/work-items/:key/approve': Route<WorkItemResponse>
+  'POST /api/work-items/:key/send-back': Route<WorkItemResponse, SendBackRequest>
+  'POST /api/work-items/:key/accept': Route<WorkItemResponse>
+  'POST /api/work-items/:key/retry': Route<WorkItemResponse>
+  'POST /api/work-items/:key/run-again': Route<WorkItemResponse, RunAgainRequest>
+  'GET /api/inbox': Route<InboxResponse>
   'GET /api/questions': Route<QuestionsResponse>
   'POST /api/questions/:id/answer': Route<QuestionResponse, AnswerQuestionRequest>
 }
