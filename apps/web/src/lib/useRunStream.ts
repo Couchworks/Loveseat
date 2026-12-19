@@ -17,11 +17,13 @@ export function useRunStream(runId: number) {
       setEvents((seen) => (seen.some((known) => known.seq === event.seq) ? seen : [...seen, event]))
     })
     source.addEventListener('status', (message) => {
-      queryClient.setQueryData(runQuery(runId).queryKey, { run: JSON.parse(message.data) as Run })
+      const run = JSON.parse(message.data) as Run
+      queryClient.setQueryData(runQuery(runId).queryKey, (known) => ({ run, attachments: known?.attachments ?? [] }))
       void queryClient.invalidateQueries({ queryKey: runsQuery.queryKey, exact: true })
     })
     source.addEventListener('end', () => {
       source.close()
+      void queryClient.invalidateQueries({ queryKey: runQuery(runId).queryKey })
       setStreaming(false)
     })
     return () => source.close()

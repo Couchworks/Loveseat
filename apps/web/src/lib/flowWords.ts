@@ -1,4 +1,4 @@
-import type { PhaseRunStatus, WorkItemStatus } from '@sofa-lite/shared'
+import type { CheckResult, PhaseRunStatus, ProjectPreviews, WorkItemStatus } from '@sofa-lite/shared'
 
 type Variant = 'default' | 'secondary' | 'destructive' | 'outline'
 
@@ -25,3 +25,15 @@ export const phaseRunLooks: Record<PhaseRunStatus, { label: string; variant: Var
 }
 
 export const patternNames = { solo: 'Solo', panel: 'Panel + Synthesis', review: 'Review and triage', human: 'A User' }
+
+export const checkResultLooks: Record<CheckResult, { label: string; className: string }> = {
+  pass: { label: 'Pass', className: 'text-emerald-700 dark:text-emerald-400' },
+  fail: { label: 'Fail', className: 'text-destructive' },
+  not_checked: { label: 'Not checked', className: 'text-muted-foreground' },
+}
+
+export const projectPreviewsNames: Record<ProjectPreviews, string> = {
+  build: "Built by the Showcaser, unless the Project's CI deployed one",
+  ci: "Deployed by the Project's CI",
+  none: 'None: Showcase is skipped',
+}

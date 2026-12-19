@@ -1,4 +1,4 @@
-import { defaultFlow, type Phase, type PhaseRun, type WorkItemResponse } from '@sofa-lite/shared'
+import { defaultFlow, showcaseFields, type Phase, type PhaseRun, type WorkItemResponse } from '@sofa-lite/shared'
 
 export type PhaseView = {
   phase: Phase
@@ -40,3 +40,19 @@ export function leadContributions(data: WorkItemResponse, phaseKey: Phase['key']
 }
 
 const leadOf = (phaseKey: Phase['key']) => defaultFlow.find((phase) => phase.key === phaseKey)?.lead?.name
+
+/** The guide of the latest Showcase that finished `showcased`, with its Contribution. */
+export function latestGuide(data: WorkItemResponse) {
+  const latest = leadContributions(data, 'showcase').find(({ contribution }) => contribution.outcome === 'showcased')
+  const parsed = latest && showcaseFields.safeParse(latest.contribution.fields)
+  return latest && parsed?.success ? { ...latest, guide: parsed.data } : null
+}
+
+export const attachmentsOfRun = (data: WorkItemResponse, runId: number) =>
+  data.attachments.filter((attachment) => attachment.runId === runId)
+
+/** Why Showcase was skipped in its latest attempt, if it was. */
+export const showcaseSkipped = (data: WorkItemResponse) => {
+  const latest = data.phaseRuns.filter((phaseRun) => phaseRun.phase === 'showcase').at(-1)
+  return latest?.status === 'skipped' ? latest.skippedReason : null
+}

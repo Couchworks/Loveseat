@@ -28,7 +28,7 @@ export function RunPage({ runId }: { runId: number }) {
     >
       {isPending && <Loading lines={6} />}
       <Problem error={error} />
-      {run && <RunView key={run.id} run={run} />}
+      {run && <RunView key={run.id} run={run} attachments={data.attachments} />}
     </Page>
   )
 }

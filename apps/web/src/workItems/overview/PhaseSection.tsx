@@ -17,7 +17,7 @@ export function PhaseSection({ data, view }: { data: WorkItemResponse; view: Pha
   const skipped = latest?.status === 'skipped'
   const dot = current ? dots.now : skipped ? dots.skipped : latest ? dots.done : dots.ahead
   const status = latest && phaseRunLooks[latest.status]
-  const canRunAgain = latest && !phase.placeholder && data.workItem.status !== 'closed'
+  const canRunAgain = latest && data.workItem.status !== 'closed'
   return (
     <li aria-label={`${phase.name} Phase`} className="relative flex flex-col gap-2 pb-6 pl-6">
       <span aria-hidden className={`absolute top-1.5 -left-[5px] size-2.5 rounded-full ${dot}`} />
@@ -25,7 +25,6 @@ export function PhaseSection({ data, view }: { data: WorkItemResponse; view: Pha
         <span className={latest ? '' : 'text-muted-foreground'}>{phase.name}</span>
         {current && <Badge>now</Badge>}
         {status && !current && <Badge variant={status.variant}>{status.label}</Badge>}
-        {!latest && phase.placeholder && <Badge variant="outline">Skipped until milestone 5</Badge>}
         <span className="text-muted-foreground text-xs font-normal">
           Gate: {phase.pattern === 'human' ? 'a User validates' : phase.gate === 'approve' ? 'approve' : 'auto'}
         </span>
@@ -36,11 +35,7 @@ export function PhaseSection({ data, view }: { data: WorkItemResponse; view: Pha
         )}
       </h3>
       {skipped && <p className="text-muted-foreground text-sm">Skipped: {latest.skippedReason}</p>}
-      {!latest && (
-        <p className="text-muted-foreground text-sm">
-          {phase.placeholder ? `Not reached yet; it will be skipped: ${phase.placeholder}` : 'Not reached yet.'}
-        </p>
-      )}
+      {!latest && <p className="text-muted-foreground text-sm">Not reached yet.</p>}
       {phase.pattern === 'human' && attempts.length > 0 && (
         <p className="text-muted-foreground text-sm">No Runs: a User accepts the work, or sends it back.</p>
       )}

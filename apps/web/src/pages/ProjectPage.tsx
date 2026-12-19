@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { Loading } from '@/components/Loading'
 import { Problem } from '@/components/Problem'
 import { Badge } from '@/components/ui/Badge'
+import { projectPreviewsNames } from '@/lib/flowWords'
 import { projectQuery } from '@/lib/projectQueries'
 import { projectWorkItemsQuery } from '@/lib/workItemQueries'
 import { DeleteProjectDialog } from '@/projects/DeleteProjectDialog'
@@ -39,6 +40,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
           <span className="inline-flex items-center gap-1">
             label <Badge variant="outline">{project.label}</Badge>
           </span>
+          <span>Previews: {projectPreviewsNames[project.previews]}</span>
         </div>
       )}
       {workItems.isPending && <Loading />}

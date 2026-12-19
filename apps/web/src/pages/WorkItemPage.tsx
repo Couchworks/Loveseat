@@ -9,6 +9,7 @@ import { PlanTab } from '@/workItems/tabs/PlanTab'
 import { PullRequestTab } from '@/workItems/tabs/PullRequestTab'
 import { QuestionsList } from '@/workItems/tabs/QuestionsList'
 import { SpecTab } from '@/workItems/tabs/SpecTab'
+import { ValidationTab } from '@/workItems/tabs/ValidationTab'
 import { WaitBanner } from '@/workItems/WaitBanner'
 import { WorkItemHeader } from '@/workItems/WorkItemHeader'
 import { WorkItemOverview } from '@/workItems/WorkItemOverview'
@@ -20,6 +21,7 @@ const tabViews: Record<WorkItemTab, (props: { data: WorkItemResponse }) => React
   plan: PlanTab,
   findings: FindingsTab,
   'pull-request': PullRequestTab,
+  validation: ValidationTab,
   questions: ({ data }) => <QuestionsList questions={data.questions} />,
 }
 

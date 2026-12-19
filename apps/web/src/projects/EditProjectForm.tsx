@@ -1,4 +1,4 @@
-import type { Project } from '@sofa-lite/shared'
+import { projectPreviews, type Project, type ProjectPreviews } from '@sofa-lite/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Dropdown } from '@/components/Dropdown'
@@ -6,6 +6,7 @@ import { Field } from '@/components/Field'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
+import { projectPreviewsNames } from '@/lib/flowWords'
 import { projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
 
@@ -17,12 +18,13 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
   const [name, setName] = useState(project.name)
   const [label, setLabel] = useState(project.label)
   const [runnerId, setRunnerId] = useState(String(project.defaultRunnerId ?? noRunner))
+  const [previews, setPreviews] = useState(project.previews)
 
   const saving = useMutation({
     mutationFn: () =>
       api('PATCH /api/projects/:key', {
         params: { key: project.key },
-        body: { name, label, defaultRunnerId: runnerId === noRunner ? null : Number(runnerId) },
+        body: { name, label, defaultRunnerId: runnerId === noRunner ? null : Number(runnerId), previews },
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey })
@@ -56,6 +58,17 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
           ]}
           value={runnerId}
           onValueChange={setRunnerId}
+        />
+      </Field>
+      <Field
+        id="edit-project-previews"
+        label="Previews"
+        hint={<p className="text-muted-foreground text-xs">Where the Showcaser sees the change running.</p>}
+      >
+        <Dropdown
+          options={projectPreviews.map((value) => ({ value, label: projectPreviewsNames[value] }))}
+          value={previews}
+          onValueChange={(value) => setPreviews(value as ProjectPreviews)}
         />
       </Field>
       <Problem error={saving.error} />

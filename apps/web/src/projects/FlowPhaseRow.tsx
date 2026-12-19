@@ -26,7 +26,7 @@ export function FlowPhaseRow({ phase, models }: { phase: Phase; models?: Record<
     phase.mayAsk && 'may ask',
     phase.key === 'review' && 'a fix loops back to Implement, twice at most',
     phase.key === 'integrate' && 'skipped when the pull request merges cleanly',
-    phase.placeholder,
+    phase.key === 'showcase' && 'skipped without the artifacts Worker or a Preview',
   ].filter(Boolean)
   return (
     <TableRow className="align-top">

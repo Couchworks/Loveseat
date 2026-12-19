@@ -1,7 +1,7 @@
 import type { WorkItemResponse } from '@sofa-lite/shared'
 import { Link } from '@tanstack/react-router'
 
-export const workItemTabs = ['overview', 'spec', 'plan', 'findings', 'pull-request', 'questions'] as const
+export const workItemTabs = ['overview', 'spec', 'plan', 'findings', 'pull-request', 'validation', 'questions'] as const
 export type WorkItemTab = (typeof workItemTabs)[number]
 
 export function WorkItemTabs({ data, current }: { data: WorkItemResponse; current: WorkItemTab }) {
@@ -11,6 +11,7 @@ export function WorkItemTabs({ data, current }: { data: WorkItemResponse; curren
     { tab: 'plan', label: 'Plan' },
     { tab: 'findings', label: 'Findings', count: data.findings.length },
     { tab: 'pull-request', label: 'Pull request' },
+    { tab: 'validation', label: 'Validation' },
     { tab: 'questions', label: 'Questions', count: data.questions.length },
   ]
   return (

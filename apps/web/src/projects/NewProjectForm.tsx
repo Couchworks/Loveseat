@@ -1,3 +1,4 @@
+import { projectPreviews, type ProjectPreviews } from '@sofa-lite/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Dropdown } from '@/components/Dropdown'
@@ -5,6 +6,7 @@ import { Field } from '@/components/Field'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
+import { projectPreviewsNames } from '@/lib/flowWords'
 import { githubQuery, projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
 
@@ -25,6 +27,7 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const [name, setName] = useState('')
   const [label, setLabel] = useState('sofa')
   const [runnerId, setRunnerId] = useState('')
+  const [previews, setPreviews] = useState<ProjectPreviews>('build')
   const chosenRepo = repo || repos[0] || ''
   const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
 
@@ -37,6 +40,7 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
           name: name || chosenRepo.split('/')[1],
           label,
           defaultRunnerId: chosenRunner === noRunner ? null : Number(chosenRunner),
+          previews,
         },
       }),
     onSuccess: async () => {
@@ -94,6 +98,17 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
           ]}
           value={chosenRunner}
           onValueChange={setRunnerId}
+        />
+      </Field>
+      <Field
+        id="project-previews"
+        label="Previews"
+        hint={<p className="text-muted-foreground text-xs">Where the Showcaser sees the change running.</p>}
+      >
+        <Dropdown
+          options={projectPreviews.map((value) => ({ value, label: projectPreviewsNames[value] }))}
+          value={previews}
+          onValueChange={(value) => setPreviews(value as ProjectPreviews)}
         />
       </Field>
       <Problem error={creating.error} />

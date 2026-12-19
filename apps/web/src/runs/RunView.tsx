@@ -1,10 +1,11 @@
-import { isRunActive, type Run } from '@sofa-lite/shared'
+import { isRunActive, type Attachment, type Run } from '@sofa-lite/shared'
+import { AttachmentList } from '@/components/AttachmentList'
 import { Markdown } from '@/components/Markdown'
 import { useRunStream } from '@/lib/useRunStream'
 import { RunFacts } from './RunFacts'
 import { TranscriptView } from './transcript/TranscriptView'
 
-export function RunView({ run }: { run: Run }) {
+export function RunView({ run, attachments }: { run: Run; attachments: Attachment[] }) {
   const { events, streaming } = useRunStream(run.id)
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_17rem]">
@@ -13,6 +14,14 @@ export function RunView({ run }: { run: Run }) {
           <p role="alert" className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
             {run.error}
           </p>
+        )}
+        {attachments.length > 0 && (
+          <section aria-labelledby="run-attachments" className="flex flex-col gap-2">
+            <h2 id="run-attachments" className="font-medium">
+              Attachments
+            </h2>
+            <AttachmentList attachments={attachments} />
+          </section>
         )}
         <section aria-labelledby="run-prompt" className="flex flex-col gap-2">
           <h2 id="run-prompt" className="font-medium">

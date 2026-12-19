@@ -2,7 +2,7 @@ import type { PhaseRun, WorkItemResponse } from '@sofa-lite/shared'
 import { Badge } from '@/components/ui/Badge'
 import { phaseRunLooks } from '@/lib/flowWords'
 import { ContributionView } from '../ContributionView'
-import { contributionOfRun, runsOfPhaseRun } from '../phaseView'
+import { attachmentsOfRun, contributionOfRun, runsOfPhaseRun } from '../phaseView'
 import { RunRow } from './RunRow'
 
 const stepNames = { panel: 'Panel', lead: 'Lead' }
@@ -55,7 +55,13 @@ export function PhaseAttempt({
           </ul>
         </div>
       ))}
-      {leadContribution && <ContributionView contribution={leadContribution} open={latest} />}
+      {leadContribution && (
+        <ContributionView
+          contribution={leadContribution}
+          attachments={attachmentsOfRun(data, leadContribution.runId)}
+          open={latest}
+        />
+      )}
     </div>
   )
 }
