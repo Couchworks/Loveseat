@@ -1,0 +1,105 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { Dropdown } from '@/components/Dropdown'
+import { Field } from '@/components/Field'
+import { Problem } from '@/components/Problem'
+import { Button } from '@/components/ui/Button'
+import { api } from '@/lib/api'
+import { githubQuery, projectsQuery } from '@/lib/projectQueries'
+import { runnersQuery } from '@/lib/runnerQueries'
+
+const noRunner = 'none'
+
+const keyFrom = (repo: string) =>
+  (repo.split('/')[1] ?? '')
+    .replace(/[^a-z0-9]/gi, '')
+    .toUpperCase()
+    .slice(0, 4)
+
+export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
+  const queryClient = useQueryClient()
+  const repos = useQuery(githubQuery).data?.installations.flatMap((installation) => installation.repos) ?? []
+  const runners = useQuery(runnersQuery).data?.runners ?? []
+  const [repo, setRepo] = useState('')
+  const [key, setKey] = useState('')
+  const [name, setName] = useState('')
+  const [label, setLabel] = useState('sofa')
+  const [runnerId, setRunnerId] = useState('')
+  const chosenRepo = repo || repos[0] || ''
+  const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
+
+  const creating = useMutation({
+    mutationFn: () =>
+      api('POST /api/projects', {
+        body: {
+          repo: chosenRepo,
+          key: key || keyFrom(chosenRepo),
+          name: name || chosenRepo.split('/')[1],
+          label,
+          defaultRunnerId: chosenRunner === noRunner ? null : Number(chosenRunner),
+        },
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey })
+      onCreated()
+    },
+  })
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    creating.mutate()
+  }
+
+  if (repos.length === 0) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        The GitHub App is not installed on any repository yet. Install it from the App&apos;s page on GitHub, then open
+        this again.
+      </p>
+    )
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <Field id="project-repo" label="Repository">
+        <Dropdown
+          options={repos.map((one) => ({ value: one, label: one }))}
+          value={chosenRepo}
+          onValueChange={setRepo}
+        />
+      </Field>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <Field
+          id="project-key"
+          label="Key"
+          placeholder={keyFrom(chosenRepo) || 'WEB'}
+          value={key}
+          onChange={(e) => setKey(e.target.value.toUpperCase())}
+          hint={<p className="text-muted-foreground text-xs">Items become KEY-1, KEY-2…</p>}
+        />
+        <Field id="project-label" label="Label" value={label} onChange={(e) => setLabel(e.target.value)} required />
+      </div>
+      <Field
+        id="project-name"
+        label="Name"
+        placeholder={chosenRepo.split('/')[1]}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <Field id="project-runner" label="Default Runner">
+        <Dropdown
+          options={[
+            ...runners.map((runner) => ({ value: String(runner.id), label: runner.name })),
+            { value: noRunner, label: 'None: pick one for each Run' },
+          ]}
+          value={chosenRunner}
+          onValueChange={setRunnerId}
+        />
+      </Field>
+      <Problem error={creating.error} />
+      <Button type="submit" disabled={creating.isPending} className="self-end">
+        Create project
+      </Button>
+    </form>
+  )
+}

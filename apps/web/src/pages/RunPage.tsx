@@ -13,7 +13,17 @@ export function RunPage({ runId }: { runId: number }) {
   return (
     <Page
       title={`Run ${runId}`}
-      crumbs={[{ label: 'Runs', link: { to: '/runs' } }]}
+      crumbs={
+        run?.workItemKey
+          ? [
+              { label: 'Work Items', link: { to: '/work-items' } },
+              {
+                label: run.workItemKey,
+                link: { to: '/work-items/$workItemKey', params: { workItemKey: run.workItemKey } },
+              },
+            ]
+          : [{ label: 'Runs', link: { to: '/runs' } }]
+      }
       actions={run && isRunActive(run.status) && <CancelRunButton run={run} />}
     >
       {isPending && <Loading lines={6} />}

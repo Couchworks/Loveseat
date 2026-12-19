@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { costOf, durationBetween, momentOf } from '@/lib/format'
 import { RunStatusBadge } from './RunStatusBadge'
 
-export function RunsTable({ runs }: { runs: Run[] }) {
+export function RunsTable({ runs, showPrompt = true }: { runs: Run[]; showPrompt?: boolean }) {
   return (
     <div className="overflow-hidden rounded-lg border">
       <Table aria-label="Runs">
@@ -29,7 +29,11 @@ export function RunsTable({ runs }: { runs: Run[] }) {
                   className="flex flex-col underline-offset-4 hover:underline"
                 >
                   <span className="font-medium">Run {run.id}</span>
-                  <span className="text-muted-foreground truncate text-xs">{run.prompt}</span>
+                  {showPrompt && (
+                    <span className="text-muted-foreground truncate text-xs">
+                      {run.workItemKey ? `on ${run.workItemKey}` : run.prompt}
+                    </span>
+                  )}
                 </Link>
               </TableCell>
               <TableCell>

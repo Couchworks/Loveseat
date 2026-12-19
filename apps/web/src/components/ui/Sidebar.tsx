@@ -187,8 +187,14 @@ function Sidebar({
   }
 
   return (
+    // The fixed container below is only h-svh tall, so this column, which stretches with the page, paints the
+    // background too; otherwise it ends partway down whenever the page renders taller than the small viewport.
     <div
-      className="group peer hidden text-sidebar-foreground md:block"
+      className={cn(
+        'group peer hidden text-sidebar-foreground md:block',
+        variant === 'sidebar' &&
+          'bg-sidebar data-[collapsible=offcanvas]:bg-transparent data-[side=left]:shadow-[inset_-1px_0_var(--sidebar-border)] data-[side=right]:shadow-[inset_1px_0_var(--sidebar-border)] data-[collapsible=offcanvas]:shadow-none',
+      )}
       data-state={state}
       data-collapsible={state === 'collapsed' ? collapsible : ''}
       data-variant={variant}

@@ -7,14 +7,9 @@ import { Problem } from '@/components/Problem'
 import { Textarea } from '@/components/Textarea'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
+import { models } from '@/lib/models'
 import { runnersQuery } from '@/lib/runnerQueries'
 import { runsQuery } from '@/lib/runQueries'
-
-const models = [
-  { value: 'sonnet', label: 'Sonnet' },
-  { value: 'opus', label: 'Opus' },
-  { value: 'haiku', label: 'Haiku' },
-]
 
 export function NewRunForm() {
   const queryClient = useQueryClient()

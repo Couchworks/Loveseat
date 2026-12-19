@@ -4,11 +4,13 @@ import { meQuery } from '@/lib/queries'
 import { HomePage } from '@/pages/HomePage'
 import { InboxPage } from '@/pages/InboxPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ProjectPage } from '@/pages/ProjectPage'
 import { ProjectsPage } from '@/pages/ProjectsPage'
 import { RunPage } from '@/pages/RunPage'
 import { RunnersPage } from '@/pages/RunnersPage'
 import { RunsPage } from '@/pages/RunsPage'
 import { SignInPage } from '@/pages/SignInPage'
+import { WorkItemPage } from '@/pages/WorkItemPage'
 import { WorkItemsPage } from '@/pages/WorkItemsPage'
 import { AppShell } from '@/shell/AppShell'
 import { Root } from '@/shell/Root'
@@ -54,15 +56,38 @@ const runRoute = createRoute({
   },
 })
 
+const projectRoute = createRoute({
+  getParentRoute,
+  path: '/projects/$projectKey',
+  component: function ProjectRoute() {
+    const { projectKey } = projectRoute.useParams()
+    return <ProjectPage projectKey={projectKey} />
+  },
+})
+
+const workItemRoute = createRoute({
+  getParentRoute,
+  path: '/work-items/$workItemKey',
+  validateSearch: (search: Record<string, unknown>): { tab?: 'questions' } =>
+    search.tab === 'questions' ? { tab: 'questions' } : {},
+  component: function WorkItemRoute() {
+    const { workItemKey } = workItemRoute.useParams()
+    const { tab } = workItemRoute.useSearch()
+    return <WorkItemPage workItemKey={workItemKey} tab={tab ?? 'overview'} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   shellRoute.addChildren([
     createRoute({ getParentRoute, path: '/', component: HomePage }),
     createRoute({ getParentRoute, path: '/inbox', component: InboxPage }),
     createRoute({ getParentRoute, path: '/work-items', component: WorkItemsPage }),
+    workItemRoute,
     createRoute({ getParentRoute, path: '/runs', component: RunsPage }),
     runRoute,
     createRoute({ getParentRoute, path: '/projects', component: ProjectsPage }),
+    projectRoute,
     createRoute({ getParentRoute, path: '/runners', component: RunnersPage }),
   ]),
 ])

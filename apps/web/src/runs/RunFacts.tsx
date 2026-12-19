@@ -1,4 +1,5 @@
 import type { Run } from '@sofa-lite/shared'
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { costOf, countOf, durationBetween, momentOf } from '@/lib/format'
 import { RunStatusBadge } from './RunStatusBadge'
@@ -6,6 +7,21 @@ import { RunStatusBadge } from './RunStatusBadge'
 export function RunFacts({ run }: { run: Run }) {
   const facts: [string, ReactNode][] = [
     ['Status', <RunStatusBadge key="status" status={run.status} />],
+    ...(run.workItemKey
+      ? ([
+          [
+            'Work Item',
+            <Link
+              key="work-item"
+              to="/work-items/$workItemKey"
+              params={{ workItemKey: run.workItemKey }}
+              className="font-mono text-xs underline-offset-4 hover:underline"
+            >
+              {run.workItemKey}
+            </Link>,
+          ],
+        ] as [string, ReactNode][])
+      : []),
     ['Runner', run.runnerName ?? 'deleted'],
     ['Repo', <span className="font-mono text-xs break-all">{run.repo}</span>],
     ['Branch', <span className="font-mono text-xs break-all">{run.branch || 'default'}</span>],

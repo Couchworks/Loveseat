@@ -1,0 +1,42 @@
+import { useQuery } from '@tanstack/react-query'
+import { EmptyState } from '@/components/EmptyState'
+import { Loading } from '@/components/Loading'
+import { Problem } from '@/components/Problem'
+import { Badge } from '@/components/ui/Badge'
+import { projectQuery } from '@/lib/projectQueries'
+import { projectWorkItemsQuery } from '@/lib/workItemQueries'
+import { Page } from '@/shell/Page'
+import { WorkItemsTable } from '@/workItems/WorkItemsTable'
+
+export function ProjectPage({ projectKey }: { projectKey: string }) {
+  const project = useQuery(projectQuery(projectKey)).data?.project
+  const workItems = useQuery(projectWorkItemsQuery(projectKey))
+  return (
+    <Page title={projectKey} crumbs={[{ label: 'Projects', link: { to: '/projects' } }]}>
+      {project && (
+        <div className="text-muted-foreground -mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-foreground text-lg">{project.name}</span>
+          <a
+            href={`https://github.com/${project.repo}`}
+            className="font-mono text-xs underline-offset-4 hover:underline"
+          >
+            {project.repo}
+          </a>
+          <span className="inline-flex items-center gap-1">
+            label <Badge variant="outline">{project.label}</Badge>
+          </span>
+        </div>
+      )}
+      {workItems.isPending && <Loading />}
+      <Problem error={workItems.error} />
+      {workItems.data?.workItems.length === 0 && (
+        <EmptyState title="No Work Items yet">
+          Label an issue in {project?.repo ?? 'the repository'} with “{project?.label ?? 'sofa'}” to create one.
+        </EmptyState>
+      )}
+      {workItems.data && workItems.data.workItems.length > 0 && (
+        <WorkItemsTable workItems={workItems.data.workItems} showProject={false} />
+      )}
+    </Page>
+  )
+}
