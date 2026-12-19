@@ -4,18 +4,24 @@ set -eu
 umask 077
 
 # A subscription Runner's volume is mounted at CODEX_HOME with its ChatGPT sign-in in auth.json, which Codex refreshes
-# there. config.toml sits beside it and holds no secret (the Run token stays in SOFA_RUN_TOKEN), so each Run rewrites
+# there. config.toml sits beside it and holds no secret (the tokens stay in the environment), so each Run rewrites
 # it, as Sofa does, and the sign-in is never touched.
+# An API key Runner never sees its key: Codex talks to Sofa Lite's forwarder as a custom provider, with this Run's
+# forwarder token, and the forwarder swaps it for the key.
 home="${CODEX_HOME:?}"
 toml() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
 
-login='chatgpt'
-[ -n "${OPENAI_API_KEY:-}" ] && login='api'
-
 {
   echo "model = $(toml "$SOFA_MODEL")"
-  echo "forced_login_method = \"$login\""
-  echo 'cli_auth_credentials_store = "file"'
+  if [ -n "${SOFA_EFFORT:-}" ]; then
+    echo "model_reasoning_effort = $(toml "$SOFA_EFFORT")"
+  fi
+  if [ -n "${SOFA_OPENAI_BASE_URL:-}" ]; then
+    echo 'model_provider = "sofa"'
+  else
+    echo 'forced_login_method = "chatgpt"'
+    echo 'cli_auth_credentials_store = "file"'
+  fi
   # The container is the sandbox.
   echo 'approval_policy = "never"'
   echo 'sandbox_mode = "danger-full-access"'
@@ -25,7 +31,15 @@ login='chatgpt'
   echo '[shell_environment_policy]'
   echo 'inherit = "all"'
   echo 'ignore_default_excludes = true'
-  echo 'exclude = ["SOFA_RUN_TOKEN", "OPENAI_API_KEY"]'
+  echo 'exclude = ["SOFA_RUN_TOKEN", "SOFA_FORWARD_TOKEN"]'
+  if [ -n "${SOFA_OPENAI_BASE_URL:-}" ]; then
+    echo
+    echo '[model_providers.sofa]'
+    echo 'name = "OpenAI through Sofa Lite"'
+    echo "base_url = $(toml "$SOFA_OPENAI_BASE_URL")"
+    echo 'env_key = "SOFA_FORWARD_TOKEN"'
+    echo 'wire_api = "responses"'
+  fi
   echo
   echo '[analytics]'
   echo 'enabled = false'
@@ -49,11 +63,5 @@ login='chatgpt'
     echo 'default_tools_approval_mode = "approve"'
   fi
 } > "$home/config.toml"
-
-if [ "$login" = api ]; then
-  # An API-key Runner has no volume: the key goes into this container's own CODEX_HOME and leaves the environment.
-  printenv OPENAI_API_KEY | codex login --with-api-key >&2
-  unset OPENAI_API_KEY
-fi
 
 exec codex exec --json --ephemeral --strict-config --skip-git-repo-check "$SOFA_PROMPT" < /dev/null

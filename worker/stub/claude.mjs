@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { playAgent } from './agent.mjs'
 
@@ -10,9 +10,18 @@ if (args[0] === '--version') {
   process.exit(0)
 }
 
-if (args[0] === 'auth') {
-  console.log('The stub of Claude Code is always signed in.')
+// A sign-in is a credentials file on the Runner's volume, as for Claude Code; `auth login` writes one.
+const credentials = `${process.env.CLAUDE_CONFIG_DIR}/.credentials.json`
+if (args[0] === 'auth' && args[1] === 'login') {
+  writeFileSync(credentials, JSON.stringify({ stub: true, expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 }))
+  console.log('The stub of Claude Code signed in.')
   process.exit(0)
+}
+if (args[0] === 'auth') {
+  const signIn = existsSync(credentials) ? JSON.parse(readFileSync(credentials, 'utf8')) : null
+  const loginExpiresAt = signIn ? new Date(signIn.expiresAt).toISOString() : null
+  console.log(JSON.stringify({ loggedIn: Boolean(signIn), authMethod: signIn ? 'claude.ai' : 'none', loginExpiresAt }))
+  process.exit(signIn ? 0 : 1)
 }
 
 if (!args.includes('-p')) {

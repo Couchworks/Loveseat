@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { playAgent } from './agent.mjs'
 
@@ -10,9 +10,15 @@ if (args[0] === '--version') {
   process.exit(0)
 }
 
+// A sign-in is auth.json in CODEX_HOME, as for Codex; `codex login` writes one.
+const auth = `${process.env.CODEX_HOME}/auth.json`
+if (args[0] === 'login' && args[1] === 'status') {
+  console.error(existsSync(auth) ? 'Logged in using ChatGPT' : 'Not logged in')
+  process.exit(existsSync(auth) ? 0 : 1)
+}
 if (args[0] === 'login') {
-  if (args.includes('--with-api-key')) readFileSync(0)
-  console.error('The stub of Codex is always signed in.')
+  writeFileSync(auth, JSON.stringify({ auth_mode: 'chatgpt', stub: true }))
+  console.error('The stub of Codex signed in.')
   process.exit(0)
 }
 
@@ -42,6 +48,22 @@ const emit = async (line) => {
 }
 
 for (const line of lines) await emit(line)
+
+// On an API key, Codex reaches OpenAI through Sofa Lite's forwarder; the stub asks it for the models once.
+const provider = tableOf('model_providers.sofa')
+if (provider) {
+  const response = await fetch(`${valueIn(provider, 'base_url')}/models`, {
+    headers: { authorization: `Bearer ${process.env[valueIn(provider, 'env_key')]}` },
+  })
+  await emit({
+    type: 'item.completed',
+    item: {
+      id: 'item_forward',
+      type: 'agent_message',
+      text: `The model provider answered ${response.status} to GET /models.`,
+    },
+  })
+}
 
 const sofa = tableOf('mcp_servers.sofa')
 if (sofa) {

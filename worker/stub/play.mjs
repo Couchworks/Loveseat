@@ -2,6 +2,8 @@
 const fieldOf = (workItem, name) =>
   workItem.match(new RegExp(`\\*\\*${name}:\\*\\* ([^·\\n]+?)(?: ·|\\n|$)`))?.[1]?.trim()
 
+const blockedOnce = "With SOFA_STUB_BLOCK_LEAD=1, the Review's Lead blocks once."
+
 const undecidedFindings = (workItem) =>
   [...workItem.matchAll(/### Finding (\d+) \(loop \d+[^\n]*\n\nRaised by[^\n]*\*\*Decision:\*\* undecided/g)].map(
     (match) => Number(match[1]),
@@ -59,6 +61,9 @@ export function playOf(workItem, env = {}, shown = {}) {
     case 'implement':
       return finish('implemented', { pullRequest: Number(env.SOFA_STUB_PR ?? 1) })
     case 'review':
+      if (env.SOFA_STUB_BLOCK_LEAD === '1' && step === 'lead' && loop === 0 && !workItem.includes(blockedOnce)) {
+        return finish('blocked', {}, blockedOnce)
+      }
       if (step === 'panel') {
         const finding = { title: `The ${role} wants a test`, body: 'Nothing tests the change.', severity: 'medium' }
         return finish('reviewed', { findings: [{ ...finding, file: 'README.md', line: 1 }] })
