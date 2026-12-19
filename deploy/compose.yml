@@ -8,6 +8,9 @@ services:
     environment:
       NODE_ENV: production
       PUBLIC_URL: https://${DOMAIN}
+    # The manager runs as `node`; it reaches the Docker socket through the socket's group on the host.
+    group_add:
+      - '${DOCKER_GID:-999}'
     volumes:
       - sofa-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
