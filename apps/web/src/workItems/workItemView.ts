@@ -58,15 +58,16 @@ const memberOf = <T extends string>(list: readonly T[], value: unknown): T | und
 const textOf = (value: unknown) =>
   (typeof value === 'string' || typeof value === 'number') && String(value).trim() ? String(value) : undefined
 
+// Keys stay as undefined when dropped: TanStack Router spreads the validated search over the raw one, so a
+// missing key would let `?phase=nope` through. The URL leaves undefined values out.
 export function parseView(search: Record<string, unknown>): WorkItemView {
-  const view: WorkItemView = {
+  return {
     group: memberOf(groupKeys, search.group),
     project: textOf(search.project),
     phase: memberOf(phaseKeys, search.phase),
     status: memberOf(workItemStatuses, search.status),
     q: textOf(search.q),
   }
-  return Object.fromEntries(Object.entries(view).filter(([, value]) => value !== undefined))
 }
 
 export const isFiltered = (view: WorkItemView) => Boolean(view.project || view.phase || view.status || view.q)

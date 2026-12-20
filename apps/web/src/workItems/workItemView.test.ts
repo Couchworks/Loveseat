@@ -1,5 +1,6 @@
 import type { PhaseKey, WorkItem, WorkItemStatus } from '@loveseat/shared'
 import { describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { filterOptions, filterWorkItems, groupWorkItems, parseView } from './workItemView'
 
 const item = (key: string, title: string, phase: PhaseKey, status: WorkItemStatus) =>
@@ -22,17 +23,30 @@ const items = [
 
 const keys = (list: WorkItem[]) => list.map((i) => i.key)
 
-describe('parseView', () => {
-  it('keeps valid params and drops invalid or blank ones', () => {
-    expect(parseView({ group: 'phase', project: 'LOVE', phase: 'review', status: 'done', q: 'dark' })).toEqual({
+const rootRoute = createRootRoute()
+const routeTree = rootRoute.addChildren([
+  createRoute({ getParentRoute: () => rootRoute, path: '/work-items', validateSearch: parseView }),
+])
+
+function searchAt(url: string) {
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [url] }) })
+  return router.matchRoutes(router.latestLocation).at(-1)?.search
+}
+
+describe('parseView as validateSearch', () => {
+  it('keeps valid params', () => {
+    expect(searchAt('/work-items?group=phase&project=LOVE&phase=review&status=done&q=dark')).toEqual({
       group: 'phase',
       project: 'LOVE',
       phase: 'review',
       status: 'done',
       q: 'dark',
     })
-    expect(parseView({ phase: 'nope', status: 'bogus', group: 'x', project: '', q: '  ' })).toEqual({})
-    expect(parseView({ q: 123, project: 7 })).toEqual({ q: '123', project: '7' })
+    expect(searchAt('/work-items?q=123&project=7')).toEqual({ q: '123', project: '7' })
+  })
+
+  it('drops invalid or blank params', () => {
+    expect(searchAt('/work-items?phase=nope&status=bogus&group=x&project=&q=%20%20')).toEqual({})
   })
 })
 
