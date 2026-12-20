@@ -24,6 +24,7 @@ COPY entrypoint.sh /usr/local/bin/loveseat-entrypoint
 COPY run-claude.sh /usr/local/bin/loveseat-run-claude
 COPY run-codex.sh /usr/local/bin/loveseat-run-codex
 COPY loveseat-upload.mjs /usr/local/bin/loveseat-upload
+COPY previewAccess.cjs /usr/local/lib/loveseat/previewAccess.cjs
 ENV GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1
 WORKDIR /work
 ENTRYPOINT ["loveseat-entrypoint"]

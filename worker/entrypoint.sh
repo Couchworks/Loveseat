@@ -30,13 +30,13 @@ if [ "${LOVESEAT_BROWSER:-}" = 1 ]; then
   mkdir -p /tmp/loveseat
   args=''
   [ -n "${LOVESEAT_BROWSER_HOST_RULES:-}" ] && args="\"--host-resolver-rules=$LOVESEAT_BROWSER_HOST_RULES\""
-  context=''
-  if [ -n "${LOVESEAT_BROWSER_STORAGE_STATE:-}" ]; then
-    (umask 077 && printf '%s' "$LOVESEAT_BROWSER_STORAGE_STATE" > /tmp/loveseat/storage-state.json)
-    unset LOVESEAT_BROWSER_STORAGE_STATE
-    context=',"contextOptions":{"storageState":"/tmp/loveseat/storage-state.json"}'
+  init=''
+  if [ -n "${LOVESEAT_PREVIEW_ACCESS:-}" ]; then
+    (umask 077 && printf '%s' "$LOVESEAT_PREVIEW_ACCESS" > /tmp/loveseat/preview-access.json)
+    init=',"initPage":["/usr/local/lib/loveseat/previewAccess.cjs"]'
   fi
-  printf '{"browser":{"launchOptions":{"args":[%s]}%s}}' "$args" "$context" > /tmp/loveseat/playwright.json
+  unset LOVESEAT_PREVIEW_ACCESS
+  printf '{"browser":{"launchOptions":{"args":[%s]}%s}}' "$args" "$init" > /tmp/loveseat/playwright.json
 fi
 
 exec "loveseat-run-${LOVESEAT_VENDOR:-claude}"
