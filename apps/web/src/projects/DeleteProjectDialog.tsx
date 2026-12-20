@@ -37,6 +37,7 @@ export function DeleteProjectDialog({
       setOpen(false)
       await onDeleted?.()
       queryClient.removeQueries({ queryKey: ['projects', project.key] })
+      queryClient.removeQueries({ queryKey: projectWorkItemsQuery(project.key).queryKey })
       await Promise.all(
         ['projects', 'work-items', 'inbox', 'questions', 'runs'].map((key) =>
           queryClient.invalidateQueries({ queryKey: [key] }),
