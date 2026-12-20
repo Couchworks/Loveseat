@@ -14,6 +14,7 @@ import { WorkItemPage } from '@/pages/WorkItemPage'
 import { WorkItemsPage } from '@/pages/WorkItemsPage'
 import { AppShell } from '@/shell/AppShell'
 import { workItemTabs, type WorkItemTab } from '@/workItems/WorkItemTabs'
+import { parseView } from '@/workItems/workItemView'
 import { Root } from '@/shell/Root'
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -91,12 +92,23 @@ const inboxRoute = createRoute({
   },
 })
 
+const workItemsRoute = createRoute({
+  getParentRoute,
+  path: '/work-items',
+  validateSearch: parseView,
+  component: function WorkItemsRoute() {
+    const view = workItemsRoute.useSearch()
+    const navigate = workItemsRoute.useNavigate()
+    return <WorkItemsPage view={view} onViewChange={(next) => navigate({ search: parseView(next), replace: true })} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   signInRoute,
   shellRoute.addChildren([
     createRoute({ getParentRoute, path: '/', component: HomePage }),
     inboxRoute,
-    createRoute({ getParentRoute, path: '/work-items', component: WorkItemsPage }),
+    workItemsRoute,
     workItemRoute,
     createRoute({ getParentRoute, path: '/runs', component: RunsPage }),
     runRoute,
