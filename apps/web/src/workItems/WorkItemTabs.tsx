@@ -15,8 +15,8 @@ export function WorkItemTabs({ data, current }: { data: WorkItemResponse; curren
     { tab: 'questions', label: 'Questions', count: data.questions.length },
   ]
   return (
-    <nav aria-label="Sections" className="-mx-4 overflow-x-auto border-b px-4 md:mx-0 md:px-0">
-      <ul className="flex gap-1">
+    <nav aria-label="Sections" className="border-b">
+      <ul className="flex flex-wrap gap-x-1">
         {tabs.map(({ tab, label, count }) => (
           <li key={tab}>
             <Link
