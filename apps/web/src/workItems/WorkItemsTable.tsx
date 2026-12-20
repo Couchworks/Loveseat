@@ -4,10 +4,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { momentOf } from '@/lib/format'
 import { WorkItemStatusBadge } from './WorkItemStatusBadge'
 
-export function WorkItemsTable({ workItems, showProject = true }: { workItems: WorkItem[]; showProject?: boolean }) {
+export function WorkItemsTable({
+  workItems,
+  showProject = true,
+  label = 'Work Items',
+}: {
+  workItems: WorkItem[]
+  showProject?: boolean
+  label?: string
+}) {
   return (
     <div className="overflow-hidden rounded-lg border">
-      <Table aria-label="Work Items">
+      <Table aria-label={label}>
         <TableHeader>
           <TableRow>
             <TableHead className="w-24">Key</TableHead>
