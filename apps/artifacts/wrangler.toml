@@ -1,16 +1,17 @@
-# Production config. Replace example.com with your domain; see README.md in this folder.
+# Production config for the tnrd.net zone; see README.md in this folder.
 name = "sofa-lite-artifacts"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
 send_metrics = false
+# Universal SSL covers *.tnrd.net but not *.preview.tnrd.net, so previews sit one level deep.
 routes = [
-  { pattern = "artifacts.example.com/*", zone_name = "example.com" },
-  { pattern = "*.preview.example.com/*", zone_name = "example.com" },
+  { pattern = "artifacts.tnrd.net", custom_domain = true },
+  { pattern = "*-preview.tnrd.net/*", zone_name = "tnrd.net" },
 ]
 
 [vars]
-PREVIEW_DOMAIN = "preview.example.com"
+PREVIEW_HOST_SUFFIX = "-preview.tnrd.net"
 
 # ARTIFACTS_SIGNING_SECRET is a secret: wrangler secret put ARTIFACTS_SIGNING_SECRET
 
@@ -22,5 +23,5 @@ bucket_name = "sofa-lite-artifacts"
 # previews answer at http://<branch slug>--<project>.localhost:8787.
 [env.dev]
 routes = []
-vars = { PREVIEW_DOMAIN = "localhost" }
+vars = { PREVIEW_HOST_SUFFIX = ".localhost" }
 r2_buckets = [{ binding = "ARTIFACTS", bucket_name = "sofa-lite-artifacts-dev" }]
