@@ -1,5 +1,5 @@
 {
-  "name": "@sofa-lite/artifacts",
+  "name": "@loveseat/artifacts",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@sofa-lite/shared": "workspace:*"
+    "@loveseat/shared": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.0",

@@ -1,4 +1,4 @@
-import type { Runner } from '@sofa-lite/shared'
+import type { Runner } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { SignInCommand } from '@/runners/SignInCommand'
 

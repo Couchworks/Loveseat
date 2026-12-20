@@ -1,4 +1,4 @@
-import { phaseOf, type Agent, type Phase, type PhaseKey, type Step } from '@sofa-lite/shared'
+import { phaseOf, type Agent, type Phase, type PhaseKey, type Step } from '@loveseat/shared'
 import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow } from '../db/schema.ts'
@@ -15,7 +15,7 @@ export const tools = {
   attachment_upload_url:
     'gives a signed URL to upload one file of this Run, such as a screenshot, with `curl`, and the public URL it is then served at, which you name in finish',
   preview_upload:
-    "gives the `sofa-upload` command that publishes a built static site as the Work Item's Preview, and the Preview's URL",
+    "gives the `loveseat-upload` command that publishes a built static site as the Work Item's Preview, and the Preview's URL",
 } as const
 
 type ToolName = keyof typeof tools
@@ -31,7 +31,7 @@ export function toolsOf(config: Config, phase: PhaseKey): ToolName[] {
   ]
 }
 
-export const branchOf = (workItemKey: string) => `sofa/${workItemKey}`
+export const branchOf = (workItemKey: string) => `loveseat/${workItemKey}`
 
 const pushingPhases: PhaseKey[] = ['implement', 'integrate']
 
@@ -44,7 +44,7 @@ function repositoryText(found: WorkItemWithProject, phase: Phase) {
   const work = pushingPhases.includes(phase.key)
     ? `Work on ${branch} only: commit and push it.`
     : `Read it, but change, commit and push nothing: the ${phase.name} only reads the code.`
-  return `Sofa cloned https://github.com/${project.repo}.git into your working directory, with the Work Item's branch, ${branch}, checked out: as pushed before, or else new from the main branch. Git and \`gh\` reach GitHub with the token Sofa gave this Run. ${work}`
+  return `Loveseat cloned https://github.com/${project.repo}.git into your working directory, with the Work Item's branch, ${branch}, checked out: as pushed before, or else new from the main branch. Git and \`gh\` reach GitHub with the token Sofa gave this Run. ${work}`
 }
 
 type BriefOf = { found: WorkItemWithProject; phaseRun: PhaseRunRow; agent: Agent; step: Step }
@@ -59,15 +59,15 @@ export function briefOf(db: Db, config: Config, { found, phaseRun, agent, step }
   return [
     `You are the ${agent.name} of Work Item ${item.key} of Project ${project.key}: ${item.title}
 
-Sofa Lite takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as a Work Item and moves it through Phases: Triage, Spec, Plan, Implement, Review, Integrate, Showcase and Validate. This Run is your part of the ${phase.name} Phase.${panelNote} The next Runs know only what earlier Runs wrote in their Contributions, so write your reasoning into yours, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first.`,
+Loveseat takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as a Work Item and moves it through Phases: Triage, Spec, Plan, Implement, Review, Integrate, Showcase and Validate. This Run is your part of the ${phase.name} Phase.${panelNote} The next Runs know only what earlier Runs wrote in their Contributions, so write your reasoning into yours, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first.`,
     `## Your role\n\n${agent.instructions}`,
     `## The ${phase.name}\n\n${instructionsFor(phase, step)}`,
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
     `## The issue\n\n${item.body.trim() || '_The issue has no body._'}`,
     buildsOn(db, found, phaseRun, step),
-    `## Sofa's tools
+    `## Loveseat's tools
 
-Sofa's tools for this Run are ready to call, with no need to search for them:
+Loveseat's tools for this Run are ready to call, with no need to search for them:
 ${toolsOf(config, phase.key)
   .map((name) => `- ${name}: ${tools[name]}`)
   .join(

@@ -1,4 +1,4 @@
-import type { Finding } from '@sofa-lite/shared'
+import type { Finding } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { Markdown } from '@/components/Markdown'
 import { Badge } from '@/components/ui/Badge'

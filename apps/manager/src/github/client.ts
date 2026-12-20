@@ -1,4 +1,4 @@
-import type { Installation } from '@sofa-lite/shared'
+import type { Installation } from '@loveseat/shared'
 
 export type RepoRef = { installationId: number; repo: string }
 export type IssueRef = RepoRef & { issueNumber: number }

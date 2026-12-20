@@ -1,4 +1,4 @@
-import { isRunActive } from '@sofa-lite/shared'
+import { isRunActive } from '@loveseat/shared'
 import { queryOptions } from '@tanstack/react-query'
 import { api } from './api'
 

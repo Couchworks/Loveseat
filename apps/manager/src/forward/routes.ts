@@ -1,4 +1,4 @@
-import type { Vendor } from '@sofa-lite/shared'
+import type { Vendor } from '@loveseat/shared'
 import { Hono } from 'hono'
 import type { Config } from '../config.ts'
 import type { Forwards } from './forwards.ts'

@@ -1,6 +1,6 @@
-# Sofa Lite
+# Loveseat
 
-A lighter TypeScript rewrite of Sofa, the software factory: a labelled GitHub issue becomes a Work Item that moves through Phases, and each Phase runs Claude Code or Codex in a fresh container. Sofa Lite collapses Sofa's services into one manager process (Hono + SQLite) that also serves the web app, deployed with `docker compose` behind Caddy.
+A lighter TypeScript rewrite of Sofa, the software factory: a labelled GitHub issue becomes a Work Item that moves through Phases, and each Phase runs Claude Code or Codex in a fresh container. Loveseat collapses Sofa's services into one manager process (Hono + SQLite) that also serves the web app, deployed with `docker compose` behind Caddy.
 
 Milestone 4 is the flow engine. Labelling an issue in a Project's repository creates a Work Item and starts its Flow: Triage, Spec, Plan, Implement, Review, Integrate, Showcase and Validate. Each Phase runs Claude Code in fresh containers, one per Agent (a Panel of planners, two reviewers, a lead), on the model its Agent's Level picks. Agents read the item through the manager's MCP server and end by calling `finish` or, in the Spec, `ask`. The Spec and the Plan wait for approval, and Validate waits for **Accept**, which squash-merges the pull request; all of it shows in the **Inbox**. A small Track skips the Spec and the Plan; Review findings loop back to Implement at most twice. The Report is one issue comment, edited as the Phases move.
 
@@ -38,10 +38,10 @@ To start Runs, build a worker image. The stub costs nothing; an API-key Runner o
 
 ```sh
 pnpm worker:build:stub
-WORKER_IMAGE_CLAUDE=sofa-lite-worker-stub WORKER_IMAGE_CODEX=sofa-lite-worker-stub pnpm dev
+WORKER_IMAGE_CLAUDE=loveseat-worker-stub WORKER_IMAGE_CODEX=loveseat-worker-stub pnpm dev
 ```
 
-The stub plays Claude Code or Codex, as the Run's Runner says, so a mixed-vendor Flow runs for free. With `WORKER_ENV=SOFA_STUB_BLOCK_LEAD=1`, the Review's Lead finishes blocked once, to try a Retry. `pnpm worker:build` builds the real `sofa-lite-worker-claude`, and `pnpm worker:build:codex` the real `sofa-lite-worker-codex`. Add a Runner on the Runners page, then **New run** on the Runs page. Docker is reached through dockerode's defaults (`DOCKER_HOST` or the local socket).
+The stub plays Claude Code or Codex, as the Run's Runner says, so a mixed-vendor Flow runs for free. With `WORKER_ENV=LOVESEAT_STUB_BLOCK_LEAD=1`, the Review's Lead finishes blocked once, to try a Retry. `pnpm worker:build` builds the real `loveseat-worker-claude`, and `pnpm worker:build:codex` the real `loveseat-worker-codex`. Add a Runner on the Runners page, then **New run** on the Runs page. Docker is reached through dockerode's defaults (`DOCKER_HOST` or the local socket).
 
 To run it the way production does: `pnpm build && pnpm start`, then open http://localhost:3000.
 
@@ -51,14 +51,14 @@ Other commands: `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format`.
 
 1. Create a channel at https://smee.io/new.
 2. Create a dev GitHub App as `deploy/README.md` describes, with these changes: the webhook URL is the smee channel, the callback is `http://localhost:5173/auth/github/callback`, and you install it on a throwaway repository.
-3. In `.env`, set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (a path to the `.pem` works), `GITHUB_WEBHOOK_SECRET` and `SMEE_URL`. For a free run, also set `WORKER_IMAGE_CLAUDE` and `WORKER_IMAGE_CODEX` to `sofa-lite-worker-stub` after `pnpm worker:build:stub`.
+3. In `.env`, set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (a path to the `.pem` works), `GITHUB_WEBHOOK_SECRET` and `SMEE_URL`. For a free run, also set `WORKER_IMAGE_CLAUDE` and `WORKER_IMAGE_CODEX` to `loveseat-worker-stub` after `pnpm worker:build:stub`.
 4. Run `pnpm dev` and, in a second terminal, `pnpm dev:webhooks`.
-5. Add a Runner, then on **Projects** choose **New project**: pick the repository, a key such as `WEB`, the label `sofa` and the Runner.
-6. Label an issue `sofa`. `WEB-1` shows on **Work Items** and its Triage starts on its own.
+5. Add a Runner, then on **Projects** choose **New project**: pick the repository, a key such as `WEB`, the label `loveseat` and the Runner.
+6. Label an issue `loveseat`. `WEB-1` shows on **Work Items** and its Triage starts on its own.
 
-The Run's container reaches the manager at `http://host.docker.internal:3000/mcp` (`WORKER_MCP_URL`). The stub plays every Phase: its Triage picks the small Track unless `WORKER_ENV=SOFA_STUB_TRACK=full`, its reviewers raise one Finding each, its lead fixes them in the first loop and dismisses them after, and its Implement reports pull request `SOFA_STUB_PR` (default 1). With `SOFA_STUB_ASK=1` the Spec's lead asks a Question first; answer it on the issue or in the **Inbox** and the Spec runs again. Approve the gates and Accept in the **Inbox**.
+The Run's container reaches the manager at `http://host.docker.internal:3000/mcp` (`WORKER_MCP_URL`). The stub plays every Phase: its Triage picks the small Track unless `WORKER_ENV=LOVESEAT_STUB_TRACK=full`, its reviewers raise one Finding each, its lead fixes them in the first loop and dismisses them after, and its Implement reports pull request `LOVESEAT_STUB_PR` (default 1). With `LOVESEAT_STUB_ASK=1` the Spec's lead asks a Question first; answer it on the issue or in the **Inbox** and the Spec runs again. Approve the gates and Accept in the **Inbox**.
 
-To run Showcase locally, start the artifacts Worker with `pnpm dev:artifacts` and set the four `ARTIFACTS_*`/`PREVIEW_HOST_SUFFIX` values from `apps/artifacts/README.md`; previews then answer at `http://<branch slug>--<project>.localhost:8787`. The stub's Showcase uploads a screenshot and finishes with a two-check guide; with `WORKER_ENV=SOFA_STUB_PREVIEW=1` it also uploads a small site as the preview.
+To run Showcase locally, start the artifacts Worker with `pnpm dev:artifacts` and set the four `ARTIFACTS_*`/`PREVIEW_HOST_SUFFIX` values from `apps/artifacts/README.md`; previews then answer at `http://<branch slug>--<project>.localhost:8787`. The stub's Showcase uploads a screenshot and finishes with a two-check guide; with `WORKER_ENV=LOVESEAT_STUB_PREVIEW=1` it also uploads a small site as the preview.
 
 To try the Flow without GitHub at all, set `FAKE_GITHUB=octocat/Hello-World`: the manager uses an in-memory GitHub that logs comments and merges, every Project gets that public repository, and you send `issues.labeled` webhooks signed with `GITHUB_WEBHOOK_SECRET` yourself.
 
@@ -68,7 +68,7 @@ To try the Flow without GitHub at all, set `FAKE_GITHUB=octocat/Hello-World`: th
 | -------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `NODE_ENV`                 | `development`                           | `production` sets secure cookies, requires GitHub credentials, forbids `DEV_LOGIN`.                                 |
 | `PORT`                     | `3000`                                  | Manager port.                                                                                                       |
-| `DATABASE_PATH`            | `./data/sofa-lite.db`                   | SQLite file, relative to `apps/manager`. Opened in WAL mode; migrations run at startup.                             |
+| `DATABASE_PATH`            | `./data/loveseat.db`                    | SQLite file, relative to `apps/manager`. Opened in WAL mode; migrations run at startup.                             |
 | `PUBLIC_URL`               | `http://localhost:$PORT`                | Public origin of the app; the OAuth callback is `$PUBLIC_URL/auth/github/callback`.                                 |
 | `GITHUB_CLIENT_ID`         |                                         | The GitHub App's OAuth client id.                                                                                   |
 | `GITHUB_CLIENT_SECRET`     |                                         | The GitHub App's OAuth client secret.                                                                               |
@@ -80,13 +80,13 @@ To try the Flow without GitHub at all, set `FAKE_GITHUB=octocat/Hello-World`: th
 | `DEV_LOGIN`                | off                                     | `1` adds `/auth/dev`, which signs in a fake dev user. Refused in production.                                        |
 | `WEB_DIST`                 | `apps/web/dist`                         | Built SPA to serve. Served whenever it exists; in dev Vite serves the SPA.                                          |
 | `WORKER_IMAGE_CLAUDE`      | `$WORKER_IMAGE`                         | Image a Claude Code Run starts.                                                                                     |
-| `WORKER_IMAGE`             | `sofa-lite-worker-claude`               | The older name for `WORKER_IMAGE_CLAUDE`.                                                                           |
-| `WORKER_IMAGE_CODEX`       | `sofa-lite-worker-codex`                | Image a Codex Run starts.                                                                                           |
+| `WORKER_IMAGE`             | `loveseat-worker-claude`                | The older name for `WORKER_IMAGE_CLAUDE`.                                                                           |
+| `WORKER_IMAGE_CODEX`       | `loveseat-worker-codex`                 | Image a Codex Run starts.                                                                                           |
 | `GITHUB_TOKEN`             | empty                                   | Optional PAT for ad-hoc Runs; Work Item Runs get an installation token for their repo.                              |
 | `WORKER_MCP_URL`           | `http://host.docker.internal:$PORT/mcp` | Where worker containers reach the MCP server. Compose uses `http://manager:3000/mcp`.                               |
-| `WORKER_NETWORK`           | empty                                   | Docker network for worker containers; compose sets `sofa-lite`.                                                     |
+| `WORKER_NETWORK`           | empty                                   | Docker network for worker containers; compose sets `loveseat`.                                                      |
 | `SECRET_KEY`               | dev-only value                          | Encrypts Runner API keys (AES-256-GCM). Required in production.                                                     |
-| `WORKER_ENV`               | empty                                   | Extra `KEY=VALUE,...` env for every worker container, e.g. `SOFA_STUB_DELAY=20`.                                    |
+| `WORKER_ENV`               | empty                                   | Extra `KEY=VALUE,...` env for every worker container, e.g. `LOVESEAT_STUB_DELAY=20`.                                |
 | `MODEL_CLAUDE_EASY`        | `$MODEL_EASY`, else `haiku`             | Claude Code's model for Agents of Level easy (the Triager).                                                         |
 | `MODEL_CLAUDE_MEDIUM`      | `$MODEL_MEDIUM`, else `sonnet`          | Claude Code's model for Agents of Level medium.                                                                     |
 | `MODEL_CLAUDE_HARD`        | `$MODEL_HARD`, else `opus`              | Claude Code's model for Agents of Level hard (the lead, the builder).                                               |

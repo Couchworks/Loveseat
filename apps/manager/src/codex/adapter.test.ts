@@ -61,7 +61,7 @@ it('names an MCP tool call as Claude Code does and keeps its result, or its erro
   const call = {
     id: 'item_2',
     type: 'mcp_tool_call',
-    server: 'sofa',
+    server: 'loveseat',
     tool: 'finish',
     arguments: { outcome: 'reviewed' },
   }
@@ -78,9 +78,9 @@ it('names an MCP tool call as Claude Code does and keeps its result, or its erro
   )
 
   expect(entries).toEqual([
-    { kind: 'tool_call', id: 'item_2', name: 'mcp__sofa__finish', input: { outcome: 'reviewed' } },
+    { kind: 'tool_call', id: 'item_2', name: 'mcp__loveseat__finish', input: { outcome: 'reviewed' } },
     { kind: 'tool_result', toolUseId: 'item_2', content: 'Finished.', isError: false },
-    { kind: 'tool_call', id: 'item_3', name: 'mcp__sofa__finish', input: { outcome: 'reviewed' } },
+    { kind: 'tool_call', id: 'item_3', name: 'mcp__loveseat__finish', input: { outcome: 'reviewed' } },
     { kind: 'tool_result', toolUseId: 'item_3', content: 'No such outcome.', isError: true },
   ])
 })

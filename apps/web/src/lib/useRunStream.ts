@@ -1,4 +1,4 @@
-import type { Run, RunEvent } from '@sofa-lite/shared'
+import type { Run, RunEvent } from '@loveseat/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { runQuery, runsQuery } from './runQueries'

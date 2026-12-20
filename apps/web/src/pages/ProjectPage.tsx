@@ -47,7 +47,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
       <Problem error={workItems.error} />
       {workItems.data?.workItems.length === 0 && (
         <EmptyState title="No Work Items yet">
-          Label an issue in {project?.repo ?? 'the repository'} with “{project?.label ?? 'sofa'}” to create one.
+          Label an issue in {project?.repo ?? 'the repository'} with “{project?.label ?? 'loveseat'}” to create one.
         </EmptyState>
       )}
       {workItems.data && workItems.data.workItems.length > 0 && (

@@ -1,4 +1,4 @@
-import type { Finding, RaisedFinding, TriageDecision } from '@sofa-lite/shared'
+import type { Finding, RaisedFinding, TriageDecision } from '@loveseat/shared'
 import { and, asc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { findings, runs, type FindingRow } from '../db/schema.ts'

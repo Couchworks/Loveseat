@@ -30,13 +30,13 @@ it("writes the effort of the Run's Level and the forwarder into Codex's config, 
   const spec = containerSpecOf(
     run,
     runner,
-    'sofa_fwd_token',
-    { SOFA_MCP_URL: config.workerMcpUrl, SOFA_RUN_TOKEN: 't' },
+    'loveseat_fwd_token',
+    { LOVESEAT_MCP_URL: config.workerMcpUrl, LOVESEAT_RUN_TOKEN: 't' },
     config,
   )
 
-  const home = mkdtempSync(join(tmpdir(), 'sofa-lite-codex-home-'))
-  const bin = mkdtempSync(join(tmpdir(), 'sofa-lite-codex-bin-'))
+  const home = mkdtempSync(join(tmpdir(), 'loveseat-codex-home-'))
+  const bin = mkdtempSync(join(tmpdir(), 'loveseat-codex-bin-'))
   writeFileSync(join(bin, 'codex'), '#!/bin/sh\nprintf "%s\\n" "$@"\n')
   chmodSync(join(bin, 'codex'), 0o755)
   const argv = execFileSync('sh', [runScript], {
@@ -45,9 +45,9 @@ it("writes the effort of the Run's Level and the forwarder into Codex's config, 
   })
 
   const toml = readFileSync(join(home, 'config.toml'), 'utf8')
-  expect(toml).toContain('model = "gpt-6.3-astra"\nmodel_reasoning_effort = "xhigh"\nmodel_provider = "sofa"\n')
+  expect(toml).toContain('model = "gpt-6.3-astra"\nmodel_reasoning_effort = "xhigh"\nmodel_provider = "loveseat"\n')
   expect(toml).toContain(
-    '[model_providers.sofa]\nname = "OpenAI through Sofa Lite"\nbase_url = "http://host.docker.internal:3000/forward/openai/v1"\nenv_key = "SOFA_FORWARD_TOKEN"\nwire_api = "responses"\n',
+    '[model_providers.loveseat]\nname = "OpenAI through Loveseat"\nbase_url = "http://host.docker.internal:3000/forward/openai/v1"\nenv_key = "LOVESEAT_FORWARD_TOKEN"\nwire_api = "responses"\n',
   )
   expect(argv.split('\n').slice(0, 5)).toEqual([
     'exec',

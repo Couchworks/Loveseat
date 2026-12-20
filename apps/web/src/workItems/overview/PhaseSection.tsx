@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { Badge } from '@/components/ui/Badge'
 import { phaseRunLooks } from '@/lib/flowWords'
 import { RunAgainButton } from '../actions/RunAgainButton'

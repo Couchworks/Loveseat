@@ -1,4 +1,4 @@
-import type { PhaseKey } from '@sofa-lite/shared'
+import type { PhaseKey } from '@loveseat/shared'
 import { activeRunsOfWorkItem } from '../runs/store.ts'
 import { closeQuestionsOf } from '../workItems/questions.ts'
 import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
@@ -46,7 +46,7 @@ export async function accept(context: FlowContext, found: WorkItemWithProject, b
   refuseUnless(found, 'waiting_validation', 'validation')
   const { item, project } = found
   if (!item.prNumber) throw new FlowRefused(`${item.key} has no pull request to merge. Send it back to Implement.`)
-  if (!context.github) throw new FlowRefused('Sofa Lite has no GitHub App, so it cannot merge the pull request.')
+  if (!context.github) throw new FlowRefused('Loveseat has no GitHub App, so it cannot merge the pull request.')
   try {
     const ref = { installationId: project.installationId, repo: project.repo }
     await context.github.squashMerge(ref, item.prNumber, `${item.key}: ${item.title} (#${item.prNumber})`)

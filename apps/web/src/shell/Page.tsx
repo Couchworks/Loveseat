@@ -14,7 +14,7 @@ export function Page({
   children: ReactNode
 }) {
   useEffect(() => {
-    document.title = `${title} · Sofa Lite`
+    document.title = `${title} · Loveseat`
   }, [title])
 
   return (

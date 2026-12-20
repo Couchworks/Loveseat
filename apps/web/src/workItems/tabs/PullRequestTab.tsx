@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { GitMerge, GitPullRequest } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
 import { Badge } from '@/components/ui/Badge'
@@ -23,7 +23,7 @@ export function PullRequestTab({ data }: { data: WorkItemResponse }) {
             <Badge variant={pull.merged ? 'secondary' : 'outline'}>{pull.merged ? 'merged' : 'open'}</Badge>
           </CardTitle>
           <CardDescription>
-            From sofa/{data.workItem.key}. Accepting the Work Item squash-merges it.
+            From loveseat/{data.workItem.key}. Accepting the Work Item squash-merges it.
             {integrate?.status === 'skipped' && ` ${integrate.skippedReason}`}
           </CardDescription>
         </CardHeader>

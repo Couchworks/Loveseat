@@ -3,7 +3,7 @@ import {
   sendBackRequestSchema,
   type WorkItemResponse,
   type WorkItemsResponse,
-} from '@sofa-lite/shared'
+} from '@loveseat/shared'
 import { Hono, type Context } from 'hono'
 import type { AuthEnv } from '../auth/requireUser.ts'
 import type { Db } from '../db/index.ts'

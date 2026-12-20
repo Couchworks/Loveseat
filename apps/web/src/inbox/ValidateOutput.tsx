@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { GitPullRequest } from 'lucide-react'
 import { ContributionView } from '@/workItems/ContributionView'
 import { latestGuide, leadContributions, showcaseSkipped } from '@/workItems/phaseView'

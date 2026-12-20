@@ -1,4 +1,4 @@
-import type { RunStreamMessage } from '@sofa-lite/shared'
+import type { RunStreamMessage } from '@loveseat/shared'
 
 type Listener = (message: RunStreamMessage) => void
 

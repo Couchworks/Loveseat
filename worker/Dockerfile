@@ -20,13 +20,13 @@ RUN npm install -g "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
  && playwright-mcp install-browser chrome-for-testing \
  && chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH"
 RUN useradd -m worker && mkdir /work && chown worker /work
-COPY entrypoint.sh /usr/local/bin/sofa-entrypoint
-COPY run-claude.sh /usr/local/bin/sofa-run-claude
-COPY run-codex.sh /usr/local/bin/sofa-run-codex
-COPY sofa-upload.mjs /usr/local/bin/sofa-upload
+COPY entrypoint.sh /usr/local/bin/loveseat-entrypoint
+COPY run-claude.sh /usr/local/bin/loveseat-run-claude
+COPY run-codex.sh /usr/local/bin/loveseat-run-codex
+COPY loveseat-upload.mjs /usr/local/bin/loveseat-upload
 ENV GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1
 WORKDIR /work
-ENTRYPOINT ["sofa-entrypoint"]
+ENTRYPOINT ["loveseat-entrypoint"]
 
 FROM base AS claude
 ARG CLAUDE_CODE_VERSION=2.1.353

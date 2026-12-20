@@ -27,9 +27,9 @@ if (args[0] !== 'exec' || !args.includes('--json')) {
   process.exit(2)
 }
 
-await sleep(Number(process.env.SOFA_STUB_DELAY ?? 0) * 1000)
+await sleep(Number(process.env.LOVESEAT_STUB_DELAY ?? 0) * 1000)
 
-// Reads the config.toml the entrypoint wrote, as Codex would: the model, and the Sofa MCP server with its token.
+// Reads the config.toml the entrypoint wrote, as Codex would: the model, and the Loveseat MCP server with its token.
 const config = readFileSync(`${process.env.CODEX_HOME}/config.toml`, 'utf8')
 const tableOf = (name) => config.split(/^\[/m).find((table) => table.startsWith(`${name}]`)) ?? ''
 const valueIn = (table, key) => {
@@ -44,13 +44,13 @@ const completed = JSON.parse(lines.pop())
 
 const emit = async (line) => {
   process.stdout.write(`${typeof line === 'string' ? line : JSON.stringify(line)}\n`)
-  await sleep(Number(process.env.SOFA_STUB_LINE_MS ?? 150))
+  await sleep(Number(process.env.LOVESEAT_STUB_LINE_MS ?? 150))
 }
 
 for (const line of lines) await emit(line)
 
-// On an API key, Codex reaches OpenAI through Sofa Lite's forwarder; the stub asks it for the models once.
-const provider = tableOf('model_providers.sofa')
+// On an API key, Codex reaches OpenAI through Loveseat's forwarder; the stub asks it for the models once.
+const provider = tableOf('model_providers.loveseat')
 if (provider) {
   const response = await fetch(`${valueIn(provider, 'base_url')}/models`, {
     headers: { authorization: `Bearer ${process.env[valueIn(provider, 'env_key')]}` },
@@ -65,15 +65,15 @@ if (provider) {
   })
 }
 
-const sofa = tableOf('mcp_servers.sofa')
-if (sofa) {
-  const token = process.env[valueIn(sofa, 'bearer_token_env_var')]
+const loveseat = tableOf('mcp_servers.loveseat')
+if (loveseat) {
+  const token = process.env[valueIn(loveseat, 'bearer_token_env_var')]
   try {
     await playAgent(
-      { url: valueIn(sofa, 'url'), headers: { authorization: `Bearer ${token}` } },
+      { url: valueIn(loveseat, 'url'), headers: { authorization: `Bearer ${token}` } },
       process.env,
       (number, tool, input, answer) => {
-        const item = { id: `item_mcp_${number}`, type: 'mcp_tool_call', server: 'sofa', tool, arguments: input }
+        const item = { id: `item_mcp_${number}`, type: 'mcp_tool_call', server: 'loveseat', tool, arguments: input }
         return emit(
           answer
             ? {

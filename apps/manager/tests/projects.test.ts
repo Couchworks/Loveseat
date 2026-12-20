@@ -1,4 +1,4 @@
-import type { ProjectResponse, RunsResponse, WorkItemsResponse } from '@sofa-lite/shared'
+import type { ProjectResponse, RunsResponse, WorkItemsResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { contributions, questions } from '../src/db/schema.ts'
 import { connectAgent, deliver, labeled, setUpProject } from './agent.ts'
@@ -30,7 +30,7 @@ it('deletes a Project with its Work Items once no Run is active, and keeps the R
   await setUpProject(app, send)
   await deliver(app, 'issues', labeled())
   while (docker.started.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
-  const agent = await connectAgent(app, docker.started[0].env.SOFA_RUN_TOKEN)
+  const agent = await connectAgent(app, docker.started[0].env.LOVESEAT_RUN_TOKEN)
   await agent.callTool({
     name: 'finish',
     arguments: { summary: 'Small.', outcome: 'triaged', fields: { track: 'small' } },

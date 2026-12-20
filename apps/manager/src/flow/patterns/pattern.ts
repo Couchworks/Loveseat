@@ -1,4 +1,4 @@
-import type { Phase } from '@sofa-lite/shared'
+import type { Phase } from '@loveseat/shared'
 import type { PhaseRunRow } from '../../db/schema.ts'
 import type { ContributionOfRun } from '../../workItems/contributions.ts'
 import type { WorkItemWithProject } from '../../workItems/store.ts'

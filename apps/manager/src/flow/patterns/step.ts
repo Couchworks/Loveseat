@@ -1,4 +1,4 @@
-import { blocked, type Agent, type Step } from '@sofa-lite/shared'
+import { blocked, type Agent, type Step } from '@loveseat/shared'
 import type { PhaseRunRow } from '../../db/schema.ts'
 import { isActive } from '../../runs/status.ts'
 import { runsOfPhaseRun } from '../../runs/store.ts'

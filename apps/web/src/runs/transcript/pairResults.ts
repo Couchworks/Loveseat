@@ -1,4 +1,4 @@
-import type { RunEvent, TranscriptEntry } from '@sofa-lite/shared'
+import type { RunEvent, TranscriptEntry } from '@loveseat/shared'
 
 type ToolResult = Extract<TranscriptEntry, { kind: 'tool_result' }>
 export type TranscriptItem = { event: RunEvent; result: ToolResult | null }

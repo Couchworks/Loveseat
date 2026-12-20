@@ -1,4 +1,4 @@
-import type { ApiRoute, ApiRoutes } from '@sofa-lite/shared'
+import type { ApiRoute, ApiRoutes } from '@loveseat/shared'
 
 export class ApiError extends Error {
   readonly status: number

@@ -1,4 +1,4 @@
-import type { Phase, WorkItem } from '@sofa-lite/shared'
+import type { Phase, WorkItem } from '@loveseat/shared'
 import { Play } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useDecision } from '@/lib/useDecision'

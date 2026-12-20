@@ -1,4 +1,4 @@
-import type { InboxItem, InboxKind, WorkItemStatus } from '@sofa-lite/shared'
+import type { InboxItem, InboxKind, WorkItemStatus } from '@loveseat/shared'
 import type { Db } from '../db/index.ts'
 import { openQuestions, toQuestion } from './questions.ts'
 import { findWorkItem, listWorkItems, toWorkItem } from './store.ts'

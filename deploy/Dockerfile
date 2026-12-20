@@ -9,7 +9,7 @@ RUN pnpm build
 RUN CI=true pnpm install --frozen-lockfile --prod
 
 FROM node:24-slim
-ENV NODE_ENV=production PORT=3000 DATABASE_PATH=/data/sofa-lite.db
+ENV NODE_ENV=production PORT=3000 DATABASE_PATH=/data/loveseat.db
 WORKDIR /app
 COPY --from=build /app/package.json /app/pnpm-workspace.yaml ./
 COPY --from=build /app/node_modules ./node_modules

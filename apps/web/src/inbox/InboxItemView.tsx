@@ -1,4 +1,4 @@
-import { phaseOf, type InboxItem } from '@sofa-lite/shared'
+import { phaseOf, type InboxItem } from '@loveseat/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'

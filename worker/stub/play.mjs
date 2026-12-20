@@ -2,7 +2,7 @@
 const fieldOf = (workItem, name) =>
   workItem.match(new RegExp(`\\*\\*${name}:\\*\\* ([^·\\n]+?)(?: ·|\\n|$)`))?.[1]?.trim()
 
-const blockedOnce = "With SOFA_STUB_BLOCK_LEAD=1, the Review's Lead blocks once."
+const blockedOnce = "With LOVESEAT_STUB_BLOCK_LEAD=1, the Review's Lead blocks once."
 
 const undecidedFindings = (workItem) =>
   [...workItem.matchAll(/### Finding (\d+) \(loop \d+[^\n]*\n\nRaised by[^\n]*\*\*Decision:\*\* undecided/g)].map(
@@ -40,18 +40,18 @@ export function playOf(workItem, env = {}, shown = {}) {
   const finish = (outcome, fields = {}, note = '') => ({
     tool: 'finish',
     input: {
-      summary: `The stub of ${env.SOFA_VENDOR === 'codex' ? 'Codex' : 'Claude Code'} played the ${role} in the ${phase}.${note ? ` ${note}` : ''}\n\nNo code was changed: this Run played back a recorded transcript.`,
+      summary: `The stub of ${env.LOVESEAT_VENDOR === 'codex' ? 'Codex' : 'Claude Code'} played the ${role} in the ${phase}.${note ? ` ${note}` : ''}\n\nNo code was changed: this Run played back a recorded transcript.`,
       outcome,
       fields,
     },
   })
 
-  if (env.SOFA_STUB_ASK === '1' && phase === 'spec' && step === 'lead' && !workItem.includes('**Answer from')) {
+  if (env.LOVESEAT_STUB_ASK === '1' && phase === 'spec' && step === 'lead' && !workItem.includes('**Answer from')) {
     return { tool: 'ask', input: { question: 'The stub wonders: should the change also cover the mobile layout?' } }
   }
   switch (phase) {
     case 'triage': {
-      const track = env.SOFA_STUB_TRACK === 'full' ? 'full' : 'small'
+      const track = env.LOVESEAT_STUB_TRACK === 'full' ? 'full' : 'small'
       return finish('triaged', { track }, `It picked the ${track} Track.`)
     }
     case 'spec':
@@ -59,9 +59,9 @@ export function playOf(workItem, env = {}, shown = {}) {
     case 'plan':
       return finish('planned')
     case 'implement':
-      return finish('implemented', { pullRequest: Number(env.SOFA_STUB_PR ?? 1) })
+      return finish('implemented', { pullRequest: Number(env.LOVESEAT_STUB_PR ?? 1) })
     case 'review':
-      if (env.SOFA_STUB_BLOCK_LEAD === '1' && step === 'lead' && loop === 0 && !workItem.includes(blockedOnce)) {
+      if (env.LOVESEAT_STUB_BLOCK_LEAD === '1' && step === 'lead' && loop === 0 && !workItem.includes(blockedOnce)) {
         return finish('blocked', {}, blockedOnce)
       }
       if (step === 'panel') {

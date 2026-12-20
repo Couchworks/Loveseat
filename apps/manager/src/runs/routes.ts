@@ -1,4 +1,4 @@
-import { createRunRequestSchema, type RunResponse, type RunsResponse } from '@sofa-lite/shared'
+import { createRunRequestSchema, type RunResponse, type RunsResponse } from '@loveseat/shared'
 import { Hono } from 'hono'
 import { attachmentsOfRun } from '../artifacts/attachments.ts'
 import type { AuthEnv } from '../auth/requireUser.ts'

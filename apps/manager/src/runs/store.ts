@@ -1,4 +1,4 @@
-import type { CreateRunRequest, Run, RunEvent, TranscriptEntry } from '@sofa-lite/shared'
+import type { CreateRunRequest, Run, RunEvent, TranscriptEntry } from '@loveseat/shared'
 import { and, asc, desc, eq, gt, inArray, max } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { runEvents, runners, runs, workItems, type RunRow } from '../db/schema.ts'

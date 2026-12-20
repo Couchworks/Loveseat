@@ -1,4 +1,4 @@
-import type { SignInState, Vendor } from '@sofa-lite/shared'
+import type { SignInState, Vendor } from '@loveseat/shared'
 import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { RunnerRow } from '../db/schema.ts'
@@ -44,10 +44,10 @@ export function createSignInChecks({ db, docker, config }: { db: Db; docker: Doc
 
   async function probe(runner: RunnerRow): Promise<Checked> {
     const container = await docker.start({
-      name: `sofa-lite-sign-in-${runner.id}-${Date.now()}`,
+      name: `loveseat-sign-in-${runner.id}-${Date.now()}`,
       image: config.workerImages[runner.vendor],
       env: {},
-      labels: { 'sofa-lite.sign-in': String(runner.id) },
+      labels: { 'loveseat.sign-in': String(runner.id) },
       volume: { name: runner.volumeName!, target: homeOf[runner.vendor] },
       network: config.workerNetwork,
       extraHosts: [],

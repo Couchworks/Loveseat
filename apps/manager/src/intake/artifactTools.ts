@@ -1,4 +1,4 @@
-import { mediaType } from '@sofa-lite/shared'
+import { mediaType } from '@loveseat/shared'
 import { attachmentContentTypes, attachmentNameProblem, attachmentUpload, previewUpload } from '../artifacts/uploads.ts'
 import type { RunRow } from '../db/schema.ts'
 import { FlowRefused, type FlowContext } from '../flow/context.ts'
@@ -8,7 +8,7 @@ import { flowOf } from './agentTools.ts'
 
 const artifactsOf = (context: FlowContext) => {
   if (!context.config.artifacts)
-    throw new FlowRefused('Sofa Lite has no artifacts Worker, so this Run can attach nothing.')
+    throw new FlowRefused('Loveseat has no artifacts Worker, so this Run can attach nothing.')
   return context.config.artifacts
 }
 
@@ -29,7 +29,7 @@ curl -fsS -X PUT -H 'content-type: ${type}' --data-binary @${name} '${uploadUrl}
 **Upload URL:** ${uploadUrl}
 **Public URL:** ${publicUrl}
 
-Once uploaded, the public URL shows it to anyone, GitHub comments included. Name it in finish (a check's \`screenshot\`, or \`attachments\`) so Sofa keeps it with your Contribution.`
+Once uploaded, the public URL shows it to anyone, GitHub comments included. Name it in finish (a check's \`screenshot\`, or \`attachments\`) so Loveseat keeps it with your Contribution.`
 }
 
 /** A token for the Work Item's preview site and the command that uploads a built folder with it. */
@@ -37,15 +37,14 @@ export async function previewUploadCommand(context: FlowContext, run: RunRow, di
   const artifacts = artifactsOf(context)
   const { found } = flowOf(context, run)
   const { previewHostSuffix } = artifacts
-  if (!previewHostSuffix)
-    throw new FlowRefused('Sofa Lite has no PREVIEW_HOST_SUFFIX, so it takes no uploaded Preview.')
+  if (!previewHostSuffix) throw new FlowRefused('Loveseat has no PREVIEW_HOST_SUFFIX, so it takes no uploaded Preview.')
   const { item, project } = found
   const upload = await previewUpload({ ...artifacts, previewHostSuffix }, project.key, branchOf(item.key))
   setPreview(context.db, item.id, { url: upload.previewUrl, source: 'upload', sha: null })
   await context.refresh(item.id)
   return `Upload the built site in ${dir} within the hour with:
 
-sofa-upload '${dir}' '${upload.uploadUrl}' '${upload.token}'
+loveseat-upload '${dir}' '${upload.uploadUrl}' '${upload.token}'
 
 **Preview:** ${upload.previewUrl}
 

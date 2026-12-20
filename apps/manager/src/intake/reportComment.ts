@@ -5,7 +5,7 @@ import {
   type Finding,
   type PhaseRunStatus,
   type ValidationGuide,
-} from '@sofa-lite/shared'
+} from '@loveseat/shared'
 import type { PhaseRunRow, WorkItemRow } from '../db/schema.ts'
 import type { ContributionOfRun } from '../workItems/contributions.ts'
 import { inboxUrl, workItemUrl } from './comments.ts'
@@ -83,7 +83,7 @@ export function reportComment(facts: ReportFacts) {
   const pullRequest = item.prNumber ? `\n\n**Pull request:** [#${item.prNumber}](${item.prUrl})` : ''
   const preview = item.previewUrl ? `\n\n**Preview:** ${item.previewUrl}` : ''
   const validation = guide ? `\n\n${guideText(guide)}` : ''
-  return `### Sofa Lite · ${item.key}
+  return `### Loveseat · ${item.key}
 
 ${standing(facts)}${pullRequest}${preview}
 
@@ -93,5 +93,5 @@ ${timeline(facts)}
 
 ${contribution}${validation}
 
-[See ${item.key} in Sofa Lite](${workItemUrl(publicUrl, item.key)})`
+[See ${item.key} in Loveseat](${workItemUrl(publicUrl, item.key)})`
 }

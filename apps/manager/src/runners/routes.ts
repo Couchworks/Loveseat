@@ -5,7 +5,7 @@ import {
   runsOneAtOnce,
   type RunnerResponse,
   type RunnersResponse,
-} from '@sofa-lite/shared'
+} from '@loveseat/shared'
 import { Hono } from 'hono'
 import type { AuthEnv } from '../auth/requireUser.ts'
 import type { Config } from '../config.ts'

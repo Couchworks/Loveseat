@@ -1,4 +1,4 @@
-import type { ConfigResponse, InboxResponse, MeResponse } from '@sofa-lite/shared'
+import type { ConfigResponse, InboxResponse, MeResponse } from '@loveseat/shared'
 import { Hono } from 'hono'
 import { requireUser, type AuthEnv } from './auth/requireUser.ts'
 import type { Config } from './config.ts'

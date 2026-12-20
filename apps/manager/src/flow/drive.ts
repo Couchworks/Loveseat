@@ -1,4 +1,4 @@
-import { phaseOf } from '@sofa-lite/shared'
+import { phaseOf } from '@loveseat/shared'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { setFlow, type WorkItemWithProject } from '../workItems/store.ts'
 import { completePhase } from './complete.ts'

@@ -21,7 +21,7 @@ await services.executor.recover()
 
 serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   console.log(
-    `Sofa Lite manager on http://localhost:${port}, Runs use ${config.workerImages.claude} and ${config.workerImages.codex}`,
+    `Loveseat manager on http://localhost:${port}, Runs use ${config.workerImages.claude} and ${config.workerImages.codex}`,
   )
   console.log(`Workers reach the MCP server at ${config.workerMcpUrl}`)
   if (config.devLogin) console.warn('DEV_LOGIN is on: /auth/dev signs anyone in as the dev user.')

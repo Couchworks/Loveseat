@@ -1,4 +1,4 @@
-import { answerQuestionRequestSchema, type QuestionResponse, type QuestionsResponse } from '@sofa-lite/shared'
+import { answerQuestionRequestSchema, type QuestionResponse, type QuestionsResponse } from '@loveseat/shared'
 import { Hono } from 'hono'
 import type { AuthEnv } from '../auth/requireUser.ts'
 import type { Db } from '../db/index.ts'

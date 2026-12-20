@@ -1,5 +1,5 @@
 # Production config for the tnrd.net zone; see README.md in this folder.
-name = "sofa-lite-artifacts"
+name = "loveseat-artifacts"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
@@ -17,11 +17,11 @@ PREVIEW_HOST_SUFFIX = "-preview.tnrd.net"
 
 [[r2_buckets]]
 binding = "ARTIFACTS"
-bucket_name = "sofa-lite-artifacts"
+bucket_name = "loveseat-artifacts"
 
 # Local development (`pnpm dev:artifacts`): no routes, so wrangler dev keeps each request's own host, and
 # previews answer at http://<branch slug>--<project>.localhost:8787.
 [env.dev]
 routes = []
 vars = { PREVIEW_HOST_SUFFIX = ".localhost" }
-r2_buckets = [{ binding = "ARTIFACTS", bucket_name = "sofa-lite-artifacts-dev" }]
+r2_buckets = [{ binding = "ARTIFACTS", bucket_name = "loveseat-artifacts-dev" }]

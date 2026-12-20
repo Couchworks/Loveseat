@@ -1,4 +1,4 @@
-import { phaseOf, type Agent } from '@sofa-lite/shared'
+import { phaseOf, type Agent } from '@loveseat/shared'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow, RunRow } from '../db/schema.ts'
 import { findingsOf, toFinding } from '../flow/findings.ts'

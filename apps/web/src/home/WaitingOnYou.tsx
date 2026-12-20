@@ -1,4 +1,4 @@
-import type { InboxItem } from '@sofa-lite/shared'
+import type { InboxItem } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { CircleAlert, GitMerge, MessageCircleQuestion, ShieldCheck } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'

@@ -1,4 +1,4 @@
-import type { Agent, Step } from '@sofa-lite/shared'
+import type { Agent, Step } from '@loveseat/shared'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { branchOf, briefOf } from '../intake/brief.ts'
 import { createRun } from '../runs/store.ts'

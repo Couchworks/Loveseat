@@ -12,7 +12,7 @@ const fakeGitHub = (login: string) =>
 const startSignIn = async (app: ReturnType<typeof testApp>['app']) => {
   const start = await app.request('/auth/github')
   const state = new URL(start.headers.get('location')!).searchParams.get('state')!
-  return { state, cookie: cookieFrom(start, 'sofa_oauth_state')! }
+  return { state, cookie: cookieFrom(start, 'loveseat_oauth_state')! }
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -22,11 +22,11 @@ it('rejects a callback whose state does not match the cookie', async () => {
   const { app } = testApp()
 
   const response = await app.request('/auth/github/callback?code=abc&state=forged', {
-    headers: { cookie: 'sofa_oauth_state=expected' },
+    headers: { cookie: 'loveseat_oauth_state=expected' },
   })
 
   expect(response.headers.get('location')).toMatch(/^\/sign-in\?problem=/)
-  expect(cookieFrom(response, 'sofa_session')).toBeUndefined()
+  expect(cookieFrom(response, 'loveseat_session')).toBeUndefined()
   expect(github).not.toHaveBeenCalled()
 })
 
@@ -38,7 +38,7 @@ it('signs in when the state matches', async () => {
   const response = await app.request(`/auth/github/callback?code=abc&state=${state}`, { headers: { cookie } })
 
   expect(response.headers.get('location')).toBe('/')
-  expect(cookieFrom(response, 'sofa_session')).toBeTruthy()
+  expect(cookieFrom(response, 'loveseat_session')).toBeTruthy()
 })
 
 it('refuses logins outside the allowlist', async () => {
@@ -49,7 +49,7 @@ it('refuses logins outside the allowlist', async () => {
   const response = await app.request(`/auth/github/callback?code=abc&state=${state}`, { headers: { cookie } })
 
   expect(response.headers.get('location')).toMatch(/^\/sign-in\?problem=/)
-  expect(cookieFrom(response, 'sofa_session')).toBeUndefined()
+  expect(cookieFrom(response, 'loveseat_session')).toBeUndefined()
 })
 
 it('has no dev login unless DEV_LOGIN is on', async () => {

@@ -1,4 +1,4 @@
-import type { Run } from '@sofa-lite/shared'
+import type { Run } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { costOf, durationBetween, momentOf } from '@/lib/format'

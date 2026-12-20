@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { AnswerForm } from '@/inbox/AnswerForm'
 import { Markdown } from '@/components/Markdown'
 import { AcceptOrSendBack } from './actions/AcceptOrSendBack'

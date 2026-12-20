@@ -73,7 +73,7 @@ export const mediaType = (contentType: string) => contentType.split(';')[0].trim
 const isSafeKey = (key: string) =>
   /^[\w.-]+(\/[\w.@~+-]+)*$/.test(key) && !key.split('/').some((part) => part === '.' || part === '..')
 
-/** A branch as one DNS label part: `sofa/WEB-1` → `sofa-web-1`. Never holds `--`, which splits it from the project. */
+/** A branch as one DNS label part: `loveseat/WEB-1` → `loveseat-web-1`. Never holds `--`, which splits it from the project. */
 export const previewSlug = (branch: string) =>
   branch
     .toLowerCase()

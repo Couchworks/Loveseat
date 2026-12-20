@@ -1,4 +1,4 @@
-import { defaultFlow, type PhaseKey, type Project } from '@sofa-lite/shared'
+import { defaultFlow, type PhaseKey, type Project } from '@loveseat/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { configQuery } from '@/lib/queries'

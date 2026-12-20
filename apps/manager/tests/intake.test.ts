@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { deliver, labeled, setUpProject } from './agent.ts'
 import { fakeDocker } from './fakeDocker.ts'

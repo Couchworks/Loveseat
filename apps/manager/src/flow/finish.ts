@@ -6,7 +6,7 @@ import {
   type RaisedFinding,
   type TriageDecision,
   type ValidationGuide,
-} from '@sofa-lite/shared'
+} from '@loveseat/shared'
 import { recordAttachments } from '../artifacts/attachments.ts'
 import { confirmAttachments } from '../artifacts/confirm.ts'
 import type { PhaseRunRow, RunRow } from '../db/schema.ts'

@@ -1,4 +1,4 @@
-import type { PhaseKey } from '@sofa-lite/shared'
+import type { PhaseKey } from '@loveseat/shared'
 import type { Db } from '../db/index.ts'
 import type { ProjectRow, RunnerRow } from '../db/schema.ts'
 import { findRunner } from '../runners/store.ts'

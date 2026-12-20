@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { PhaseSection } from './overview/PhaseSection'
 import { phaseViews } from './phaseView'
 

@@ -1,4 +1,4 @@
-import type { CheckResult, PhaseRunStatus, ProjectPreviews, WorkItemStatus } from '@sofa-lite/shared'
+import type { CheckResult, PhaseRunStatus, ProjectPreviews, WorkItemStatus } from '@loveseat/shared'
 
 type Variant = 'default' | 'secondary' | 'destructive' | 'outline'
 

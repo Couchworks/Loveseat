@@ -1,4 +1,4 @@
-import type { Attachment } from '@sofa-lite/shared'
+import type { Attachment } from '@loveseat/shared'
 import { Paperclip } from 'lucide-react'
 import { sizeOf } from '@/lib/format'
 import { Screenshot } from './Screenshot'

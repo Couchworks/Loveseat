@@ -1,4 +1,4 @@
-import type { WorkItem } from '@sofa-lite/shared'
+import type { WorkItem } from '@loveseat/shared'
 import { RotateCcw } from 'lucide-react'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/Button'

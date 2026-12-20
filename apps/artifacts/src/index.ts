@@ -1,4 +1,4 @@
-import { isPreviewHost, previewPrefixOfHost } from '@sofa-lite/shared/artifacts'
+import { isPreviewHost, previewPrefixOfHost } from '@loveseat/shared/artifacts'
 import { servePreview } from './preview.ts'
 import { serveRunFile } from './runs.ts'
 import { upload } from './upload.ts'
@@ -28,7 +28,7 @@ export default {
     if (request.method === 'PUT' && path.startsWith('/upload/'))
       return upload(request, env, path.slice('/upload/'.length))
     if (reading && path.startsWith('/runs/')) return serveRunFile(env, path.slice(1), request.method)
-    if (reading && path === '/') return new Response('Sofa Lite artifacts.\n')
+    if (reading && path === '/') return new Response('Loveseat artifacts.\n')
     return notFound()
   },
 } satisfies ExportedHandler<Env>

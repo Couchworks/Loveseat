@@ -19,7 +19,7 @@ export function testApp(
     GITHUB_CLIENT_ID: 'client-id',
     GITHUB_CLIENT_SECRET: 'client-secret',
     GITHUB_WEBHOOK_SECRET: webhookSecret,
-    PUBLIC_URL: 'https://sofa.test',
+    PUBLIC_URL: 'https://loveseat.test',
     WEB_DIST: '/nonexistent',
     ...env,
   })
@@ -35,7 +35,7 @@ export const cookieFrom = (response: Response, name: string) =>
     ?.split(';')[0]
 
 export async function signIn(app: ReturnType<typeof testApp>['app']) {
-  const cookie = cookieFrom(await app.request('/auth/dev'), 'sofa_session')!
+  const cookie = cookieFrom(await app.request('/auth/dev'), 'loveseat_session')!
   const send = async (method: string, path: string, body?: unknown) =>
     app.request(path, {
       method,

@@ -18,16 +18,16 @@ export const questionComment = (
 
 ${trimmed(question.text)}
 
-Reply on this issue to answer it, or answer it in the Sofa Lite Inbox. The first reply from someone with access to the repository answers it.
+Reply on this issue to answer it, or answer it in the Loveseat Inbox. The first reply from someone with access to the repository answers it.
 
-[See ${item.key} in Sofa Lite](${workItemUrl(publicUrl, item.key)})`
+[See ${item.key} in Loveseat](${workItemUrl(publicUrl, item.key)})`
 
 export const answeredInInboxComment = (item: WorkItemRow, question: QuestionRow, answer: string, by: string) =>
   `### Answer · ${item.key}
 
 ${quoted(question.text)}
 
-**Answered by ${by} in Sofa Lite:**
+**Answered by ${by} in Loveseat:**
 
 ${trimmed(answer)}`
 

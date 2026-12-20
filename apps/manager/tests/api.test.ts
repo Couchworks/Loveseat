@@ -7,7 +7,7 @@ it('answers /api/me with 401 when signed out and 200 after dev login', async () 
 
   const login = await app.request('/auth/dev')
   expect(login.status).toBe(302)
-  const session = cookieFrom(login, 'sofa_session')!
+  const session = cookieFrom(login, 'loveseat_session')!
 
   const me = await app.request('/api/me', { headers: { cookie: session } })
   expect(me.status).toBe(200)

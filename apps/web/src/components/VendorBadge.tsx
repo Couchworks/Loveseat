@@ -1,4 +1,4 @@
-import type { Vendor } from '@sofa-lite/shared'
+import type { Vendor } from '@loveseat/shared'
 import { Badge } from '@/components/ui/Badge'
 import { vendorNames } from '@/lib/vendors'
 

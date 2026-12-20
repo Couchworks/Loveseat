@@ -1,4 +1,4 @@
-import { projectPreviews, type ProjectPreviews } from '@sofa-lite/shared'
+import { projectPreviews, type ProjectPreviews } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Dropdown } from '@/components/Dropdown'
@@ -25,7 +25,7 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const [repo, setRepo] = useState('')
   const [key, setKey] = useState('')
   const [name, setName] = useState('')
-  const [label, setLabel] = useState('sofa')
+  const [label, setLabel] = useState('loveseat')
   const [runnerId, setRunnerId] = useState('')
   const [previews, setPreviews] = useState<ProjectPreviews>('build')
   const chosenRepo = repo || repos[0] || ''

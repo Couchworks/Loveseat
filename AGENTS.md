@@ -35,13 +35,13 @@
 ## Project conventions
 
 - Node 24, pnpm workspaces, TypeScript strict. The manager runs `.ts` directly with Node's type stripping, so use only erasable syntax (no enums, no parameter properties) and import relative files with their `.ts` extension.
-- `@sofa-lite/shared` ships TS source, which both the web app and the manager import, runtime zod schemas included. Validate request bodies in the manager with the shared schemas; don't mirror them.
+- `@loveseat/shared` ships TS source, which both the web app and the manager import, runtime zod schemas included. Validate request bodies in the manager with the shared schemas; don't mirror them.
 
 ### Commands
 
 - `pnpm dev`: manager on :3000 and Vite on :5173 (proxies `/api` and `/auth`). `pnpm dev:artifacts`: the artifacts Worker on :8787 with local R2.
 - `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format`.
-- `pnpm --filter @sofa-lite/manager db:generate --name <change>`: write a migration after editing `src/db/schema.ts`. Migrations apply at startup.
+- `pnpm --filter @loveseat/manager db:generate --name <change>`: write a migration after editing `src/db/schema.ts`. Migrations apply at startup.
 
 ### Where things go
 
@@ -49,5 +49,5 @@
 - `apps/manager/src`: `app.ts` wires routes; `api.ts` holds `/api/*`; `services.ts` builds the executor and intake; `auth/` holds sign-in; `github/` the App client and webhooks; `intake/` what moves a Work Item (brief, Report, Questions); `mcp/` the agent's tools; `db/` holds the Drizzle schema; `drizzle/` holds generated migrations.
 - `apps/web/src`: `pages/` one page per file, `shell/` the sidebar layout, `components/ui/` shadcn pieces (copied from Sofa; restyle there, not per page), `lib/` fetch helpers and TanStack Query options, `router.tsx` the route tree.
 - `apps/artifacts`: the Cloudflare Worker that stores Run attachments and serves previews from R2; `wrangler.toml` holds its routes and its `dev` env.
-- `worker/`: the Run image, its entrypoint and `sofa-upload`; `worker/stub/` plays every Phase for free.
+- `worker/`: the Run image, its entrypoint and `loveseat-upload`; `worker/stub/` plays every Phase for free.
 - `deploy/`: Dockerfile, compose and Caddy for the VPS.

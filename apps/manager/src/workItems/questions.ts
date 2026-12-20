@@ -1,4 +1,4 @@
-import type { Question } from '@sofa-lite/shared'
+import type { Question } from '@loveseat/shared'
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { questions, workItems, type QuestionRow, type WorkItemRow } from '../db/schema.ts'

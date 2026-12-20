@@ -1,4 +1,4 @@
-import type { Runner } from '@sofa-lite/shared'
+import type { Runner } from '@loveseat/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'

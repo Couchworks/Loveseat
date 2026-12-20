@@ -218,7 +218,7 @@ importers:
 
   apps/artifacts:
     dependencies:
-      '@sofa-lite/shared':
+      '@loveseat/shared':
         specifier: workspace:*
         version: link:../../packages/shared
     devDependencies:
@@ -240,6 +240,9 @@ importers:
       '@hono/node-server':
         specifier: 2.1.13
         version: 2.1.13(hono@5.0.3)
+      '@loveseat/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
         version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
@@ -249,9 +252,6 @@ importers:
       '@octokit/webhooks':
         specifier: 14.4.0
         version: 14.4.0
-      '@sofa-lite/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       better-sqlite3:
         specifier: 13.2.0
         version: 13.2.0
@@ -286,7 +286,7 @@ importers:
       '@fontsource-variable/geist':
         specifier: 5.3.1
         version: 5.3.1
-      '@sofa-lite/shared':
+      '@loveseat/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@tanstack/react-query':

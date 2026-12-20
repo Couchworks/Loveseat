@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from '@sofa-lite/shared'
+import type { TranscriptEntry } from '@loveseat/shared'
 
 type Json = Record<string, unknown>
 

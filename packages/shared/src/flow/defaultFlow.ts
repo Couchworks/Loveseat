@@ -67,7 +67,7 @@ export const defaultFlow: Flow = [
     'Showcase',
     showcaser,
     contract('showcased', showcaseFields, {
-      preview: 'https://sofa-web-1--web.preview.example.com/',
+      preview: 'https://loveseat-web-1--web.preview.example.com/',
       checks: [
         {
           title: 'The settings page offers dark mode',

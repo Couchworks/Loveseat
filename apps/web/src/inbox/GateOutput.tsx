@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { ContributionView } from '@/workItems/ContributionView'
 import { leadContributions } from '@/workItems/phaseView'
 import { PlanTab } from '@/workItems/tabs/PlanTab'

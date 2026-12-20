@@ -6,7 +6,7 @@ const fieldOf = (text, name) => text.match(new RegExp(`\\*\\*${name}:\\*\\* (\\S
 // Children write to stderr only: stdout carries the transcript.
 const run = (command, args) => execFileSync(command, args, { stdio: ['ignore', 2, 2] })
 
-/** Uploads two screenshots of the fixture and, with SOFA_STUB_PREVIEW=1, the stub's site as the Preview. */
+/** Uploads two screenshots of the fixture and, with LOVESEAT_STUB_PREVIEW=1, the stub's site as the Preview. */
 export async function showcase(call, workItem, env) {
   const screenshots = []
   for (const name of ['check-1.png', 'check-2.png']) {
@@ -25,10 +25,10 @@ export async function showcase(call, workItem, env) {
     screenshots.push(fieldOf(answer, 'Public URL'))
   }
   let preview = fieldOf(workItem, 'Preview')
-  if (!preview && env.SOFA_STUB_PREVIEW === '1') {
+  if (!preview && env.LOVESEAT_STUB_PREVIEW === '1') {
     const answer = textOf(await call('preview_upload', { dir: `${here}site` }))
-    const [, dir, url, token] = answer.match(/sofa-upload '([^']+)' '([^']+)' '([^']+)'/)
-    run('sofa-upload', [dir, url, token])
+    const [, dir, url, token] = answer.match(/loveseat-upload '([^']+)' '([^']+)' '([^']+)'/)
+    run('loveseat-upload', [dir, url, token])
     preview = fieldOf(answer, 'Preview')
   }
   return { screenshots, preview }

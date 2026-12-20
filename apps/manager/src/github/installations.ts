@@ -1,4 +1,4 @@
-import type { Installation } from '@sofa-lite/shared'
+import type { Installation } from '@loveseat/shared'
 import { eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { installations } from '../db/schema.ts'

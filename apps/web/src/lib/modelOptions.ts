@@ -1,4 +1,4 @@
-import { levels, type ConfigResponse, type Vendor } from '@sofa-lite/shared'
+import { levels, type ConfigResponse, type Vendor } from '@loveseat/shared'
 
 /** The models a vendor's Levels map to, each once, labelled with its Levels. */
 export function modelOptions(models: ConfigResponse['models'] | undefined, vendor: Vendor) {

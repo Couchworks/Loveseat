@@ -1,4 +1,4 @@
-import { previewHost, previewPrefix, signUploadToken, type UploadGrant } from '@sofa-lite/shared'
+import { previewHost, previewPrefix, signUploadToken, type UploadGrant } from '@loveseat/shared'
 import type { ArtifactsConfig } from '../config.ts'
 
 const tokenLifetimeSeconds = 60 * 60

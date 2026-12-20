@@ -1,4 +1,4 @@
-import { phaseOf, type InboxItem } from '@sofa-lite/shared'
+import { phaseOf, type InboxItem } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { momentOf } from '@/lib/format'
 

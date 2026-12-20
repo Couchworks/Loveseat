@@ -1,4 +1,4 @@
-import type { Question } from '@sofa-lite/shared'
+import type { Question } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { Markdown } from '@/components/Markdown'

@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sofa Lite</title>
+    <title>Loveseat</title>
     <script>
       try {
-        const chosen = localStorage.getItem('sofa-lite-theme') ?? 'system'
+        const chosen = localStorage.getItem('loveseat-theme') ?? 'system'
         const dark = chosen === 'dark' || (chosen === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.classList.toggle('dark', dark)
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'

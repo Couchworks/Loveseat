@@ -1,4 +1,4 @@
-import type { RunStatus } from '@sofa-lite/shared'
+import type { RunStatus } from '@loveseat/shared'
 import { LoaderCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 

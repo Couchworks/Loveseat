@@ -1,4 +1,4 @@
-import type { PhaseKey } from '@sofa-lite/shared'
+import type { PhaseKey } from '@loveseat/shared'
 import type { RunRow } from '../db/schema.ts'
 import type { FlowContext } from '../flow/context.ts'
 import { accept, approve, retry, runAgain, sendBack } from '../flow/decisions.ts'

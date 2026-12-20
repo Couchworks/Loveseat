@@ -1,4 +1,4 @@
-import { phaseOf, type WorkItem } from '@sofa-lite/shared'
+import { phaseOf, type WorkItem } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { momentOf } from '@/lib/format'

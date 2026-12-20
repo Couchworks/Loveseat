@@ -1,4 +1,4 @@
-import type { User } from '@sofa-lite/shared'
+import type { User } from '@loveseat/shared'
 import type { Db } from './db/index.ts'
 import { users, type UserRow } from './db/schema.ts'
 

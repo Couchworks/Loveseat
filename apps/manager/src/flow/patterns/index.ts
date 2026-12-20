@@ -1,4 +1,4 @@
-import type { Pattern } from '@sofa-lite/shared'
+import type { Pattern } from '@loveseat/shared'
 import { panel } from './panel.ts'
 import type { PatternRunner } from './pattern.ts'
 import { review } from './review.ts'

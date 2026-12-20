@@ -3,12 +3,12 @@ import { put, request, tokenFor } from './helpers.ts'
 
 async function publish(files: Record<string, [string, string]>) {
   const token = await tokenFor({
-    key: 'previews/web/sofa-web-1/',
+    key: 'previews/web/loveseat-web-1/',
     prefix: true,
     contentTypes: ['text/html', 'text/javascript'],
   })
   for (const [path, [contentType, body]] of Object.entries(files)) {
-    expect((await put(`previews/web/sofa-web-1/${path}`, token, body, contentType)).status).toBe(201)
+    expect((await put(`previews/web/loveseat-web-1/${path}`, token, body, contentType)).status).toBe(201)
   }
 }
 
@@ -17,7 +17,7 @@ it('serves a preview by its hostname, falling back to index.html for SPA routes'
     'index.html': ['text/html', '<h1>Home</h1>'],
     'assets/index-4f1c2b9a.js': ['text/javascript', 'console.log(1)'],
   })
-  const host = 'https://sofa-web-1--web-preview.tnrd.net'
+  const host = 'https://loveseat-web-1--web-preview.tnrd.net'
 
   const home = await request(`${host}/`)
   expect(await home.text()).toBe('<h1>Home</h1>')
@@ -38,9 +38,9 @@ it('serves a preview by its hostname, falling back to index.html for SPA routes'
 it('keeps preview hosts and the artifacts host apart on the -preview.tnrd.net suffix', async () => {
   await publish({ 'index.html': ['text/html', '<h1>Home</h1>'] })
 
-  expect(await (await request('https://artifacts.tnrd.net/')).text()).toBe('Sofa Lite artifacts.\n')
+  expect(await (await request('https://artifacts.tnrd.net/')).text()).toBe('Loveseat artifacts.\n')
   expect((await request('https://artifacts.tnrd.net/index.html')).status).toBe(404)
   expect((await request('https://web-preview.tnrd.net/')).status).toBe(404)
-  expect((await request('https://sofa-web-1--web.preview.tnrd.net/index.html')).status).toBe(404)
-  expect((await request('https://sofa-web-1--web-preview.tnrd.net/')).status).toBe(200)
+  expect((await request('https://loveseat-web-1--web.preview.tnrd.net/index.html')).status).toBe(404)
+  expect((await request('https://loveseat-web-1--web-preview.tnrd.net/')).status).toBe(200)
 })

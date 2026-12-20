@@ -1,10 +1,10 @@
-import type { RunnerResponse, RunResponse } from '@sofa-lite/shared'
+import type { RunnerResponse, RunResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { cookieFrom, testApp } from './testApp.ts'
 
 it('creates a Runner and a Run, then streams the stored transcript', async () => {
   const { app, executor } = testApp()
-  const cookie = cookieFrom(await app.request('/auth/dev'), 'sofa_session')!
+  const cookie = cookieFrom(await app.request('/auth/dev'), 'loveseat_session')!
   const send = (path: string, body: unknown) =>
     app.request(path, {
       method: 'POST',
@@ -25,7 +25,7 @@ it('creates a Runner and a Run, then streams the stored transcript', async () =>
   const started = await send('/api/runs', {
     runnerId: runner.id,
     repo: 'octocat/Hello-World',
-    branch: 'sofa/demo',
+    branch: 'loveseat/demo',
     prompt: 'Summarise the repo',
     model: 'sonnet',
   })

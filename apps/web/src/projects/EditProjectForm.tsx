@@ -1,4 +1,4 @@
-import { projectPreviews, type Project, type ProjectPreviews } from '@sofa-lite/shared'
+import { projectPreviews, type Project, type ProjectPreviews } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Dropdown } from '@/components/Dropdown'

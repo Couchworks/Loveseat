@@ -28,7 +28,7 @@ export async function fetchGitHubProfile(
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token.access_token}`,
-      'user-agent': 'sofa-lite',
+      'user-agent': 'loveseat',
     },
   })
   if (!userResponse.ok) throw new Error(`GitHub /user answered ${userResponse.status}`)

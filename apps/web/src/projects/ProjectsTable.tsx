@@ -1,4 +1,4 @@
-import type { Project } from '@sofa-lite/shared'
+import type { Project } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { Badge } from '@/components/ui/Badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'

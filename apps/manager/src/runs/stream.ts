@@ -1,4 +1,4 @@
-import type { RunStreamMessage } from '@sofa-lite/shared'
+import type { RunStreamMessage } from '@loveseat/shared'
 import type { Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import type { Db } from '../db/index.ts'

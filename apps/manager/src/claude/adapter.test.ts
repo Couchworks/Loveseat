@@ -47,9 +47,9 @@ const toolSearchResult = JSON.stringify({
         tool_use_id: 'toolu_015W3FMTqGSmqybZ5P9DSmpV',
         type: 'tool_result',
         content: [
-          { type: 'tool_reference', tool_name: 'mcp__sofa__read_work_item' },
-          { type: 'tool_reference', tool_name: 'mcp__sofa__finish' },
-          { type: 'tool_reference', tool_name: 'mcp__sofa__ask' },
+          { type: 'tool_reference', tool_name: 'mcp__loveseat__read_work_item' },
+          { type: 'tool_reference', tool_name: 'mcp__loveseat__finish' },
+          { type: 'tool_reference', tool_name: 'mcp__loveseat__ask' },
         ],
       },
     ],
@@ -62,7 +62,8 @@ it('names the tools a ToolSearch result loaded, and other blocks by their type, 
     {
       kind: 'tool_result',
       toolUseId: 'toolu_015W3FMTqGSmqybZ5P9DSmpV',
-      content: 'Loaded tool mcp__sofa__read_work_item\nLoaded tool mcp__sofa__finish\nLoaded tool mcp__sofa__ask',
+      content:
+        'Loaded tool mcp__loveseat__read_work_item\nLoaded tool mcp__loveseat__finish\nLoaded tool mcp__loveseat__ask',
       isError: false,
     },
   ])

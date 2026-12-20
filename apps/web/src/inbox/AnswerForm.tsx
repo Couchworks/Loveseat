@@ -1,4 +1,4 @@
-import type { Question } from '@sofa-lite/shared'
+import type { Question } from '@loveseat/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Problem } from '@/components/Problem'

@@ -6,31 +6,31 @@ set -eu
 umask 077
 
 if [ -n "${GH_TOKEN:-}" ]; then
-  mkdir -p /tmp/sofa
-  printf '%s' "$GH_TOKEN" > /tmp/sofa/github-token
+  mkdir -p /tmp/loveseat
+  printf '%s' "$GH_TOKEN" > /tmp/loveseat/github-token
   git config --global credential.https://github.com.helper \
-    '!f() { test "$1" = get && echo username=x-access-token && echo "password=$(cat /tmp/sofa/github-token)"; }; f'
+    '!f() { test "$1" = get && echo username=x-access-token && echo "password=$(cat /tmp/loveseat/github-token)"; }; f'
 fi
-git config --global user.name "Sofa Lite Run ${SOFA_RUN_ID:-}"
-git config --global user.email "run-${SOFA_RUN_ID:-0}@runs.sofa-lite.invalid"
+git config --global user.name "Loveseat Run ${LOVESEAT_RUN_ID:-}"
+git config --global user.email "run-${LOVESEAT_RUN_ID:-0}@runs.loveseat.invalid"
 
-clone="/work/${SOFA_REPO#*/}"
-git clone --quiet "https://github.com/$SOFA_REPO.git" "$clone" >&2 || { echo "Could not clone $SOFA_REPO." >&2; exit 3; }
+clone="/work/${LOVESEAT_REPO#*/}"
+git clone --quiet "https://github.com/$LOVESEAT_REPO.git" "$clone" >&2 || { echo "Could not clone $LOVESEAT_REPO." >&2; exit 3; }
 cd "$clone"
-if [ -n "${SOFA_BRANCH:-}" ]; then
-  if git rev-parse --quiet --verify "refs/remotes/origin/$SOFA_BRANCH" >/dev/null; then
-    git checkout --quiet -B "$SOFA_BRANCH" "origin/$SOFA_BRANCH" >&2
+if [ -n "${LOVESEAT_BRANCH:-}" ]; then
+  if git rev-parse --quiet --verify "refs/remotes/origin/$LOVESEAT_BRANCH" >/dev/null; then
+    git checkout --quiet -B "$LOVESEAT_BRANCH" "origin/$LOVESEAT_BRANCH" >&2
   else
-    git checkout --quiet -b "$SOFA_BRANCH" >&2
+    git checkout --quiet -b "$LOVESEAT_BRANCH" >&2
   fi
 fi
 
-# A Showcase Run gets a browser: the Playwright MCP, with SOFA_BROWSER_HOST_RULES mapping local Preview hosts.
-if [ "${SOFA_BROWSER:-}" = 1 ]; then
-  mkdir -p /tmp/sofa
+# A Showcase Run gets a browser: the Playwright MCP, with LOVESEAT_BROWSER_HOST_RULES mapping local Preview hosts.
+if [ "${LOVESEAT_BROWSER:-}" = 1 ]; then
+  mkdir -p /tmp/loveseat
   args=''
-  [ -n "${SOFA_BROWSER_HOST_RULES:-}" ] && args="\"--host-resolver-rules=$SOFA_BROWSER_HOST_RULES\""
-  printf '{"browser":{"launchOptions":{"args":[%s]}}}' "$args" > /tmp/sofa/playwright.json
+  [ -n "${LOVESEAT_BROWSER_HOST_RULES:-}" ] && args="\"--host-resolver-rules=$LOVESEAT_BROWSER_HOST_RULES\""
+  printf '{"browser":{"launchOptions":{"args":[%s]}}}' "$args" > /tmp/loveseat/playwright.json
 fi
 
-exec "sofa-run-${SOFA_VENDOR:-claude}"
+exec "loveseat-run-${LOVESEAT_VENDOR:-claude}"

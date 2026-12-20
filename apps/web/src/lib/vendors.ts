@@ -1,4 +1,4 @@
-import type { RunnerAuthKind, Vendor } from '@sofa-lite/shared'
+import type { RunnerAuthKind, Vendor } from '@loveseat/shared'
 
 export const vendorNames: Record<Vendor, string> = { claude: 'Claude Code', codex: 'Codex' }
 

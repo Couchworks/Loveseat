@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { connectAgent, deliver, labeled, setUpProject, textOf } from './agent.ts'
 import { fakeDocker, fixtureLines } from './fakeDocker.ts'
@@ -16,7 +16,7 @@ async function runningTriage() {
   await setUpProject(app, send)
   await deliver(app, 'issues', labeled())
   while (docker.started.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
-  const token = docker.started[0].env.SOFA_RUN_TOKEN
+  const token = docker.started[0].env.LOVESEAT_RUN_TOKEN
   const read = async () => (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
   return { app, services, github, token, release, read }
 }

@@ -1,10 +1,10 @@
-import type { Vendor } from '@sofa-lite/shared'
+import type { Vendor } from '@loveseat/shared'
 import { randomUUID } from 'node:crypto'
 
 /** Where each vendor's agent keeps its sign-in and settings, and so where a subscription volume is mounted. */
 export const homeOf: Record<Vendor, string> = { claude: '/claude', codex: '/codex' }
 
-export const newVolumeName = (vendor: Vendor) => `sofa-lite-${vendor}-${randomUUID().slice(0, 8)}`
+export const newVolumeName = (vendor: Vendor) => `loveseat-${vendor}-${randomUUID().slice(0, 8)}`
 
 const signInOf: Record<Vendor, string> = { claude: 'claude auth login', codex: 'codex login --device-auth' }
 

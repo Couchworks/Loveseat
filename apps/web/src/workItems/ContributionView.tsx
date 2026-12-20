@@ -1,4 +1,4 @@
-import type { Attachment, Contribution } from '@sofa-lite/shared'
+import type { Attachment, Contribution } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { AttachmentList } from '@/components/AttachmentList'
 import { Markdown } from '@/components/Markdown'

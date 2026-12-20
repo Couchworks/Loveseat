@@ -1,4 +1,4 @@
-import { phaseOf, type WorkItem } from '@sofa-lite/shared'
+import { phaseOf, type WorkItem } from '@loveseat/shared'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/Button'
 import { useDecision } from '@/lib/useDecision'

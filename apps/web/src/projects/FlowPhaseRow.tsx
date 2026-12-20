@@ -1,4 +1,4 @@
-import type { Agent, ConfigResponse, FinishContract, Level, Phase, Runner } from '@sofa-lite/shared'
+import type { Agent, ConfigResponse, FinishContract, Level, Phase, Runner } from '@loveseat/shared'
 import { VendorBadge } from '@/components/VendorBadge'
 import { Badge } from '@/components/ui/Badge'
 import { TableCell, TableRow } from '@/components/ui/Table'

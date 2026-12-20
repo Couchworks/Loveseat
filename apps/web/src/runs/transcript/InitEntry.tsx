@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from '@sofa-lite/shared'
+import type { TranscriptEntry } from '@loveseat/shared'
 import { vendorNames } from '@/lib/vendors'
 import { Collapsible } from './Collapsible'
 

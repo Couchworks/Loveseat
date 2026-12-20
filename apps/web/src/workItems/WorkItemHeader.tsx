@@ -1,4 +1,4 @@
-import { phaseOf, type WorkItem } from '@sofa-lite/shared'
+import { phaseOf, type WorkItem } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { GitPullRequest } from 'lucide-react'
 import { GitHubMark } from '@/components/GitHubMark'
@@ -30,7 +30,7 @@ export function WorkItemHeader({ item }: { item: WorkItem }) {
         >
           Project {item.projectKey}
         </Link>
-        <span className="font-mono text-xs">sofa/{item.key}</span>
+        <span className="font-mono text-xs">loveseat/{item.key}</span>
       </div>
     </div>
   )

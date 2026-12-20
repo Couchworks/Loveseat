@@ -1,4 +1,4 @@
-import type { Run } from '@sofa-lite/shared'
+import type { Run } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { vendorNames } from '@/lib/vendors'

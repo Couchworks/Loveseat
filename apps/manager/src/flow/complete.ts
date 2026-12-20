@@ -1,4 +1,4 @@
-import { phaseOf, reviewLoopCap } from '@sofa-lite/shared'
+import { phaseOf, reviewLoopCap } from '@loveseat/shared'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'

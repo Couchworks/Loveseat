@@ -1,4 +1,4 @@
-import type { PhaseRun, WorkItemResponse } from '@sofa-lite/shared'
+import type { PhaseRun, WorkItemResponse } from '@loveseat/shared'
 import { Badge } from '@/components/ui/Badge'
 import { phaseRunLooks } from '@/lib/flowWords'
 import { ContributionView } from '../ContributionView'

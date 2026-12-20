@@ -13,9 +13,9 @@ export const endedWithoutFinish = 'The Run ended without calling finish or ask.'
 
 // Chromium resolves every *.localhost name to its own loopback, so in a container a local Preview needs mapping to the host.
 const browserEnv = (config: Config): Record<string, string> => ({
-  SOFA_BROWSER: '1',
+  LOVESEAT_BROWSER: '1',
   ...(config.artifacts?.previewHostSuffix === '.localhost' && {
-    SOFA_BROWSER_HOST_RULES: 'MAP *.localhost host.docker.internal',
+    LOVESEAT_BROWSER_HOST_RULES: 'MAP *.localhost host.docker.internal',
   }),
 })
 
@@ -31,9 +31,9 @@ export function intakeRunHooks(context: FlowContext): RunHooks {
       const runToken = newRunToken()
       updateRun(db, run.id, { mcpTokenHash: hashRunToken(runToken) })
       const env: Record<string, string> = {
-        SOFA_WORK_ITEM: found.item.key,
-        SOFA_MCP_URL: config.workerMcpUrl,
-        SOFA_RUN_TOKEN: runToken,
+        LOVESEAT_WORK_ITEM: found.item.key,
+        LOVESEAT_MCP_URL: config.workerMcpUrl,
+        LOVESEAT_RUN_TOKEN: runToken,
         ...(run.phaseRunId && findPhaseRun(db, run.phaseRunId)?.phase === 'showcase' && browserEnv(config)),
       }
       if (context.github) {

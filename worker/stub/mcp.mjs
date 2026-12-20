@@ -30,7 +30,7 @@ export function mcpClient(url, headers) {
       await request('initialize', {
         protocolVersion: '2025-06-18',
         capabilities: {},
-        clientInfo: { name: 'sofa-lite-stub', version: '0.0.0' },
+        clientInfo: { name: 'loveseat-stub', version: '0.0.0' },
       })
       await post({ jsonrpc: '2.0', method: 'notifications/initialized' })
     },

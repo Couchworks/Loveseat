@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from '@sofa-lite/shared'
+import type { TranscriptEntry } from '@loveseat/shared'
 import { CircleCheck, CircleX } from 'lucide-react'
 import { costOf, countOf, durationOf } from '@/lib/format'
 

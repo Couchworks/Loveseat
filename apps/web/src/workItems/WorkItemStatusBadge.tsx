@@ -1,4 +1,4 @@
-import type { WorkItemStatus } from '@sofa-lite/shared'
+import type { WorkItemStatus } from '@loveseat/shared'
 import { LoaderCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { statusLooks } from '@/lib/flowWords'

@@ -1,4 +1,4 @@
-import { uploadProblem, verifyUploadToken } from '@sofa-lite/shared/artifacts'
+import { uploadProblem, verifyUploadToken } from '@loveseat/shared/artifacts'
 
 const tokenOf = (request: Request) =>
   new URL(request.url).searchParams.get('token') ?? request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]

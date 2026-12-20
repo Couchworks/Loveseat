@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { Level, Vendor } from '@sofa-lite/shared'
+import type { Level, Vendor } from '@loveseat/shared'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 
@@ -15,7 +15,7 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
-    DATABASE_PATH: z.string().min(1).default('./data/sofa-lite.db'),
+    DATABASE_PATH: z.string().min(1).default('./data/loveseat.db'),
     PUBLIC_URL: z.url().optional(),
     WEB_DIST: z.string().optional(),
     GITHUB_CLIENT_ID: z.string().default(''),
@@ -37,9 +37,9 @@ const envSchema = z
           .filter(Boolean),
       ),
     DEV_LOGIN: flag,
-    WORKER_IMAGE: z.string().min(1).default('sofa-lite-worker-claude'),
+    WORKER_IMAGE: z.string().min(1).default('loveseat-worker-claude'),
     WORKER_IMAGE_CLAUDE: z.string().default(''),
-    WORKER_IMAGE_CODEX: z.string().min(1).default('sofa-lite-worker-codex'),
+    WORKER_IMAGE_CODEX: z.string().min(1).default('loveseat-worker-codex'),
     MODEL_EASY: z.string().min(1).default('haiku'),
     MODEL_MEDIUM: z.string().min(1).default('sonnet'),
     MODEL_HARD: z.string().min(1).default('opus'),
@@ -139,7 +139,7 @@ export type ArtifactsConfig = {
   previewHostSuffix: string | null
 }
 
-const devSecretKey = 'sofa-lite-development-only-secret'
+const devSecretKey = 'loveseat-development-only-secret'
 
 // Accepts the PEM itself (with real or escaped newlines) or a path to it.
 const privateKeyOf = (value: string) =>

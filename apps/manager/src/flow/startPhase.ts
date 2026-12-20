@@ -1,4 +1,4 @@
-import { phaseAfter, phaseOf, type PhaseKey } from '@sofa-lite/shared'
+import { phaseAfter, phaseOf, type PhaseKey } from '@loveseat/shared'
 import { setFlow, type WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'
 import { drivePhase } from './drive.ts'

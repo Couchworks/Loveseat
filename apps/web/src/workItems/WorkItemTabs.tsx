@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 
 export const workItemTabs = ['overview', 'spec', 'plan', 'findings', 'pull-request', 'validation', 'questions'] as const

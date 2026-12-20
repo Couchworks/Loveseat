@@ -1,4 +1,4 @@
-import type { RunStatus, TranscriptEntry } from '@sofa-lite/shared'
+import type { RunStatus, TranscriptEntry } from '@loveseat/shared'
 import { claudeEntries } from '../claude/adapter.ts'
 import { codexAdapter } from '../codex/adapter.ts'
 import type { Config } from '../config.ts'

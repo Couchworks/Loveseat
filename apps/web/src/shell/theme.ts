@@ -1,4 +1,4 @@
-export const themeKey = 'sofa-lite-theme'
+export const themeKey = 'loveseat-theme'
 
 export const themes = [
   { value: 'light', label: 'Light' },

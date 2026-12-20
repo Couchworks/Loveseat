@@ -1,4 +1,4 @@
-import { showcaseFields, type Contribution } from '@sofa-lite/shared'
+import { showcaseFields, type Contribution } from '@loveseat/shared'
 import { and, asc, desc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { contributions, phaseRuns, runs, type ContributionRow, type RunRow } from '../db/schema.ts'

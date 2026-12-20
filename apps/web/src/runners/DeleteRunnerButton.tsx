@@ -1,4 +1,4 @@
-import type { Runner } from '@sofa-lite/shared'
+import type { Runner } from '@loveseat/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'

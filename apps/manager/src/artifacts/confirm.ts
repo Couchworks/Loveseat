@@ -9,7 +9,7 @@ export async function confirmAttachments(context: FlowContext, run: RunRow, urls
   if (unique.length === 0) return []
   const { artifacts: config } = context.config
   if (!config || !context.artifacts) {
-    throw new FlowRefused('Sofa Lite has no artifacts Worker: finish again without screenshots or attachments.')
+    throw new FlowRefused('Loveseat has no artifacts Worker: finish again without screenshots or attachments.')
   }
   const prefix = `${config.url}/runs/${run.id}/`
   const files: NewAttachment[] = []
@@ -22,7 +22,7 @@ export async function confirmAttachments(context: FlowContext, run: RunRow, urls
     try {
       stored = await context.artifacts.stat(url)
     } catch (error) {
-      throw new FlowRefused(`Sofa could not check ${name}: ${(error as Error).message} Call finish again.`)
+      throw new FlowRefused(`Loveseat could not check ${name}: ${(error as Error).message} Call finish again.`)
     }
     if (!stored) {
       throw new FlowRefused(`${name} is not uploaded: PUT it to the URL attachment_upload_url gave, then finish again.`)

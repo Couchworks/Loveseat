@@ -29,7 +29,7 @@ if (!args.includes('-p')) {
   process.exit(2)
 }
 
-await sleep(Number(process.env.SOFA_STUB_DELAY ?? 0) * 1000)
+await sleep(Number(process.env.LOVESEAT_STUB_DELAY ?? 0) * 1000)
 
 const lines = readFileSync(new URL('./transcript.jsonl', import.meta.url), 'utf8')
   .split('\n')
@@ -38,14 +38,14 @@ const result = lines.pop()
 
 const emit = async (line) => {
   process.stdout.write(`${typeof line === 'string' ? line : JSON.stringify(line)}\n`)
-  await sleep(Number(process.env.SOFA_STUB_LINE_MS ?? 150))
+  await sleep(Number(process.env.LOVESEAT_STUB_LINE_MS ?? 150))
 }
 
 for (const line of lines) await emit(line)
 
 const mcpConfig = args.indexOf('--mcp-config')
 if (mcpConfig !== -1) {
-  const server = JSON.parse(readFileSync(args[mcpConfig + 1], 'utf8')).mcpServers.sofa
+  const server = JSON.parse(readFileSync(args[mcpConfig + 1], 'utf8')).mcpServers.loveseat
   await playAgent(server, process.env, (number, name, input, answer) =>
     emit(
       answer
@@ -67,7 +67,7 @@ if (mcpConfig !== -1) {
             type: 'assistant',
             message: {
               role: 'assistant',
-              content: [{ type: 'tool_use', id: `toolu_stub_${number}`, name: `mcp__sofa__${name}`, input }],
+              content: [{ type: 'tool_use', id: `toolu_stub_${number}`, name: `mcp__loveseat__${name}`, input }],
             },
           },
     ),

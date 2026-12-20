@@ -1,4 +1,4 @@
-import type { Runner } from '@sofa-lite/shared'
+import type { Runner } from '@loveseat/shared'
 import { VendorBadge } from '@/components/VendorBadge'
 import { Badge } from '@/components/ui/Badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'

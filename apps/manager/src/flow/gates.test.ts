@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { flowWithFakeExecutor } from '../../tests/fakeExecutor.ts'
 
 async function atTheSpecGate(env: Record<string, string> = {}) {
-  const flow = flowWithFakeExecutor({ SOFA_STUB_TRACK: 'full', ...env })
+  const flow = flowWithFakeExecutor({ LOVESEAT_STUB_TRACK: 'full', ...env })
   await flow.label()
   await flow.play()
   return flow
@@ -38,7 +38,7 @@ it('sends the Phase back to run again with the note in its brief', async () => {
 })
 
 it('pauses the Phase on a Question and resumes it with a new Run once answered', async () => {
-  const flow = await atTheSpecGate({ SOFA_STUB_ASK: '1' })
+  const flow = await atTheSpecGate({ LOVESEAT_STUB_ASK: '1' })
   expect(flow.details().workItem).toMatchObject({ phase: 'spec', status: 'waiting_question' })
   expect(flow.queued()).toEqual([])
 
@@ -53,7 +53,7 @@ it('pauses the Phase on a Question and resumes it with a new Run once answered',
 })
 
 it('merges the pull request on Accept and ends the Work Item done', async () => {
-  const flow = flowWithFakeExecutor({ SOFA_STUB_PR: '12' })
+  const flow = flowWithFakeExecutor({ LOVESEAT_STUB_PR: '12' })
   await flow.label()
   await flow.play()
   expect(flow.details().workItem).toMatchObject({ phase: 'validate', status: 'waiting_validation' })

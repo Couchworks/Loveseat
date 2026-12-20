@@ -1,4 +1,4 @@
-import type { InboxResponse, RunnerResponse, RunnersResponse, WorkItemResponse } from '@sofa-lite/shared'
+import type { InboxResponse, RunnerResponse, RunnersResponse, WorkItemResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { deliver, labeled, setUpProject } from './agent.ts'
 import { fakeDocker, fixtureLines } from './fakeDocker.ts'

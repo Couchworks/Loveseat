@@ -1,4 +1,4 @@
-import type { ValidationGuide } from '@sofa-lite/shared'
+import type { ValidationGuide } from '@loveseat/shared'
 import { CircleCheck, CircleDashed, CircleX } from 'lucide-react'
 import { Screenshot } from '@/components/Screenshot'
 import { checkResultLooks } from '@/lib/flowWords'

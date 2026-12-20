@@ -1,4 +1,4 @@
-import type { PhaseKey, Preview, WorkItem, WorkItemStatus } from '@sofa-lite/shared'
+import type { PhaseKey, Preview, WorkItem, WorkItemStatus } from '@loveseat/shared'
 import { and, desc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { projects, workItems, type ProjectRow, type WorkItemRow } from '../db/schema.ts'

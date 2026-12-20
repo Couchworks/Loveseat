@@ -1,4 +1,4 @@
-import { signUploadToken, type UploadGrant } from '@sofa-lite/shared/artifacts'
+import { signUploadToken, type UploadGrant } from '@loveseat/shared/artifacts'
 import { exports } from 'cloudflare:workers'
 
 const inAnHour = () => Math.floor(Date.now() / 1000) + 3600

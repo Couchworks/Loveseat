@@ -1,4 +1,4 @@
-import type { RunEvent } from '@sofa-lite/shared'
+import type { RunEvent } from '@loveseat/shared'
 import { cn } from 'cn'
 import { useEffect, useMemo, useRef } from 'react'
 import { EntryView } from './EntryView'

@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { attachmentsOfWorkItem } from '../artifacts/attachments.ts'
 import type { Db } from '../db/index.ts'
 import { findingsOf, toFinding } from '../flow/findings.ts'

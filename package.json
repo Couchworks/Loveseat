@@ -1,5 +1,5 @@
 {
-  "name": "sofa-lite",
+  "name": "loveseat",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.23.0",
@@ -7,18 +7,18 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @sofa-lite/manager --filter @sofa-lite/web dev",
+    "dev": "pnpm --parallel --filter @loveseat/manager --filter @loveseat/web dev",
     "dev:webhooks": "node --env-file-if-exists=.env scripts/devWebhooks.ts",
-    "dev:artifacts": "pnpm --filter @sofa-lite/artifacts dev",
+    "dev:artifacts": "pnpm --filter @loveseat/artifacts dev",
     "build": "pnpm -r build",
-    "start": "pnpm --filter @sofa-lite/manager start",
+    "start": "pnpm --filter @loveseat/manager start",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "worker:build": "docker build -t sofa-lite-worker-claude --target claude worker",
-    "worker:build:codex": "docker build -t sofa-lite-worker-codex --target codex worker",
-    "worker:build:stub": "docker build -t sofa-lite-worker-stub -f worker/stub/Dockerfile worker"
+    "worker:build": "docker build -t loveseat-worker-claude --target claude worker",
+    "worker:build:codex": "docker build -t loveseat-worker-codex --target codex worker",
+    "worker:build:stub": "docker build -t loveseat-worker-stub -f worker/stub/Dockerfile worker"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

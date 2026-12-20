@@ -1,4 +1,4 @@
-import type { Run } from '@sofa-lite/shared'
+import type { Run } from '@loveseat/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Square } from 'lucide-react'
 import { Problem } from '@/components/Problem'

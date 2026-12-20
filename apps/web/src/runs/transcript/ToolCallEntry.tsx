@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from '@sofa-lite/shared'
+import type { TranscriptEntry } from '@loveseat/shared'
 import { CircleAlert, Wrench } from 'lucide-react'
 import { CodeOutput } from './CodeOutput'
 import { Collapsible } from './Collapsible'

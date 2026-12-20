@@ -1,4 +1,4 @@
-import { blocked, phaseOf } from '@sofa-lite/shared'
+import { blocked, phaseOf } from '@loveseat/shared'
 import type { QuestionRow, RunRow } from '../db/schema.ts'
 import { activeRunsOfWorkItem, findRunRow } from '../runs/store.ts'
 import { contributionOfRun } from '../workItems/contributions.ts'

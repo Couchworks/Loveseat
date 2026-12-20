@@ -1,4 +1,4 @@
-import type { Project } from '@sofa-lite/shared'
+import type { Project } from '@loveseat/shared'
 import { eq, inArray, sql } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { contributions, projects, runs, workItems, type ProjectRow } from '../db/schema.ts'

@@ -1,4 +1,4 @@
-import type { MeResponse } from '@sofa-lite/shared'
+import type { MeResponse } from '@loveseat/shared'
 import { queryOptions } from '@tanstack/react-query'
 import { ApiError, api } from './api'
 

@@ -1,4 +1,4 @@
-import type { Project } from '@sofa-lite/shared'
+import type { Project } from '@loveseat/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
@@ -44,7 +44,7 @@ export function DeleteProjectDialog({ project, workItemCount }: { project: Proje
           <DialogDescription>This can&apos;t be undone.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2 text-sm">
-          <p>It deletes from Sofa Lite:</p>
+          <p>It deletes from Loveseat:</p>
           <ul className="list-disc pl-5">
             <li>
               the Project {project.key}, {project.name}

@@ -1,4 +1,4 @@
-import type { PhaseKey, PhaseRun } from '@sofa-lite/shared'
+import type { PhaseKey, PhaseRun } from '@loveseat/shared'
 import { and, asc, desc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { phaseRuns, type PhaseRunRow } from '../db/schema.ts'

@@ -18,7 +18,7 @@ async function answered(work: () => string | Promise<string>) {
 
 /** A server for one request of one Run: the tools act on that Run's Work Item. */
 export function mcpServerFor(run: RunRow, intake: Intake) {
-  const server = new McpServer({ name: 'sofa', version: '1.0.0' })
+  const server = new McpServer({ name: 'loveseat', version: '1.0.0' })
 
   server.registerTool('read_work_item', { description: tools.read_work_item }, () =>
     answered(() => intake.readWorkItem(run)),

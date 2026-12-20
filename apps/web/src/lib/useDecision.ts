@@ -1,4 +1,4 @@
-import type { ApiRoutes } from '@sofa-lite/shared'
+import type { ApiRoutes } from '@loveseat/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
 

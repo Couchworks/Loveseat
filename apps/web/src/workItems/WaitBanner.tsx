@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { WaitActions } from './WaitActions'
 
 const waits = ['waiting_question', 'waiting_gate', 'waiting_validation', 'failed']

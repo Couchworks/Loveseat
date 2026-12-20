@@ -1,10 +1,10 @@
-import type { Vendor } from '@sofa-lite/shared'
+import type { Vendor } from '@loveseat/shared'
 import type { Config } from '../config.ts'
 import type { RunnerRow, RunRow } from '../db/schema.ts'
 import { homeOf } from '../runners/volume.ts'
 import type { ContainerSpec } from './docker.ts'
 
-export const runLabel = 'sofa-lite.run'
+export const runLabel = 'loveseat.run'
 
 /**
  * An API key Runner's container gets the forwarder's address and its Run's forwarder token, never the key: Claude
@@ -14,7 +14,7 @@ function forwardEnv(vendor: Vendor, token: string, config: Config): Record<strin
   const origin = new URL(config.workerMcpUrl).origin
   return vendor === 'claude'
     ? { ANTHROPIC_BASE_URL: `${origin}/forward/anthropic`, ANTHROPIC_API_KEY: token }
-    : { SOFA_OPENAI_BASE_URL: `${origin}/forward/openai/v1`, SOFA_FORWARD_TOKEN: token }
+    : { LOVESEAT_OPENAI_BASE_URL: `${origin}/forward/openai/v1`, LOVESEAT_FORWARD_TOKEN: token }
 }
 
 export function containerSpecOf(
@@ -27,17 +27,17 @@ export function containerSpecOf(
   const env: Record<string, string> = {
     ...config.workerEnv,
     ...runEnv,
-    SOFA_RUN_ID: String(run.id),
-    SOFA_VENDOR: runner.vendor,
-    SOFA_REPO: run.repo,
-    SOFA_BRANCH: run.branch,
-    SOFA_PROMPT: run.prompt,
-    SOFA_MODEL: run.model,
-    ...(run.effort && { SOFA_EFFORT: run.effort }),
+    LOVESEAT_RUN_ID: String(run.id),
+    LOVESEAT_VENDOR: runner.vendor,
+    LOVESEAT_REPO: run.repo,
+    LOVESEAT_BRANCH: run.branch,
+    LOVESEAT_PROMPT: run.prompt,
+    LOVESEAT_MODEL: run.model,
+    ...(run.effort && { LOVESEAT_EFFORT: run.effort }),
   }
   if (forwardToken) Object.assign(env, forwardEnv(runner.vendor, forwardToken, config))
   return {
-    name: `sofa-lite-run-${run.id}`,
+    name: `loveseat-run-${run.id}`,
     image: config.workerImages[runner.vendor],
     env,
     labels: { [runLabel]: String(run.id) },

@@ -1,4 +1,4 @@
-import { defaultFlow, showcaseFields, type Phase, type PhaseRun, type WorkItemResponse } from '@sofa-lite/shared'
+import { defaultFlow, showcaseFields, type Phase, type PhaseRun, type WorkItemResponse } from '@loveseat/shared'
 
 export type PhaseView = {
   phase: Phase

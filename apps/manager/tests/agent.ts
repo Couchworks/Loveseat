@@ -9,7 +9,7 @@ type App = ReturnType<typeof testApp>['app']
 /** Connects to /mcp the way the worker's Claude Code does, with the Run's bearer token. */
 export async function connectAgent(app: App, token: string) {
   const client = new Client({ name: 'test-agent', version: '1.0.0' })
-  const transport = new StreamableHTTPClientTransport(new URL('http://sofa.test/mcp'), {
+  const transport = new StreamableHTTPClientTransport(new URL('http://loveseat.test/mcp'), {
     requestInit: { headers: { authorization: `Bearer ${token}` } },
     fetch: async (url, init) => app.request(String(url), init),
   })
@@ -50,7 +50,7 @@ export const installed = () => ({
 
 export const issue = { number: 7, title: 'Add a dark mode', body: 'The site needs a dark mode.', labels: [] }
 
-export const labeled = (label = 'sofa') => ({
+export const labeled = (label = 'loveseat') => ({
   action: 'labeled',
   issue,
   label: { name: label },
@@ -59,7 +59,7 @@ export const labeled = (label = 'sofa') => ({
   sender: { login: 'octo', type: 'User' },
 })
 
-export const issueEvent = (action: 'closed' | 'reopened', labels: string[] = ['sofa']) => ({
+export const issueEvent = (action: 'closed' | 'reopened', labels: string[] = ['loveseat']) => ({
   action,
   issue: { ...issue, labels: labels.map((name) => ({ name })) },
   repository,
@@ -102,7 +102,7 @@ export async function setUpProject(
     key: 'WEB',
     name: 'Website',
     repo,
-    label: 'sofa',
+    label: 'loveseat',
     defaultRunnerId: created.id,
   })
   if (project.status !== 201) throw new Error(`Project not created: ${await project.text()}`)

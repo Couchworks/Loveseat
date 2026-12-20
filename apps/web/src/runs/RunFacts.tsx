@@ -1,4 +1,4 @@
-import type { Run } from '@sofa-lite/shared'
+import type { Run } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { VendorBadge } from '@/components/VendorBadge'

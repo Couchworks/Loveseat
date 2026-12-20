@@ -13,7 +13,7 @@ import type {
   SignInState,
   Vendor,
   WorkItemStatus,
-} from '@sofa-lite/shared'
+} from '@loveseat/shared'
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 const now = () => new Date().toISOString()

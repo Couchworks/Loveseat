@@ -1,4 +1,4 @@
-import { phaseOf, type Finding, type Step } from '@sofa-lite/shared'
+import { phaseOf, type Finding, type Step } from '@loveseat/shared'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { findingsOf, toFinding } from '../flow/findings.ts'

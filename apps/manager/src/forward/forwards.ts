@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import type { Vendor } from '@sofa-lite/shared'
+import type { Vendor } from '@loveseat/shared'
 
 /**
  * The forwarder tokens of the Runs under way. A token stands in for its Runner's API key inside the container and
@@ -9,7 +9,7 @@ export function createForwards() {
   const keys = new Map<string, { vendor: Vendor; apiKey: string }>()
   return {
     open(vendor: Vendor, apiKey: string) {
-      const token = `sofa_fwd_${randomBytes(32).toString('base64url')}`
+      const token = `loveseat_fwd_${randomBytes(32).toString('base64url')}`
       keys.set(token, { vendor, apiKey })
       return token
     },

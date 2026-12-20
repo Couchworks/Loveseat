@@ -25,7 +25,7 @@ const fieldOf = (text: string, name: string) => text.match(new RegExp(`\\*\\*${n
  * `configEnv` adds to the manager's environment, such as the artifacts Worker's.
  */
 export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, configEnv: Record<string, string> = {}) {
-  const config = loadConfig({ NODE_ENV: 'test', PUBLIC_URL: 'https://sofa.test', ...configEnv })
+  const config = loadConfig({ NODE_ENV: 'test', PUBLIC_URL: 'https://loveseat.test', ...configEnv })
   const db = openDb(':memory:')
   const github = fakeGitHub()
   const artifacts = fakeArtifacts()
@@ -41,7 +41,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
     cancel,
   })
   const runner = createRunner(db, { name: 'Claude', authKind: 'api_key', apiKey: 'sk-ant-test', concurrency: 2 }, 'k')
-  const project = { key: 'WEB', name: 'Website', repo: 'octo-org/web', label: 'sofa', installationId: 42 }
+  const project = { key: 'WEB', name: 'Website', repo: 'octo-org/web', label: 'loveseat', installationId: 42 }
   createProject(db, { ...project, defaultRunnerId: runner.id })
 
   const stub = stubAgent(stubEnv)
@@ -55,7 +55,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
       screenshots.push(url)
     }
     let preview = fieldOf(workItem, 'Preview')
-    if (!preview && stubEnv.SOFA_STUB_PREVIEW === '1')
+    if (!preview && stubEnv.LOVESEAT_STUB_PREVIEW === '1')
       preview = fieldOf(await intake.previewUpload(run, 'site'), 'Preview')
     return { screenshots, preview }
   }
@@ -89,7 +89,8 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
     intake,
     github,
     artifacts,
-    label: () => intake.issueLabeled(project.repo, 'sofa', { number: 7, title: 'Add a dark mode', body: 'Dark mode.' }),
+    label: () =>
+      intake.issueLabeled(project.repo, 'loveseat', { number: 7, title: 'Add a dark mode', body: 'Dark mode.' }),
     found: () => findWorkItemByKey(db, 'WEB-1')!,
     details: () => workItemDetails(db, findWorkItemByKey(db, 'WEB-1')!.item.id),
     queued: () => runsWithStatus(db, 'queued'),

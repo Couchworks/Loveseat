@@ -1,4 +1,4 @@
-import type { Attachment } from '@sofa-lite/shared'
+import type { Attachment } from '@loveseat/shared'
 import { asc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { attachments, runs, type AttachmentRow } from '../db/schema.ts'

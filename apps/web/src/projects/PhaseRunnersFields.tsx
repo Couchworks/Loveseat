@@ -1,4 +1,4 @@
-import { defaultFlow, type PhaseRunners, type Runner } from '@sofa-lite/shared'
+import { defaultFlow, type PhaseRunners, type Runner } from '@loveseat/shared'
 import { Dropdown } from '@/components/Dropdown'
 import { Label } from '@/components/ui/Label'
 import { vendorNames } from '@/lib/vendors'

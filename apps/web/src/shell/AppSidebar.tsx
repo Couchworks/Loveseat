@@ -29,7 +29,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <nav aria-label="Sofa Lite" className="contents">
+      <nav aria-label="Loveseat" className="contents">
         <SidebarHeader>
           <span className="flex items-center gap-2 px-2 py-1 font-medium">
             <span
@@ -38,7 +38,7 @@ export function AppSidebar() {
             >
               S
             </span>
-            Sofa Lite
+            Loveseat
           </span>
         </SidebarHeader>
         <SidebarContent>

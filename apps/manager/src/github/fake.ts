@@ -1,4 +1,4 @@
-import type { Installation } from '@sofa-lite/shared'
+import type { Installation } from '@loveseat/shared'
 import type { GitHubClient, IssueRef, RepoRef } from './client.ts'
 
 export type FakeComment = IssueRef & { id: number; body: string }

@@ -1,4 +1,4 @@
-import { phaseOf } from '@sofa-lite/shared'
+import { phaseOf } from '@loveseat/shared'
 import type { RunRow } from '../db/schema.ts'
 import { FlowRefused, type FlowContext } from '../flow/context.ts'
 import { finish as finishPhaseRun } from '../flow/finish.ts'
@@ -49,7 +49,7 @@ export async function ask(context: FlowContext, run: RunRow, text: string) {
   )
   if (commentId !== null) setQuestionComment(context.db, question.id, commentId)
   await context.refresh(item.id)
-  return `Your Question is asked on the issue and in the Sofa Lite Inbox. A new Run reads the answer. ${stop}`
+  return `Your Question is asked on the issue and in the Loveseat Inbox. A new Run reads the answer. ${stop}`
 }
 
 export async function finish(

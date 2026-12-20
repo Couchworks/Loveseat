@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { playOf } from '../../../worker/stub/play.mjs'
 import type { ContainerSpec } from '../src/executor/docker.ts'
@@ -14,8 +14,8 @@ it('takes a labelled issue on the full Track through every Phase to done, with b
   const { app, services } = testApp({}, docker.client, github.client)
   // Each container plays the stub worker's part against /mcp, as the stub image does.
   agentWork = async (spec) => {
-    const agent = await connectAgent(app, spec.env.SOFA_RUN_TOKEN)
-    const play = playOf(textOf(await agent.callTool({ name: 'read_work_item' })), { SOFA_STUB_TRACK: 'full' })
+    const agent = await connectAgent(app, spec.env.LOVESEAT_RUN_TOKEN)
+    const play = playOf(textOf(await agent.callTool({ name: 'read_work_item' })), { LOVESEAT_STUB_TRACK: 'full' })
     const answer = await agent.callTool({ name: play.tool, arguments: play.input })
     if (answer.isError) throw new Error(textOf(answer))
   }
@@ -73,9 +73,9 @@ it('takes a labelled issue on the full Track through every Phase to done, with b
     '1 dismiss',
   ])
   expect(github.merges).toMatchObject([{ repo: 'octo-org/web', number: 1 }])
-  const reports = github.comments.filter((comment) => comment.body.startsWith('### Sofa Lite · WEB-1'))
+  const reports = github.comments.filter((comment) => comment.body.startsWith('### Loveseat · WEB-1'))
   expect(reports).toHaveLength(1)
   expect(reports[0].body).toContain(
-    '| Showcase | ⏭️ skipped: Sofa Lite has no artifacts Worker (ARTIFACTS_URL and ARTIFACTS_SIGNING_SECRET), so it can keep no screenshots. |',
+    '| Showcase | ⏭️ skipped: Loveseat has no artifacts Worker (ARTIFACTS_URL and ARTIFACTS_SIGNING_SECRET), so it can keep no screenshots. |',
   )
 })

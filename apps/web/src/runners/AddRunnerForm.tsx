@@ -1,4 +1,4 @@
-import { runsOneAtOnce, vendors, type RunnerAuthKind, type Vendor } from '@sofa-lite/shared'
+import { runsOneAtOnce, vendors, type RunnerAuthKind, type Vendor } from '@loveseat/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Dropdown } from '@/components/Dropdown'

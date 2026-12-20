@@ -1,4 +1,4 @@
-import { reviewLoopCap, type WorkItemResponse } from '@sofa-lite/shared'
+import { reviewLoopCap, type WorkItemResponse } from '@loveseat/shared'
 import { EmptyState } from '@/components/EmptyState'
 import { FindingCard } from './FindingCard'
 

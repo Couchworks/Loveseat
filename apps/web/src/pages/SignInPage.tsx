@@ -12,7 +12,7 @@ export function SignInPage({ problem }: { problem?: string }) {
     <Centered>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Sign in to Sofa Lite</CardTitle>
+          <CardTitle>Sign in to Loveseat</CardTitle>
           <CardDescription>With your GitHub account.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">

@@ -1,4 +1,4 @@
-import type { CreateRunnerRequest, Runner, SignInState, UpdateRunnerRequest, Vendor } from '@sofa-lite/shared'
+import type { CreateRunnerRequest, Runner, SignInState, UpdateRunnerRequest, Vendor } from '@loveseat/shared'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { projects, runners, runs, type RunnerRow } from '../db/schema.ts'

@@ -3,7 +3,8 @@ import { findWorkItemByKey, setPreview } from '../workItems/store.ts'
 
 export type DeploymentStatus = { state: string; environmentUrl: string | null; ref: string; sha: string }
 
-const workItemKeyOfBranch = (ref: string) => ref.match(/^(?:refs\/heads\/)?sofa\/([A-Z][A-Z0-9]*-\d+)$/)?.[1] ?? null
+const workItemKeyOfBranch = (ref: string) =>
+  ref.match(/^(?:refs\/heads\/)?loveseat\/([A-Z][A-Z0-9]*-\d+)$/)?.[1] ?? null
 
 /** A successful deployment of a Work Item's branch by the Project's CI becomes its Preview. */
 export async function deploymentStatus(context: FlowContext, repo: string, status: DeploymentStatus) {

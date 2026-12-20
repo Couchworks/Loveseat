@@ -26,8 +26,8 @@ ARTIFACTS_SIGNING_SECRET=<the same string>
 PREVIEW_HOST_SUFFIX=.localhost
 ```
 
-- **From the browser:** `*.localhost` resolves to your machine, so the preview of `sofa/WEB-1` in Project `WEB` is http://sofa-web-1--web.localhost:8787.
-- **From a worker container:** `localhost` is the container itself. Uploads go to `WORKER_ARTIFACTS_URL`. For the browser in Showcase Runs, the manager passes `SOFA_BROWSER_HOST_RULES='MAP *.localhost host.docker.internal'` when `PREVIEW_HOST_SUFFIX=.localhost`, and the entrypoint hands it to Chromium as `--host-resolver-rules`, so the same preview URL works inside the container. By hand: `chromium --host-resolver-rules='MAP *.localhost host.docker.internal' http://sofa-web-1--web.localhost:8787`.
+- **From the browser:** `*.localhost` resolves to your machine, so the preview of `loveseat/WEB-1` in Project `WEB` is http://loveseat-web-1--web.localhost:8787.
+- **From a worker container:** `localhost` is the container itself. Uploads go to `WORKER_ARTIFACTS_URL`. For the browser in Showcase Runs, the manager passes `LOVESEAT_BROWSER_HOST_RULES='MAP *.localhost host.docker.internal'` when `PREVIEW_HOST_SUFFIX=.localhost`, and the entrypoint hands it to Chromium as `--host-resolver-rules`, so the same preview URL works inside the container. By hand: `chromium --host-resolver-rules='MAP *.localhost host.docker.internal' http://loveseat-web-1--web.localhost:8787`.
 
 `pnpm test` runs the Worker's tests in workerd with `@cloudflare/vitest-plugin`.
 
@@ -36,12 +36,12 @@ PREVIEW_HOST_SUFFIX=.localhost
 `wrangler.toml` deploys to the `tnrd.net` zone (Cloudflare Free plan). Universal SSL covers `*.tnrd.net` but not `*.preview.tnrd.net`, so previews sit one level deep: `https://<branchSlug>--<project>-preview.tnrd.net/`. A host on that suffix only ever serves a preview, and one without `--` gets a 404. From `apps/artifacts`:
 
 1. Sign in: `pnpm exec wrangler login`.
-2. Create the bucket: `pnpm exec wrangler r2 bucket create sofa-lite-artifacts`.
+2. Create the bucket: `pnpm exec wrangler r2 bucket create loveseat-artifacts`.
 3. Artifacts host: `artifacts.tnrd.net` is a Workers Custom Domain, so the deploy creates its DNS record and certificate.
 4. Previews: add a proxied (orange cloud) DNS record `*`, `AAAA` to `100::`, for the route `*-preview.tnrd.net/*`. Explicit records still win over the wildcard, so other hosts on the zone are untouched.
 5. Set the secret: `pnpm exec wrangler secret put ARTIFACTS_SIGNING_SECRET` and paste the value from `openssl rand -hex 32`.
-6. Deploy: `pnpm --filter @sofa-lite/artifacts deploy`. `pnpm build` only does a dry run.
-7. Check: `curl https://artifacts.tnrd.net/` answers `Sofa Lite artifacts`.
+6. Deploy: `pnpm --filter @loveseat/artifacts deploy`. `pnpm build` only does a dry run.
+7. Check: `curl https://artifacts.tnrd.net/` answers `Loveseat artifacts`.
 
 Then, in the manager's `deploy/.env`:
 

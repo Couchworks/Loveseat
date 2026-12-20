@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@sofa-lite/shared'
+import type { WorkItemResponse } from '@loveseat/shared'
 import { EmptyState } from '@/components/EmptyState'
 import { Collapsible } from '@/runs/transcript/Collapsible'
 import { ContributionView } from '../ContributionView'

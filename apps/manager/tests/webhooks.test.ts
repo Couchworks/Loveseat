@@ -1,4 +1,4 @@
-import type { QuestionsResponse, WorkItemResponse, WorkItemsResponse } from '@sofa-lite/shared'
+import type { QuestionsResponse, WorkItemResponse, WorkItemsResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { latestPhaseRun, updatePhaseRun } from '../src/flow/phaseRuns.ts'
 import { runsOfPhaseRun } from '../src/runs/store.ts'
@@ -60,7 +60,7 @@ it('answers the open Question with a reply on the issue and resumes its Phase', 
   expect(read.questions).toMatchObject([
     { text: 'Which colours?', answer: 'Use the grey palette.', answeredBy: 'octo' },
   ])
-  expect(read.runs[0]).toMatchObject({ role: 'Triager', phaseRunId: asking.phaseRunId, branch: 'sofa/WEB-1' })
+  expect(read.runs[0]).toMatchObject({ role: 'Triager', phaseRunId: asking.phaseRunId, branch: 'loveseat/WEB-1' })
   expect(read.runs[0].id).not.toBe(asking.id)
 })
 
@@ -118,13 +118,13 @@ it("records a successful deployment of a Work Item's branch by the Project's CI 
   await deliver(app, 'issues', labeled())
   await services.idle()
 
-  await deliver(app, 'deployment_status', deployed('sofa/WEB-1', 'failure'))
-  await deliver(app, 'deployment_status', deployed('sofa/WEB-2'))
+  await deliver(app, 'deployment_status', deployed('loveseat/WEB-1', 'failure'))
+  await deliver(app, 'deployment_status', deployed('loveseat/WEB-2'))
   await deliver(app, 'deployment_status', deployed('main'))
   const before = (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
   expect(before.workItem.preview).toBeNull()
 
-  expect((await deliver(app, 'deployment_status', deployed('sofa/WEB-1'))).status).toBe(200)
+  expect((await deliver(app, 'deployment_status', deployed('loveseat/WEB-1'))).status).toBe(200)
   await services.idle()
   const read = (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
   expect(read.workItem.preview).toMatchObject({

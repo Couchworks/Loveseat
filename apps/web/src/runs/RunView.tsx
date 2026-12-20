@@ -1,4 +1,4 @@
-import { isRunActive, type Attachment, type Run } from '@sofa-lite/shared'
+import { isRunActive, type Attachment, type Run } from '@loveseat/shared'
 import { AttachmentList } from '@/components/AttachmentList'
 import { Markdown } from '@/components/Markdown'
 import { useRunStream } from '@/lib/useRunStream'

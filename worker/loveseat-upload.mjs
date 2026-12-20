@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Uploads a built static site to the artifacts Worker, with the token and URL preview_upload gave:
-//   sofa-upload <dir> <upload URL> <token>
+//   loveseat-upload <dir> <upload URL> <token>
 import { readdirSync, readFileSync } from 'node:fs'
 import { extname, join, relative, sep } from 'node:path'
 
@@ -31,7 +31,7 @@ const types = {
 
 const [dir, uploadUrl, token] = process.argv.slice(2)
 if (!dir || !uploadUrl || !token) {
-  console.error('Usage: sofa-upload <dir> <upload URL> <token>')
+  console.error('Usage: loveseat-upload <dir> <upload URL> <token>')
   process.exit(2)
 }
 

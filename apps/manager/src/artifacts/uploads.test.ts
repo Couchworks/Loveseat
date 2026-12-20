@@ -1,4 +1,4 @@
-import { uploadProblem, verifyUploadToken } from '@sofa-lite/shared'
+import { uploadProblem, verifyUploadToken } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { loadConfig } from '../config.ts'
 import { attachmentUpload, previewUpload } from './uploads.ts'
@@ -29,13 +29,13 @@ it('mints an hour-long token for one attachment of a Run, and its public URL', a
 })
 
 it("mints a token for every file under a branch's preview, and the preview's own host", async () => {
-  const upload = await previewUpload({ ...artifacts, previewHostSuffix: '.localhost' }, 'WEB', 'sofa/WEB-1', now)
+  const upload = await previewUpload({ ...artifacts, previewHostSuffix: '.localhost' }, 'WEB', 'loveseat/WEB-1', now)
 
-  expect(upload.previewUrl).toBe('http://sofa-web-1--web.localhost:8787/')
-  expect(upload.uploadUrl).toBe('http://host.docker.internal:8787/upload/previews/web/sofa-web-1/')
+  expect(upload.previewUrl).toBe('http://loveseat-web-1--web.localhost:8787/')
+  expect(upload.uploadUrl).toBe('http://host.docker.internal:8787/upload/previews/web/loveseat-web-1/')
   const grant = (await verifyUploadToken('secret', upload.token))!
   const file = { contentType: 'text/javascript', size: 100, now: seconds }
-  expect(uploadProblem(grant, { key: 'previews/web/sofa-web-1/assets/app.js', ...file })).toBeNull()
-  expect(uploadProblem(grant, { key: 'previews/web/sofa-web-2/assets/app.js', ...file })?.status).toBe(403)
-  expect(uploadProblem(grant, { key: 'previews/web/sofa-web-1/../sofa-web-2/a.js', ...file })?.status).toBe(403)
+  expect(uploadProblem(grant, { key: 'previews/web/loveseat-web-1/assets/app.js', ...file })).toBeNull()
+  expect(uploadProblem(grant, { key: 'previews/web/loveseat-web-2/assets/app.js', ...file })?.status).toBe(403)
+  expect(uploadProblem(grant, { key: 'previews/web/loveseat-web-1/../loveseat-web-2/a.js', ...file })?.status).toBe(403)
 })

@@ -8,7 +8,7 @@ const showcaseOf = (flow: ReturnType<typeof flowWithFakeExecutor>) =>
   flow.details().phaseRuns.find((phaseRun) => phaseRun.phase === 'showcase')
 
 it('runs Showcase with the artifacts Worker, and its guide and screenshots reach Validate and the Report', async () => {
-  const flow = flowWithFakeExecutor({ SOFA_STUB_PREVIEW: '1' }, artifactsEnv)
+  const flow = flowWithFakeExecutor({ LOVESEAT_STUB_PREVIEW: '1' }, artifactsEnv)
   await flow.label()
   await flow.play()
 
@@ -17,7 +17,7 @@ it('runs Showcase with the artifacts Worker, and its guide and screenshots reach
   expect(details.workItem).toMatchObject({
     phase: 'validate',
     status: 'waiting_validation',
-    preview: { url: 'https://sofa-web-1--web.preview.test/', source: 'upload' },
+    preview: { url: 'https://loveseat-web-1--web.preview.test/', source: 'upload' },
   })
   const showcaser = details.runs.find((run) => run.role === 'Showcaser')!
   expect(details.attachments).toMatchObject([
@@ -25,9 +25,12 @@ it('runs Showcase with the artifacts Worker, and its guide and screenshots reach
     { runId: showcaser.id, name: 'check-2.png', contentType: 'image/png', size: 16360 },
   ])
   const guide = details.contributions.find((contribution) => contribution.runId === showcaser.id)!.fields
-  expect(guide).toMatchObject({ preview: 'https://sofa-web-1--web.preview.test/', checks: [{ result: 'pass' }, {}] })
-  const report = flow.github.comments.find((comment) => comment.body.startsWith('### Sofa Lite · WEB-1'))!.body
-  expect(report).toContain('**Preview:** https://sofa-web-1--web.preview.test/')
+  expect(guide).toMatchObject({
+    preview: 'https://loveseat-web-1--web.preview.test/',
+    checks: [{ result: 'pass' }, {}],
+  })
+  const report = flow.github.comments.find((comment) => comment.body.startsWith('### Loveseat · WEB-1'))!.body
+  expect(report).toContain('**Preview:** https://loveseat-web-1--web.preview.test/')
   expect(report).toContain(
     `![Check 1: The change shows in the Preview](https://artifacts.test/runs/${showcaser.id}/check-1.png)`,
   )

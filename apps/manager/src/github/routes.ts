@@ -1,4 +1,4 @@
-import type { GitHubResponse } from '@sofa-lite/shared'
+import type { GitHubResponse } from '@loveseat/shared'
 import { Hono } from 'hono'
 import type { AuthEnv } from '../auth/requireUser.ts'
 import type { Db } from '../db/index.ts'
@@ -8,7 +8,7 @@ import { listInstallations, replaceInstallations } from './installations.ts'
 export function githubRoutes(db: Db, github: GitHubClient | null) {
   const routes = new Hono<AuthEnv>()
 
-  // Webhooks keep the list current; reading it from GitHub here also catches installs made before Sofa Lite ran.
+  // Webhooks keep the list current; reading it from GitHub here also catches installs made before Loveseat ran.
   routes.get('/', async (c) => {
     if (github) {
       try {

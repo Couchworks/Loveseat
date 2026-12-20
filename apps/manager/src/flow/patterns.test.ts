@@ -19,7 +19,7 @@ it('skips Spec and Plan on the small Track', async () => {
 })
 
 it("starts the Plan's lead only after every Planner finished, with their plans in its brief", async () => {
-  const flow = flowWithFakeExecutor({ SOFA_STUB_TRACK: 'full' })
+  const flow = flowWithFakeExecutor({ LOVESEAT_STUB_TRACK: 'full' })
   await flow.label()
   await flow.play()
   await flow.intake.approve(flow.found(), 'octo')

@@ -1,4 +1,4 @@
-import { isRunActive } from '@sofa-lite/shared'
+import { isRunActive } from '@loveseat/shared'
 import { useQuery } from '@tanstack/react-query'
 import { EmptyState } from '@/components/EmptyState'
 import { Loading } from '@/components/Loading'

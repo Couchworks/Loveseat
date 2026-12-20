@@ -1,4 +1,4 @@
-import type { InboxItem, InboxKind } from '@sofa-lite/shared'
+import type { InboxItem, InboxKind } from '@loveseat/shared'
 
 export const kindNames: Record<InboxKind, string> = {
   question: 'Questions',

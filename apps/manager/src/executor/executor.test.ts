@@ -1,4 +1,4 @@
-import type { RunStatus, Vendor } from '@sofa-lite/shared'
+import type { RunStatus, Vendor } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { codexFixtureLines, fakeDocker, fixtureLines } from '../../tests/fakeDocker.ts'
 import { loadConfig } from '../config.ts'
@@ -43,7 +43,7 @@ it('runs a queued Run to success and stores its transcript without secrets', asy
   expect(statuses).toEqual(['running', 'succeeded'])
   expect(docker.started[0].env).toMatchObject({
     ANTHROPIC_BASE_URL: 'http://host.docker.internal:3000/forward/anthropic',
-    ANTHROPIC_API_KEY: expect.stringMatching(/^sofa_fwd_/),
+    ANTHROPIC_API_KEY: expect.stringMatching(/^loveseat_fwd_/),
     GH_TOKEN: githubToken,
   })
   expect(findRun(db, runId)).toMatchObject({ status: 'succeeded', exitCode: 0, costUsd: 0.0412, durationMs: 18342 })
@@ -70,7 +70,7 @@ it('starts no more Runs on a Runner than its concurrency allows', async () => {
 
   release()
   await executor.idle()
-  expect(docker.started.map((spec) => spec.env.SOFA_PROMPT)).toEqual(['first', 'second'])
+  expect(docker.started.map((spec) => spec.env.LOVESEAT_PROMPT)).toEqual(['first', 'second'])
   expect(findRun(db, second)?.status).toBe('succeeded')
 })
 
@@ -84,7 +84,7 @@ it('starts a Codex Runner on the Codex image and reads its JSONL into entries wi
 
   expect(docker.started[0]).toMatchObject({
     image: 'codex-image',
-    env: { SOFA_VENDOR: 'codex', SOFA_MODEL: 'gpt-6.2-sol' },
+    env: { LOVESEAT_VENDOR: 'codex', LOVESEAT_MODEL: 'gpt-6.2-sol' },
   })
   expect(findRun(db, runId)).toMatchObject({ status: 'succeeded', vendor: 'codex', costUsd: null, inputTokens: 24500 })
   expect(listEvents(db, runId)[0].entry).toMatchObject({ kind: 'init', vendor: 'codex', model: 'gpt-6.2-sol' })

@@ -1,4 +1,4 @@
-import type { ProjectResponse, RunnerResponse, WorkItemResponse } from '@sofa-lite/shared'
+import type { ProjectResponse, RunnerResponse, WorkItemResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { playOf } from '../../../worker/stub/play.mjs'
 import type { ContainerSpec } from '../src/executor/docker.ts'
@@ -11,7 +11,7 @@ import { signIn, testApp } from './testApp.ts'
 it('takes a small-Track item to Validate with Implement on a Claude Runner and Review pinned to a Codex Runner', async () => {
   let agentWork = async (_spec: ContainerSpec) => {}
   const docker = fakeDocker((spec) => ({
-    lines: spec.env.SOFA_VENDOR === 'codex' ? codexFixtureLines : fixtureLines,
+    lines: spec.env.LOVESEAT_VENDOR === 'codex' ? codexFixtureLines : fixtureLines,
     hold: agentWork(spec),
   }))
   const { app, db, services } = testApp(
@@ -20,7 +20,7 @@ it('takes a small-Track item to Validate with Implement on a Claude Runner and R
     fakeGitHub().client,
   )
   agentWork = async (spec) => {
-    const agent = await connectAgent(app, spec.env.SOFA_RUN_TOKEN)
+    const agent = await connectAgent(app, spec.env.LOVESEAT_RUN_TOKEN)
     const play = playOf(textOf(await agent.callTool({ name: 'read_work_item' })), spec.env)
     const answer = await agent.callTool({ name: play.tool, arguments: play.input })
     if (answer.isError) throw new Error(textOf(answer))
