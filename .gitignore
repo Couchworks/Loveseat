@@ -12,3 +12,5 @@ data/
 coverage/
 .wrangler/
 .dev.vars
+deploy/secrets/
+deploy/compose.override.yml

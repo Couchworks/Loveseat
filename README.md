@@ -1,6 +1,6 @@
 # Loveseat
 
-A lighter TypeScript rewrite of Sofa, the software factory: a labelled GitHub issue becomes a Work Item that moves through Phases, and each Phase runs Claude Code or Codex in a fresh container. Loveseat collapses Sofa's services into one manager process (Hono + SQLite) that also serves the web app, deployed with `docker compose` behind Caddy.
+A lighter TypeScript rewrite of Sofa, the software factory: a labelled GitHub issue becomes a Work Item that moves through Phases, and each Phase runs Claude Code or Codex in a fresh container. Loveseat collapses Sofa's services into one manager process (Hono + SQLite) that also serves the web app, deployed with `docker compose` behind a reverse proxy such as Pangolin.
 
 Milestone 4 is the flow engine. Labelling an issue in a Project's repository creates a Work Item and starts its Flow: Triage, Spec, Plan, Implement, Review, Integrate, Showcase and Validate. Each Phase runs Claude Code in fresh containers, one per Agent (a Panel of planners, two reviewers, a lead), on the model its Agent's Level picks. Agents read the item through the manager's MCP server and end by calling `finish` or, in the Spec, `ask`. The Spec and the Plan wait for approval, and Validate waits for **Accept**, which squash-merges the pull request; all of it shows in the **Inbox**. A small Track skips the Spec and the Plan; Review findings loop back to Implement at most twice. The Report is one issue comment, edited as the Phases move.
 
@@ -18,7 +18,7 @@ apps/artifacts/   Cloudflare Worker + R2: Run attachments and branch previews (s
 apps/web/         React SPA: Vite, Tailwind 4, shadcn/ui, TanStack Router + Query (shell ported from Sofa)
 packages/shared/  zod schemas and API types shared by both
 worker/           Worker image (targets `claude` and `codex`), its entrypoint and run scripts; worker/stub/ plays either vendor
-deploy/           Dockerfile, compose.yml, Caddyfile and VPS steps
+deploy/           Dockerfile, compose.yml and VPS steps (behind Pangolin)
 scripts/          pnpm dev:webhooks (smee.io forwarding)
 ```
 
@@ -102,4 +102,5 @@ To try the Flow without GitHub at all, set `FAKE_GITHUB=octocat/Hello-World`: th
 | `PREVIEW_HOST_SUFFIX`      |                                         | Previews answer at `<branch slug>--<project>$PREVIEW_HOST_SUFFIX`; starts with `.` or `-`. Empty: only CI previews. |
 | `FAKE_GITHUB`              | off                                     | Dev only: `owner/name` swaps the GitHub App for an in-memory fake. Refused in production.                           |
 | `DOCKER_HOST`              | local socket                            | Read by dockerode to reach Docker.                                                                                  |
-| `DOMAIN`                   |                                         | Deploy only: the hostname Caddy serves and gets a certificate for.                                                  |
+| `BIND_ADDRESS`             | `127.0.0.1`                             | Deploy only: the host address compose publishes the manager on, for Pangolin or newt.                               |
+| `HOST_PORT`                | `3000`                                  | Deploy only: the host port compose publishes the manager on.                                                        |

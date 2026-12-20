@@ -7,16 +7,20 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
-      PUBLIC_URL: https://${DOMAIN}
       # Worker containers join this network and reach the MCP server by the manager's service name.
       WORKER_NETWORK: loveseat
       WORKER_MCP_URL: http://manager:3000/mcp
+    # Loopback only by default: Pangolin, or a newt site on this host, proxies to it.
+    ports:
+      - '${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT:-3000}:3000'
     # The manager runs as `node`; it reaches the Docker socket through the socket's group on the host.
     group_add:
       - '${DOCKER_GID:-999}'
     volumes:
       - loveseat-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
+      # Holds the GitHub App's .pem when GITHUB_APP_PRIVATE_KEY is a path, e.g. /run/secrets/github-app.pem.
+      - ./secrets:/run/secrets:ro
     healthcheck:
       test:
         [
@@ -28,27 +32,9 @@ services:
       interval: 30s
       timeout: 5s
 
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    depends_on:
-      - manager
-    environment:
-      DOMAIN: ${DOMAIN}
-    ports:
-      - '80:80'
-      - '443:443'
-      - '443:443/udp'
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-
 networks:
   default:
     name: loveseat
 
 volumes:
   loveseat-data:
-  caddy-data:
-  caddy-config:

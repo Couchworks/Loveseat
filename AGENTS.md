@@ -50,4 +50,4 @@
 - `apps/web/src`: `pages/` one page per file, `shell/` the sidebar layout, `components/ui/` shadcn pieces (copied from Sofa; restyle there, not per page), `lib/` fetch helpers and TanStack Query options, `router.tsx` the route tree.
 - `apps/artifacts`: the Cloudflare Worker that stores Run attachments and serves previews from R2; `wrangler.toml` holds its routes and its `dev` env.
 - `worker/`: the Run image, its entrypoint and `loveseat-upload`; `worker/stub/` plays every Phase for free.
-- `deploy/`: Dockerfile, compose and Caddy for the VPS.
+- `deploy/`: Dockerfile and compose for the VPS, behind Pangolin.
