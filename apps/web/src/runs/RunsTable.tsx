@@ -1,10 +1,24 @@
 import type { Run } from '@loveseat/shared'
-import { Link } from '@tanstack/react-router'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
-import { costOf, durationBetween, momentOf } from '@/lib/format'
-import { RunStatusBadge } from './RunStatusBadge'
+import { Fragment } from 'react'
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
+import { groupRunsByWorkItem } from './groupRunsByWorkItem'
+import { RunGroupRow } from './RunGroupRow'
+import { RunRow } from './RunRow'
 
-export function RunsTable({ runs, showPrompt = true }: { runs: Run[]; showPrompt?: boolean }) {
+export function RunsTable({
+  runs,
+  showPrompt = true,
+  groupByWorkItem = false,
+}: {
+  runs: Run[]
+  showPrompt?: boolean
+  groupByWorkItem?: boolean
+}) {
+  const subtitleOf = (run: Run) => {
+    if (!showPrompt) return null
+    if (!run.workItemKey) return run.prompt
+    return groupByWorkItem ? run.role : `on ${run.workItemKey}`
+  }
   return (
     <div className="overflow-hidden rounded-lg border">
       <Table aria-label="Runs">
@@ -20,41 +34,16 @@ export function RunsTable({ runs, showPrompt = true }: { runs: Run[]; showPrompt
           </TableRow>
         </TableHeader>
         <TableBody>
-          {runs.map((run) => (
-            <TableRow key={run.id}>
-              <TableCell className="max-w-64">
-                <Link
-                  to="/runs/$runId"
-                  params={{ runId: String(run.id) }}
-                  className="flex flex-col underline-offset-4 hover:underline"
-                >
-                  <span className="font-medium">Run {run.id}</span>
-                  {showPrompt && (
-                    <span className="text-muted-foreground truncate text-xs">
-                      {run.workItemKey ? `on ${run.workItemKey}` : run.prompt}
-                    </span>
-                  )}
-                </Link>
-              </TableCell>
-              <TableCell>
-                <RunStatusBadge status={run.status} />
-              </TableCell>
-              <TableCell>
-                <span className="font-mono text-xs">{run.repo}</span>
-                {run.branch && <span className="text-muted-foreground block font-mono text-xs">{run.branch}</span>}
-              </TableCell>
-              <TableCell className="hidden md:table-cell">{run.runnerName ?? '—'}</TableCell>
-              <TableCell className="hidden whitespace-nowrap md:table-cell">
-                {run.startedAt ? momentOf(run.startedAt) : '—'}
-              </TableCell>
-              <TableCell className="hidden tabular-nums sm:table-cell">
-                {durationBetween(run.startedAt, run.endedAt) ?? '—'}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {run.costUsd !== null ? costOf(run.costUsd) : '—'}
-              </TableCell>
-            </TableRow>
-          ))}
+          {groupByWorkItem
+            ? groupRunsByWorkItem(runs).map((group) => (
+                <Fragment key={group.workItemKey ?? ''}>
+                  <RunGroupRow group={group} />
+                  {group.runs.map((run) => (
+                    <RunRow key={run.id} run={run} subtitle={subtitleOf(run)} />
+                  ))}
+                </Fragment>
+              ))
+            : runs.map((run) => <RunRow key={run.id} run={run} subtitle={subtitleOf(run)} />)}
         </TableBody>
       </Table>
     </div>

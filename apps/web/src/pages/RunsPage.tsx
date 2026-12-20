@@ -18,7 +18,7 @@ export function RunsPage() {
           Every agent session in a container shows up here with its live transcript.
         </EmptyState>
       )}
-      {runs.data && runs.data.runs.length > 0 && <RunsTable runs={runs.data.runs} />}
+      {runs.data && runs.data.runs.length > 0 && <RunsTable runs={runs.data.runs} groupByWorkItem />}
     </Page>
   )
 }
