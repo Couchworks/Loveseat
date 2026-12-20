@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { EmptyState } from '@/components/EmptyState'
 import { Loading } from '@/components/Loading'
 import { Problem } from '@/components/Problem'
@@ -13,10 +14,19 @@ export function RunsPage() {
   const pages = runs.data?.pages
   const loaded = pages?.flatMap((page) => page.runs)
   const paged = runs.hasNextPage || (pages?.length ?? 0) > 1
+  // Held apart from runs.error: the next poll resets isFetchNextPageError and clears the error once it succeeds,
+  // but a failed older page's error belongs in the footer until the user retries.
+  const [olderError, setOlderError] = useState<unknown>(null)
+  const loadOlder = async () => {
+    // Cleared only once the retry settles: until then runs.error still holds the old error, which would show at the top.
+    const result = await runs.fetchNextPage()
+    setOlderError(result.isFetchNextPageError ? result.error : null)
+    return result
+  }
   return (
     <Page title="Runs" actions={<NewRunDialog />}>
       {runs.isPending && <Loading />}
-      <Problem error={runs.isFetchNextPageError ? null : runs.error} />
+      <Problem error={runs.error === olderError ? null : runs.error} />
       {loaded?.length === 0 && (
         <EmptyState title="No Runs yet">
           Every agent session in a container shows up here with its live transcript.
@@ -30,8 +40,8 @@ export function RunsPage() {
               shown={loaded.length}
               hasMore={runs.hasNextPage}
               loading={runs.isFetchingNextPage}
-              error={runs.isFetchNextPageError ? runs.error : null}
-              onLoadMore={() => runs.fetchNextPage()}
+              error={olderError}
+              onLoadMore={loadOlder}
             />
           )}
         </>
