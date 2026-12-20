@@ -85,14 +85,19 @@ export const previewProject = (projectKey: string) => projectKey.toLowerCase()
 export const previewPrefix = (projectKey: string, branch: string) =>
   `previews/${previewProject(projectKey)}/${previewSlug(branch)}/`
 
-export const previewHost = (projectKey: string, branch: string, previewDomain: string) =>
-  `${previewSlug(branch)}--${previewProject(projectKey)}.${previewDomain}`
+export const previewHost = (projectKey: string, branch: string, previewHostSuffix: string) =>
+  `${previewSlug(branch)}--${previewProject(projectKey)}${previewHostSuffix}`
+
+const hostname = (host: string) => host.toLowerCase().replace(/:\d+$/, '')
+
+/** Whether the host is on the preview suffix; such a host is a preview's or nothing, never the artifacts host. */
+export const isPreviewHost = (host: string, previewHostSuffix: string) =>
+  hostname(host).endsWith(previewHostSuffix.toLowerCase())
 
 /** The R2 prefix a preview hostname maps to, or null when the host is not a preview's. */
-export function previewPrefixOfHost(host: string, previewDomain: string) {
-  const name = host.toLowerCase().replace(/:\d+$/, '')
-  const suffix = `.${previewDomain.toLowerCase()}`
-  if (!name.endsWith(suffix)) return null
-  const match = name.slice(0, -suffix.length).match(/^([a-z0-9]+(?:-[a-z0-9]+)*)--([a-z0-9]+)$/)
+export function previewPrefixOfHost(host: string, previewHostSuffix: string) {
+  if (!isPreviewHost(host, previewHostSuffix)) return null
+  const name = hostname(host).slice(0, -previewHostSuffix.length)
+  const match = name.match(/^([a-z0-9]+(?:-[a-z0-9]+)*)--([a-z0-9]+)$/)
   return match ? `previews/${match[2]}/${match[1]}/` : null
 }

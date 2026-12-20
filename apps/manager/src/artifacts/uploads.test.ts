@@ -8,7 +8,7 @@ const artifacts = loadConfig({
   ARTIFACTS_URL: 'http://localhost:8787',
   WORKER_ARTIFACTS_URL: 'http://host.docker.internal:8787',
   ARTIFACTS_SIGNING_SECRET: 'secret',
-  PREVIEW_DOMAIN: 'localhost',
+  PREVIEW_HOST_SUFFIX: '.localhost',
 }).artifacts!
 const now = Date.UTC(2026, 11, 19)
 const seconds = now / 1000
@@ -29,7 +29,7 @@ it('mints an hour-long token for one attachment of a Run, and its public URL', a
 })
 
 it("mints a token for every file under a branch's preview, and the preview's own host", async () => {
-  const upload = await previewUpload({ ...artifacts, previewDomain: 'localhost' }, 'WEB', 'sofa/WEB-1', now)
+  const upload = await previewUpload({ ...artifacts, previewHostSuffix: '.localhost' }, 'WEB', 'sofa/WEB-1', now)
 
   expect(upload.previewUrl).toBe('http://sofa-web-1--web.localhost:8787/')
   expect(upload.uploadUrl).toBe('http://host.docker.internal:8787/upload/previews/web/sofa-web-1/')

@@ -110,7 +110,7 @@ Then, on the **Projects** page, **New project**: pick a repository the App is in
 
 ## 6. Artifacts and Showcase (optional)
 
-Showcase needs the artifacts Worker on Cloudflare. Deploy it as `apps/artifacts/README.md` describes, then add `ARTIFACTS_URL`, `ARTIFACTS_SIGNING_SECRET` and `PREVIEW_DOMAIN` to `deploy/.env` and restart. Projects choose on their settings whether Showcase builds and uploads a preview, waits for a CI deployment, or has none.
+Showcase needs the artifacts Worker on Cloudflare. Deploy it as `apps/artifacts/README.md` describes, then add `ARTIFACTS_URL`, `ARTIFACTS_SIGNING_SECRET` and `PREVIEW_HOST_SUFFIX` to `deploy/.env` and restart. Projects choose on their settings whether Showcase builds and uploads a preview, waits for a CI deployment, or has none.
 
 ## Update
 

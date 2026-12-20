@@ -20,8 +20,8 @@ function showcaseSkip(context: FlowContext, { item, project }: WorkItemWithProje
     return 'Sofa Lite has no artifacts Worker (ARTIFACTS_URL and ARTIFACTS_SIGNING_SECRET), so it can keep no screenshots.'
   }
   if (project.previews === 'none') return `Project ${project.key} has no Preview.`
-  if (project.previews === 'build' && !artifacts.previewDomain && item.previewSource !== 'ci') {
-    return "Sofa Lite takes no uploaded Preview (no PREVIEW_DOMAIN), and the Project's CI deployed none."
+  if (project.previews === 'build' && !artifacts.previewHostSuffix && item.previewSource !== 'ci') {
+    return "Sofa Lite takes no uploaded Preview (no PREVIEW_HOST_SUFFIX), and the Project's CI deployed none."
   }
   return null
 }

@@ -14,7 +14,7 @@ export const endedWithoutFinish = 'The Run ended without calling finish or ask.'
 // Chromium resolves every *.localhost name to its own loopback, so in a container a local Preview needs mapping to the host.
 const browserEnv = (config: Config): Record<string, string> => ({
   SOFA_BROWSER: '1',
-  ...(config.artifacts?.previewDomain === 'localhost' && {
+  ...(config.artifacts?.previewHostSuffix === '.localhost' && {
     SOFA_BROWSER_HOST_RULES: 'MAP *.localhost host.docker.internal',
   }),
 })

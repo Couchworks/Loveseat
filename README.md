@@ -58,48 +58,48 @@ Other commands: `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format`.
 
 The Run's container reaches the manager at `http://host.docker.internal:3000/mcp` (`WORKER_MCP_URL`). The stub plays every Phase: its Triage picks the small Track unless `WORKER_ENV=SOFA_STUB_TRACK=full`, its reviewers raise one Finding each, its lead fixes them in the first loop and dismisses them after, and its Implement reports pull request `SOFA_STUB_PR` (default 1). With `SOFA_STUB_ASK=1` the Spec's lead asks a Question first; answer it on the issue or in the **Inbox** and the Spec runs again. Approve the gates and Accept in the **Inbox**.
 
-To run Showcase locally, start the artifacts Worker with `pnpm dev:artifacts` and set the four `ARTIFACTS_*`/`PREVIEW_DOMAIN` values from `apps/artifacts/README.md`; previews then answer at `http://<branch slug>--<project>.localhost:8787`. The stub's Showcase uploads a screenshot and finishes with a two-check guide; with `WORKER_ENV=SOFA_STUB_PREVIEW=1` it also uploads a small site as the preview.
+To run Showcase locally, start the artifacts Worker with `pnpm dev:artifacts` and set the four `ARTIFACTS_*`/`PREVIEW_HOST_SUFFIX` values from `apps/artifacts/README.md`; previews then answer at `http://<branch slug>--<project>.localhost:8787`. The stub's Showcase uploads a screenshot and finishes with a two-check guide; with `WORKER_ENV=SOFA_STUB_PREVIEW=1` it also uploads a small site as the preview.
 
 To try the Flow without GitHub at all, set `FAKE_GITHUB=octocat/Hello-World`: the manager uses an in-memory GitHub that logs comments and merges, every Project gets that public repository, and you send `issues.labeled` webhooks signed with `GITHUB_WEBHOOK_SECRET` yourself.
 
 ## Environment
 
-| Variable                   | Default                                 | Meaning                                                                                        |
-| -------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                 | `development`                           | `production` sets secure cookies, requires GitHub credentials, forbids `DEV_LOGIN`.            |
-| `PORT`                     | `3000`                                  | Manager port.                                                                                  |
-| `DATABASE_PATH`            | `./data/sofa-lite.db`                   | SQLite file, relative to `apps/manager`. Opened in WAL mode; migrations run at startup.        |
-| `PUBLIC_URL`               | `http://localhost:$PORT`                | Public origin of the app; the OAuth callback is `$PUBLIC_URL/auth/github/callback`.            |
-| `GITHUB_CLIENT_ID`         |                                         | The GitHub App's OAuth client id.                                                              |
-| `GITHUB_CLIENT_SECRET`     |                                         | The GitHub App's OAuth client secret.                                                          |
-| `GITHUB_APP_ID`            |                                         | The GitHub App's id. With the private key, it turns on Projects and Run tokens.                |
-| `GITHUB_APP_PRIVATE_KEY`   |                                         | The App's private key: the PEM (newlines may be `\n`) or a path to the `.pem`.                 |
-| `GITHUB_WEBHOOK_SECRET`    |                                         | Verifies `/webhooks/github`; the route is off without it.                                      |
-| `SMEE_URL`                 |                                         | Dev only: the smee.io channel `pnpm dev:webhooks` forwards from.                               |
-| `ALLOWED_GITHUB_LOGINS`    | empty                                   | Comma-separated GitHub logins that may sign in. Empty lets anyone in.                          |
-| `DEV_LOGIN`                | off                                     | `1` adds `/auth/dev`, which signs in a fake dev user. Refused in production.                   |
-| `WEB_DIST`                 | `apps/web/dist`                         | Built SPA to serve. Served whenever it exists; in dev Vite serves the SPA.                     |
-| `WORKER_IMAGE_CLAUDE`      | `$WORKER_IMAGE`                         | Image a Claude Code Run starts.                                                                |
-| `WORKER_IMAGE`             | `sofa-lite-worker-claude`               | The older name for `WORKER_IMAGE_CLAUDE`.                                                      |
-| `WORKER_IMAGE_CODEX`       | `sofa-lite-worker-codex`                | Image a Codex Run starts.                                                                      |
-| `GITHUB_TOKEN`             | empty                                   | Optional PAT for ad-hoc Runs; Work Item Runs get an installation token for their repo.         |
-| `WORKER_MCP_URL`           | `http://host.docker.internal:$PORT/mcp` | Where worker containers reach the MCP server. Compose uses `http://manager:3000/mcp`.          |
-| `WORKER_NETWORK`           | empty                                   | Docker network for worker containers; compose sets `sofa-lite`.                                |
-| `SECRET_KEY`               | dev-only value                          | Encrypts Runner API keys (AES-256-GCM). Required in production.                                |
-| `WORKER_ENV`               | empty                                   | Extra `KEY=VALUE,...` env for every worker container, e.g. `SOFA_STUB_DELAY=20`.               |
-| `MODEL_CLAUDE_EASY`        | `$MODEL_EASY`, else `haiku`             | Claude Code's model for Agents of Level easy (the Triager).                                    |
-| `MODEL_CLAUDE_MEDIUM`      | `$MODEL_MEDIUM`, else `sonnet`          | Claude Code's model for Agents of Level medium.                                                |
-| `MODEL_CLAUDE_HARD`        | `$MODEL_HARD`, else `opus`              | Claude Code's model for Agents of Level hard (the lead, the builder).                          |
-| `MODEL_CODEX_EASY`         | `gpt-6.1-terra`                         | Codex's model for Level easy.                                                                  |
-| `MODEL_CODEX_MEDIUM`       | `gpt-6.2-sol`                           | Codex's model for Level medium.                                                                |
-| `MODEL_CODEX_HARD`         | `gpt-6.3-astra`                         | Codex's model for Level hard.                                                                  |
-| `EFFORT_<VENDOR>_<LEVEL>`  | `low`, `medium`, `high`                 | Reasoning effort per vendor and Level, e.g. `EFFORT_CODEX_HARD=xhigh`. Empty leaves the CLI's. |
-| `FORWARD_ANTHROPIC_URL`    | `https://api.anthropic.com`             | Where the forwarder sends Claude Code's API-key requests.                                      |
-| `FORWARD_OPENAI_URL`       | `https://api.openai.com`                | Where the forwarder sends Codex's API-key requests.                                            |
-| `ARTIFACTS_URL`            |                                         | The artifacts Worker's public origin. With the secret, it turns on attachments and Showcase.   |
-| `WORKER_ARTIFACTS_URL`     | `$ARTIFACTS_URL`                        | Where worker containers reach the Worker; in dev `http://host.docker.internal:8787`.           |
-| `ARTIFACTS_SIGNING_SECRET` |                                         | Signs upload tokens; the Worker's secret of the same name.                                     |
-| `PREVIEW_DOMAIN`           |                                         | Previews answer at `<branch slug>--<project>.$PREVIEW_DOMAIN`. Empty: only CI previews.        |
-| `FAKE_GITHUB`              | off                                     | Dev only: `owner/name` swaps the GitHub App for an in-memory fake. Refused in production.      |
-| `DOCKER_HOST`              | local socket                            | Read by dockerode to reach Docker.                                                             |
-| `DOMAIN`                   |                                         | Deploy only: the hostname Caddy serves and gets a certificate for.                             |
+| Variable                   | Default                                 | Meaning                                                                                                             |
+| -------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                 | `development`                           | `production` sets secure cookies, requires GitHub credentials, forbids `DEV_LOGIN`.                                 |
+| `PORT`                     | `3000`                                  | Manager port.                                                                                                       |
+| `DATABASE_PATH`            | `./data/sofa-lite.db`                   | SQLite file, relative to `apps/manager`. Opened in WAL mode; migrations run at startup.                             |
+| `PUBLIC_URL`               | `http://localhost:$PORT`                | Public origin of the app; the OAuth callback is `$PUBLIC_URL/auth/github/callback`.                                 |
+| `GITHUB_CLIENT_ID`         |                                         | The GitHub App's OAuth client id.                                                                                   |
+| `GITHUB_CLIENT_SECRET`     |                                         | The GitHub App's OAuth client secret.                                                                               |
+| `GITHUB_APP_ID`            |                                         | The GitHub App's id. With the private key, it turns on Projects and Run tokens.                                     |
+| `GITHUB_APP_PRIVATE_KEY`   |                                         | The App's private key: the PEM (newlines may be `\n`) or a path to the `.pem`.                                      |
+| `GITHUB_WEBHOOK_SECRET`    |                                         | Verifies `/webhooks/github`; the route is off without it.                                                           |
+| `SMEE_URL`                 |                                         | Dev only: the smee.io channel `pnpm dev:webhooks` forwards from.                                                    |
+| `ALLOWED_GITHUB_LOGINS`    | empty                                   | Comma-separated GitHub logins that may sign in. Empty lets anyone in.                                               |
+| `DEV_LOGIN`                | off                                     | `1` adds `/auth/dev`, which signs in a fake dev user. Refused in production.                                        |
+| `WEB_DIST`                 | `apps/web/dist`                         | Built SPA to serve. Served whenever it exists; in dev Vite serves the SPA.                                          |
+| `WORKER_IMAGE_CLAUDE`      | `$WORKER_IMAGE`                         | Image a Claude Code Run starts.                                                                                     |
+| `WORKER_IMAGE`             | `sofa-lite-worker-claude`               | The older name for `WORKER_IMAGE_CLAUDE`.                                                                           |
+| `WORKER_IMAGE_CODEX`       | `sofa-lite-worker-codex`                | Image a Codex Run starts.                                                                                           |
+| `GITHUB_TOKEN`             | empty                                   | Optional PAT for ad-hoc Runs; Work Item Runs get an installation token for their repo.                              |
+| `WORKER_MCP_URL`           | `http://host.docker.internal:$PORT/mcp` | Where worker containers reach the MCP server. Compose uses `http://manager:3000/mcp`.                               |
+| `WORKER_NETWORK`           | empty                                   | Docker network for worker containers; compose sets `sofa-lite`.                                                     |
+| `SECRET_KEY`               | dev-only value                          | Encrypts Runner API keys (AES-256-GCM). Required in production.                                                     |
+| `WORKER_ENV`               | empty                                   | Extra `KEY=VALUE,...` env for every worker container, e.g. `SOFA_STUB_DELAY=20`.                                    |
+| `MODEL_CLAUDE_EASY`        | `$MODEL_EASY`, else `haiku`             | Claude Code's model for Agents of Level easy (the Triager).                                                         |
+| `MODEL_CLAUDE_MEDIUM`      | `$MODEL_MEDIUM`, else `sonnet`          | Claude Code's model for Agents of Level medium.                                                                     |
+| `MODEL_CLAUDE_HARD`        | `$MODEL_HARD`, else `opus`              | Claude Code's model for Agents of Level hard (the lead, the builder).                                               |
+| `MODEL_CODEX_EASY`         | `gpt-6.1-terra`                         | Codex's model for Level easy.                                                                                       |
+| `MODEL_CODEX_MEDIUM`       | `gpt-6.2-sol`                           | Codex's model for Level medium.                                                                                     |
+| `MODEL_CODEX_HARD`         | `gpt-6.3-astra`                         | Codex's model for Level hard.                                                                                       |
+| `EFFORT_<VENDOR>_<LEVEL>`  | `low`, `medium`, `high`                 | Reasoning effort per vendor and Level, e.g. `EFFORT_CODEX_HARD=xhigh`. Empty leaves the CLI's.                      |
+| `FORWARD_ANTHROPIC_URL`    | `https://api.anthropic.com`             | Where the forwarder sends Claude Code's API-key requests.                                                           |
+| `FORWARD_OPENAI_URL`       | `https://api.openai.com`                | Where the forwarder sends Codex's API-key requests.                                                                 |
+| `ARTIFACTS_URL`            |                                         | The artifacts Worker's public origin. With the secret, it turns on attachments and Showcase.                        |
+| `WORKER_ARTIFACTS_URL`     | `$ARTIFACTS_URL`                        | Where worker containers reach the Worker; in dev `http://host.docker.internal:8787`.                                |
+| `ARTIFACTS_SIGNING_SECRET` |                                         | Signs upload tokens; the Worker's secret of the same name.                                                          |
+| `PREVIEW_HOST_SUFFIX`      |                                         | Previews answer at `<branch slug>--<project>$PREVIEW_HOST_SUFFIX`; starts with `.` or `-`. Empty: only CI previews. |
+| `FAKE_GITHUB`              | off                                     | Dev only: `owner/name` swaps the GitHub App for an in-memory fake. Refused in production.                           |
+| `DOCKER_HOST`              | local socket                            | Read by dockerode to reach Docker.                                                                                  |
+| `DOMAIN`                   |                                         | Deploy only: the hostname Caddy serves and gets a certificate for.                                                  |

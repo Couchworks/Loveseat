@@ -36,10 +36,11 @@ Once uploaded, the public URL shows it to anyone, GitHub comments included. Name
 export async function previewUploadCommand(context: FlowContext, run: RunRow, dir: string) {
   const artifacts = artifactsOf(context)
   const { found } = flowOf(context, run)
-  const { previewDomain } = artifacts
-  if (!previewDomain) throw new FlowRefused('Sofa Lite has no PREVIEW_DOMAIN, so it takes no uploaded Preview.')
+  const { previewHostSuffix } = artifacts
+  if (!previewHostSuffix)
+    throw new FlowRefused('Sofa Lite has no PREVIEW_HOST_SUFFIX, so it takes no uploaded Preview.')
   const { item, project } = found
-  const upload = await previewUpload({ ...artifacts, previewDomain }, project.key, branchOf(item.key))
+  const upload = await previewUpload({ ...artifacts, previewHostSuffix }, project.key, branchOf(item.key))
   setPreview(context.db, item.id, { url: upload.previewUrl, source: 'upload', sha: null })
   await context.refresh(item.id)
   return `Upload the built site in ${dir} within the hour with:

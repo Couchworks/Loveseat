@@ -66,9 +66,9 @@ const envSchema = z
     ARTIFACTS_URL: z.union([z.literal(''), z.url()]).default(''),
     WORKER_ARTIFACTS_URL: z.union([z.literal(''), z.url()]).default(''),
     ARTIFACTS_SIGNING_SECRET: z.string().default(''),
-    PREVIEW_DOMAIN: z
+    PREVIEW_HOST_SUFFIX: z
       .string()
-      .regex(/^([a-z0-9-]+\.)*[a-z0-9-]+$/i, 'Use a domain such as preview.example.com')
+      .regex(/^[.-]([a-z0-9-]+\.)*[a-z0-9-]+$/i, 'Use a suffix that starts with . or -, such as -preview.example.com')
       .or(z.literal(''))
       .default(''),
     WORKER_ENV: z
@@ -135,8 +135,8 @@ export type ArtifactsConfig = {
   /** The same Worker as worker containers reach it. */
   workerUrl: string
   signingSecret: string
-  /** Previews answer at `<branch slug>--<project>.<previewDomain>`; null turns uploaded previews off. */
-  previewDomain: string | null
+  /** Previews answer at `<branch slug>--<project><previewHostSuffix>`; null turns uploaded previews off. */
+  previewHostSuffix: string | null
 }
 
 const devSecretKey = 'sofa-lite-development-only-secret'
@@ -205,7 +205,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
             url: e.ARTIFACTS_URL.replace(/\/$/, ''),
             workerUrl: (e.WORKER_ARTIFACTS_URL || e.ARTIFACTS_URL).replace(/\/$/, ''),
             signingSecret: e.ARTIFACTS_SIGNING_SECRET,
-            previewDomain: e.PREVIEW_DOMAIN.toLowerCase() || null,
+            previewHostSuffix: e.PREVIEW_HOST_SUFFIX.toLowerCase() || null,
           }
         : null,
   }

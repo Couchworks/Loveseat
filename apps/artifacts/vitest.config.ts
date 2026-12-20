@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       wrangler: { configPath: './wrangler.toml' },
-      miniflare: { bindings: { ARTIFACTS_SIGNING_SECRET: 'test-secret', PREVIEW_DOMAIN: 'preview.test' } },
+      miniflare: { bindings: { ARTIFACTS_SIGNING_SECRET: 'test-secret', PREVIEW_HOST_SUFFIX: '-preview.tnrd.net' } },
     }),
   ],
   test: { name: 'artifacts' },

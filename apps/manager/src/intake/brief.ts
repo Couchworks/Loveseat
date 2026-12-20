@@ -27,7 +27,7 @@ export function toolsOf(config: Config, phase: PhaseKey): ToolName[] {
   return [
     ...always,
     'attachment_upload_url',
-    ...(phase === 'showcase' && config.artifacts.previewDomain ? ['preview_upload' as const] : []),
+    ...(phase === 'showcase' && config.artifacts.previewHostSuffix ? ['preview_upload' as const] : []),
   ]
 }
 

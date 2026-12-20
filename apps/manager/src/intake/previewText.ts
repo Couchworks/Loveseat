@@ -33,9 +33,9 @@ export async function previewText(context: FlowContext, found: WorkItemWithProje
   if (found.project.previews === 'ci') {
     return `The Project's CI deploys its Previews, and none is deployed from the head commit${headText} yet. Wait for it: call read_work_item again about every 30 seconds, for up to 5 minutes. If none comes, finish with every check \`not_checked\`, \`preview\` null, and say so.`
   }
-  const build = context.config.artifacts?.previewDomain
+  const build = context.config.artifacts?.previewHostSuffix
     ? "build the site on the branch with the Project's own build (its README or package.json says how) and publish the built folder with preview_upload, which gives the Preview's URL."
-    : 'finish with every check `not_checked` and `preview` null: Sofa Lite takes no uploaded Preview, as it has no PREVIEW_DOMAIN.'
+    : 'finish with every check `not_checked` and `preview` null: Sofa Lite takes no uploaded Preview, as it has no PREVIEW_HOST_SUFFIX.'
   if (preview?.source === 'ci') {
     return `The Project's CI deployed a Preview from an older commit (${preview.sha ? short(preview.sha) : 'unknown'}), so it may be deploying the head${headText} now: call read_work_item again in a minute, up to three times. If none comes, ${build}`
   }

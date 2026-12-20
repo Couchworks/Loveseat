@@ -79,14 +79,19 @@ export async function attachmentUpload(
   }
 }
 
-export function previewUrlOf(artifacts: ArtifactsConfig, previewDomain: string, projectKey: string, branch: string) {
+export function previewUrlOf(
+  artifacts: ArtifactsConfig,
+  previewHostSuffix: string,
+  projectKey: string,
+  branch: string,
+) {
   const { protocol, port } = new URL(artifacts.url)
-  return `${protocol}//${previewHost(projectKey, branch, previewDomain)}${port ? `:${port}` : ''}/`
+  return `${protocol}//${previewHost(projectKey, branch, previewHostSuffix)}${port ? `:${port}` : ''}/`
 }
 
 /** A token for every file of a branch's preview site, the URL to PUT them under, and where the site then answers. */
 export async function previewUpload(
-  artifacts: ArtifactsConfig & { previewDomain: string },
+  artifacts: ArtifactsConfig & { previewHostSuffix: string },
   projectKey: string,
   branch: string,
   now = Date.now(),
@@ -100,6 +105,6 @@ export async function previewUpload(
   return {
     uploadUrl: `${artifacts.workerUrl}/upload/${key}`,
     token,
-    previewUrl: previewUrlOf(artifacts, artifacts.previewDomain, projectKey, branch),
+    previewUrl: previewUrlOf(artifacts, artifacts.previewHostSuffix, projectKey, branch),
   }
 }

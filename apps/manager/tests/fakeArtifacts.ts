@@ -17,5 +17,5 @@ export function fakeArtifacts(publicUrl = 'https://artifacts.test') {
 export const artifactsEnv = {
   ARTIFACTS_URL: 'https://artifacts.test',
   ARTIFACTS_SIGNING_SECRET: 'test-signing-secret',
-  PREVIEW_DOMAIN: 'preview.test',
+  PREVIEW_HOST_SUFFIX: '.preview.test',
 }
