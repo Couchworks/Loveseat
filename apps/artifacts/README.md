@@ -33,20 +33,20 @@ PREVIEW_HOST_SUFFIX=.localhost
 
 ## Deploy
 
-`wrangler.toml` serves attachments from the `tnrd.net` zone and previews from the `christiaanbloemendaal.nl` zone (both Cloudflare Free plan). Previews need a wildcard DNS record, which `tnrd.net` can't have because it hosts other things. Universal SSL covers one level of subdomain, so previews sit at `https://<branchSlug>--<project>-preview.christiaanbloemendaal.nl/`. A host on that suffix only ever serves a preview, and one without `--` gets a 404. From `apps/artifacts`:
+`wrangler.toml` deploys to the `christiaanbloemendaal.nl` zone (Cloudflare Free plan). Universal SSL covers one level of subdomain, so previews sit at `https://<branchSlug>--<project>-preview.christiaanbloemendaal.nl/`. A host on that suffix only ever serves a preview, and one without `--` gets a 404. From `apps/artifacts`:
 
 1. Sign in: `pnpm exec wrangler login`.
 2. Create the bucket: `pnpm exec wrangler r2 bucket create loveseat-artifacts`.
-3. Artifacts host: `artifacts.tnrd.net` is a Workers Custom Domain, so the deploy creates its DNS record and certificate.
+3. Artifacts host: `artifacts.christiaanbloemendaal.nl` is a Workers Custom Domain, so the deploy creates its DNS record and certificate.
 4. Previews: on `christiaanbloemendaal.nl`, add a proxied (orange cloud) DNS record `*`, `AAAA` to `100::`, for the route `*-preview.christiaanbloemendaal.nl/*`. Explicit records still win over the wildcard.
 5. Set the secret: `pnpm exec wrangler secret put ARTIFACTS_SIGNING_SECRET` and paste the value from `openssl rand -hex 32`.
 6. Deploy: `pnpm --filter @loveseat/artifacts deploy`. `pnpm build` only does a dry run.
-7. Check: `curl https://artifacts.tnrd.net/` answers `Loveseat artifacts`.
+7. Check: `curl https://artifacts.christiaanbloemendaal.nl/` answers `Loveseat artifacts`.
 
 Then, in the manager's `deploy/.env`:
 
 ```sh
-ARTIFACTS_URL=https://artifacts.tnrd.net
+ARTIFACTS_URL=https://artifacts.christiaanbloemendaal.nl
 ARTIFACTS_SIGNING_SECRET=<the same value>
 PREVIEW_HOST_SUFFIX=-preview.christiaanbloemendaal.nl
 ```
