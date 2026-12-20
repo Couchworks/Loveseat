@@ -193,7 +193,7 @@ Showcase's headless browser can't sign in, so give it a service token:
    PREVIEW_ACCESS_CLIENT_SECRET=<client secret>
    ```
 
-Before each Showcase Run, the manager sends the token to that Work Item's preview host and passes the `CF_Authorization` cookie Access returns to the Run's browser. The token itself never enters a worker container, and the cookie is only sent to that one host. A preview deployed by the Project's CI is not behind this Access application and needs nothing.
+Showcase Runs, and no other Phase, get the token. Their browser adds it to requests for preview hosts only, so the sites a preview loads fonts or scripts from never see it, and it is redacted from transcripts. Access gives service tokens no cookie, which is why the token itself has to go to the Run. Give it nothing but the Service Auth policy on the previews application. A preview deployed by the Project's CI is not behind this Access application and needs nothing.
 
 ## Update
 

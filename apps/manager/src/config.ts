@@ -139,7 +139,7 @@ export type ArtifactsConfig = {
   signingSecret: string
   /** Previews answer at `<branch slug>--<project><previewHostSuffix>`; null turns uploaded previews off. */
   previewHostSuffix: string | null
-  /** A Cloudflare Access service token for previews behind Access; Showcase gets a cookie made with it. */
+  /** A Cloudflare Access service token for previews behind Access, which Showcase Runs send to preview hosts. */
   previewAccess: PreviewAccess | null
 }
 
