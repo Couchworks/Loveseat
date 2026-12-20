@@ -38,7 +38,15 @@ export function WorkItemsTable({
                   {item.key}
                 </Link>
               </TableCell>
-              <TableCell className="max-w-96 truncate">{item.title}</TableCell>
+              <TableCell className="max-w-96">
+                <Link
+                  to="/work-items/$workItemKey"
+                  params={{ workItemKey: item.key }}
+                  className="block truncate underline-offset-4 hover:underline"
+                >
+                  {item.title}
+                </Link>
+              </TableCell>
               {showProject && (
                 <TableCell className="hidden sm:table-cell">
                   <Link
