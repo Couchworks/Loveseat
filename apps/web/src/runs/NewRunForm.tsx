@@ -10,7 +10,6 @@ import { api } from '@/lib/api'
 import { modelOptions } from '@/lib/modelOptions'
 import { configQuery } from '@/lib/queries'
 import { runnersQuery } from '@/lib/runnerQueries'
-import { runsQuery } from '@/lib/runQueries'
 import { vendorNames } from '@/lib/vendors'
 
 export function NewRunForm() {
@@ -33,7 +32,7 @@ export function NewRunForm() {
   const starting = useMutation({
     mutationFn: () => api('POST /api/runs', { body: { runnerId: Number(chosenRunner), repo, branch, model, prompt } }),
     onSuccess: async ({ run }) => {
-      await queryClient.invalidateQueries({ queryKey: runsQuery.queryKey })
+      await queryClient.invalidateQueries({ queryKey: ['runs'] })
       await navigate({ to: '/runs/$runId', params: { runId: String(run.id) } })
     },
   })

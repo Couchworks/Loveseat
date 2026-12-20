@@ -1,7 +1,7 @@
 import type { Run, RunEvent } from '@loveseat/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { runQuery, runsQuery } from './runQueries'
+import { activeRunsQuery, runQuery, runsQuery } from './runQueries'
 
 // The server replays stored events and then streams live ones; on a reconnect EventSource sends
 // Last-Event-ID, so the replay resumes after the last event this page has.
@@ -20,6 +20,7 @@ export function useRunStream(runId: number) {
       const run = JSON.parse(message.data) as Run
       queryClient.setQueryData(runQuery(runId).queryKey, (known) => ({ run, attachments: known?.attachments ?? [] }))
       void queryClient.invalidateQueries({ queryKey: runsQuery.queryKey, exact: true })
+      void queryClient.invalidateQueries({ queryKey: activeRunsQuery.queryKey, exact: true })
     })
     source.addEventListener('end', () => {
       source.close()
