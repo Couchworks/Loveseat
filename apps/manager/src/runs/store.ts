@@ -1,5 +1,5 @@
 import type { CreateRunRequest, Run, RunEvent, TranscriptEntry } from '@loveseat/shared'
-import { and, asc, desc, eq, gt, inArray, max } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, lt, max } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { runEvents, runners, runs, workItems, type RunRow } from '../db/schema.ts'
 
@@ -39,7 +39,23 @@ const toRun = ({ run, runnerName, workItemKey }: RunJoined): Run => ({
   endedAt: run.endedAt,
 })
 
-export const listRuns = (db: Db) => withRunnerName(db).orderBy(desc(runs.id)).limit(200).all().map(toRun)
+const runsPageSize = 50
+const activeStatuses: RunRow['status'][] = ['queued', 'running']
+
+// Keyset on the id, which only grows: a Run created between two page reads can't shift the older pages.
+export function listRuns(db: Db, before?: number) {
+  const rows = withRunnerName(db)
+    .where(before ? lt(runs.id, before) : undefined)
+    .orderBy(desc(runs.id))
+    .limit(runsPageSize + 1)
+    .all()
+    .map(toRun)
+  const page = rows.slice(0, runsPageSize)
+  return { runs: page, nextCursor: rows.length > runsPageSize ? page[page.length - 1].id : null }
+}
+
+export const activeRuns = (db: Db) =>
+  withRunnerName(db).where(inArray(runs.status, activeStatuses)).orderBy(desc(runs.id)).all().map(toRun)
 
 export const runsOfWorkItem = (db: Db, workItemId: number) =>
   withRunnerName(db).where(eq(runs.workItemId, workItemId)).orderBy(desc(runs.id)).all().map(toRun)
@@ -64,7 +80,7 @@ export const activeRunsOfWorkItem = (db: Db, workItemId: number) =>
   db
     .select()
     .from(runs)
-    .where(and(eq(runs.workItemId, workItemId), inArray(runs.status, ['queued', 'running'])))
+    .where(and(eq(runs.workItemId, workItemId), inArray(runs.status, activeStatuses)))
     .all()
 
 export const findRunningRunByToken = (db: Db, mcpTokenHash: string) =>
