@@ -40,7 +40,9 @@ it('creates a Runner and a Run, then streams the stored transcript', async () =>
     costUsd: 0.0412,
   })
 
-  const events = await (await app.request(`/api/runs/${run.id}/events`, { headers: { cookie } })).text()
+  const stream = await app.request(`/api/runs/${run.id}/events`, { headers: { cookie } })
+  expect(stream.headers.get('x-accel-buffering')).toBe('no')
+  const events = await stream.text()
   expect(events.match(/^event: entry$/gm)).toHaveLength(11)
   expect(events).toMatch(/event: status\ndata: .*"status":"succeeded"/)
   expect(events).toMatch(/event: end/)

@@ -10,6 +10,8 @@ import { findRun, listEvents } from './store.ts'
 // sequence numbers means no event is lost or sent twice between the two.
 export function streamRunEvents(c: Context, db: Db, live: Live, runId: number) {
   const resumeAfter = Number(c.req.header('last-event-id') ?? -1)
+  // nginx-style proxies buffer responses unless told not to; Traefik (Pangolin) streams them already.
+  c.header('X-Accel-Buffering', 'no')
 
   return streamSSE(c, async (stream) => {
     const pending: RunStreamMessage[] = []
