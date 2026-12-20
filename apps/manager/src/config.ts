@@ -71,6 +71,8 @@ const envSchema = z
       .regex(/^[.-]([a-z0-9-]+\.)*[a-z0-9-]+$/i, 'Use a suffix that starts with . or -, such as -preview.example.com')
       .or(z.literal(''))
       .default(''),
+    PREVIEW_ACCESS_CLIENT_ID: z.string().default(''),
+    PREVIEW_ACCESS_CLIENT_SECRET: z.string().default(''),
     WORKER_ENV: z
       .string()
       .default('')
@@ -137,7 +139,11 @@ export type ArtifactsConfig = {
   signingSecret: string
   /** Previews answer at `<branch slug>--<project><previewHostSuffix>`; null turns uploaded previews off. */
   previewHostSuffix: string | null
+  /** A Cloudflare Access service token for previews behind Access; Showcase gets a cookie made with it. */
+  previewAccess: PreviewAccess | null
 }
+
+export type PreviewAccess = { clientId: string; clientSecret: string }
 
 const devSecretKey = 'loveseat-development-only-secret'
 
@@ -206,6 +212,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
             workerUrl: (e.WORKER_ARTIFACTS_URL || e.ARTIFACTS_URL).replace(/\/$/, ''),
             signingSecret: e.ARTIFACTS_SIGNING_SECRET,
             previewHostSuffix: e.PREVIEW_HOST_SUFFIX.toLowerCase() || null,
+            previewAccess:
+              e.PREVIEW_ACCESS_CLIENT_ID && e.PREVIEW_ACCESS_CLIENT_SECRET
+                ? { clientId: e.PREVIEW_ACCESS_CLIENT_ID, clientSecret: e.PREVIEW_ACCESS_CLIENT_SECRET }
+                : null,
           }
         : null,
   }

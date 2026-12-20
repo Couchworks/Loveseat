@@ -178,6 +178,23 @@ Then, on the **Projects** page, **New project**: pick a repository the App is in
 
 Showcase needs the artifacts Worker on Cloudflare. Deploy it as `apps/artifacts/README.md` describes, then add `ARTIFACTS_URL`, `ARTIFACTS_SIGNING_SECRET` and `PREVIEW_HOST_SUFFIX` to `deploy/.env` and restart. Projects choose on their settings whether Showcase builds and uploads a preview, waits for a CI deployment, or has none.
 
+### Previews behind Cloudflare Access
+
+To put previews behind a Cloudflare login, add a self-hosted Access application for subdomain `*-preview` on your zone (one label, matching `PREVIEW_HOST_SUFFIX`), with an Allow policy for your people. Leave the artifacts host out: GitHub fetches the screenshots in issue comments without signing in.
+
+Showcase's headless browser can't sign in, so give it a service token:
+
+1. **Zero Trust → Access → Service credentials → Create service token.** Copy the Client ID and Client Secret.
+2. On the previews application, add a policy with action **Service Auth** that includes that service token.
+3. Add both to `deploy/.env` and restart:
+
+   ```sh
+   PREVIEW_ACCESS_CLIENT_ID=<client id>.access
+   PREVIEW_ACCESS_CLIENT_SECRET=<client secret>
+   ```
+
+Before each Showcase Run, the manager sends the token to that Work Item's preview host and passes the `CF_Authorization` cookie Access returns to the Run's browser. The token itself never enters a worker container, and the cookie is only sent to that one host. A preview deployed by the Project's CI is not behind this Access application and needs nothing.
+
 ## Update
 
 ```sh
