@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Badge } from '@/components/ui/Badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { momentOf } from '@/lib/format'
+import { DeleteProjectDialog } from '@/projects/DeleteProjectDialog'
 
 export function ProjectsTable({
   projects,
@@ -22,6 +23,9 @@ export function ProjectsTable({
             <TableHead>Label</TableHead>
             <TableHead className="hidden md:table-cell">Default Runner</TableHead>
             <TableHead className="hidden md:table-cell">Added</TableHead>
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -50,6 +54,9 @@ export function ProjectsTable({
               </TableCell>
               <TableCell className="hidden md:table-cell">{runnerNameOf(project.defaultRunnerId)}</TableCell>
               <TableCell className="hidden whitespace-nowrap md:table-cell">{momentOf(project.createdAt)}</TableCell>
+              <TableCell className="text-right">
+                <DeleteProjectDialog compact project={project} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

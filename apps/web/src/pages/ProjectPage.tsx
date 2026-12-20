@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { Loading } from '@/components/Loading'
 import { Problem } from '@/components/Problem'
@@ -15,6 +16,7 @@ import { WorkItemsTable } from '@/workItems/WorkItemsTable'
 export function ProjectPage({ projectKey }: { projectKey: string }) {
   const project = useQuery(projectQuery(projectKey)).data?.project
   const workItems = useQuery(projectWorkItemsQuery(projectKey))
+  const navigate = useNavigate()
   return (
     <Page
       title={projectKey}
@@ -23,7 +25,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
         project && (
           <>
             <EditProjectDialog project={project} />
-            <DeleteProjectDialog project={project} workItemCount={workItems.data?.workItems.length ?? 0} />
+            <DeleteProjectDialog project={project} onDeleted={() => navigate({ to: '/projects' })} />
           </>
         )
       }
