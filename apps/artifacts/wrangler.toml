@@ -1,17 +1,18 @@
-# Production config for the tnrd.net zone; see README.md in this folder.
+# Production config: attachments on tnrd.net, previews on christiaanbloemendaal.nl; see README.md in this folder.
 name = "loveseat-artifacts"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
 send_metrics = false
-# Universal SSL covers *.tnrd.net but not *.preview.tnrd.net, so previews sit one level deep.
+# Previews need a wildcard DNS record, which only christiaanbloemendaal.nl can have. Universal SSL covers one
+# level of subdomain, so previews sit one level deep.
 routes = [
   { pattern = "artifacts.tnrd.net", custom_domain = true },
-  { pattern = "*-preview.tnrd.net/*", zone_name = "tnrd.net" },
+  { pattern = "*-preview.christiaanbloemendaal.nl/*", zone_name = "christiaanbloemendaal.nl" },
 ]
 
 [vars]
-PREVIEW_HOST_SUFFIX = "-preview.tnrd.net"
+PREVIEW_HOST_SUFFIX = "-preview.christiaanbloemendaal.nl"
 
 # ARTIFACTS_SIGNING_SECRET is a secret: wrangler secret put ARTIFACTS_SIGNING_SECRET
 
