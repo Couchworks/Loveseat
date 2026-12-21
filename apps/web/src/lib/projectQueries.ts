@@ -16,3 +16,9 @@ export const projectQuery = (key: string) =>
     queryKey: ['projects', key],
     queryFn: () => api('GET /api/projects/:key', { params: { key } }),
   })
+
+// Reads every installation and repo from GitHub, so only the New Project form asks for it.
+export const githubReposQuery = queryOptions({
+  queryKey: ['github', 'refresh'],
+  queryFn: () => api('POST /api/github/refresh'),
+})
