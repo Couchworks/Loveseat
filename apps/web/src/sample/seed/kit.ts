@@ -19,12 +19,13 @@ import {
   type RunStatus,
   type Runner,
   type Severity,
+  type TranscriptEntry,
   type WorkItem,
   type WorkItemStatus,
 } from '@loveseat/shared'
 import { ago } from '../time'
 import type { SampleWorkItem } from '../types'
-import { transcriptOf } from './transcripts'
+import { numbered, transcriptOf } from './transcripts'
 
 export type RunSpec = {
   runnerId: number
@@ -44,6 +45,8 @@ export type RunSpec = {
   model?: string
   error?: string | null
   summary?: string
+  /** Replaces the transcript made up from its status. */
+  transcript?: TranscriptEntry[]
 }
 
 export type FindingSpec = {
@@ -75,6 +78,7 @@ export type ItemRunSpec = {
   findings?: FindingSpec[]
   question?: QuestionSpec
   attachments?: AttachmentSpec[]
+  transcript?: TranscriptEntry[]
 }
 
 export type PhaseSpec = {
@@ -161,7 +165,12 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       endedAt: active ? null : ago(spec.ago - 0.1 - minutes),
     }
     runs.push(made)
-    events.set(made.id, transcriptOf(made, spec.summary ?? 'Done: the change is in and the tests pass.'))
+    events.set(
+      made.id,
+      spec.transcript
+        ? numbered(made, spec.transcript)
+        : transcriptOf(made, spec.summary ?? 'Done: the change is in and the tests pass.'),
+    )
     return made
   }
 
@@ -243,7 +252,12 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       part: runSpec.part ?? null,
       error: runSpec.error,
       summary: runSpec.contribution?.markdown.split('\n')[0].replace(/^#+\s*/, ''),
+      transcript: runSpec.transcript,
     })
+    // As the manager words it; done() renumbers the Run.
+    if (status === 'failed' && phase.status === 'failed' && !spec.waitReason) {
+      workItem.waitReason = `Run ${madeRun.id} of the ${runSpec.role} failed: ${runSpec.error}`
+    }
     const at = madeRun.endedAt ?? madeRun.createdAt
     if (runSpec.contribution) {
       const contribution: Contribution = {
@@ -302,6 +316,8 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
     const runsById = order.map((one) => ({ ...one, id: runIdOf(one.id) }))
     const eventsById = new Map([...events].map(([old, list]) => [runIdOf(old), list]))
     for (const made of items) {
+      const { workItem } = made
+      workItem.waitReason &&= workItem.waitReason.replace(/^Run (\d+) /, (_, old) => `Run ${runIdOf(Number(old))} `)
       for (const list of [made.contributions, made.findings, made.attachments]) {
         for (const row of list) row.runId = runIdOf(row.runId)
       }

@@ -14,6 +14,8 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
   const headShas = new Map<number, string>()
   /** Logins listed here can only read; everyone else can write. */
   const readers = new Set<string>()
+  /** Default-branch files by `<repo>:<path>`: an Error is thrown when read, and a missing key is no file. */
+  const files = new Map<string, string | Error>()
   let nextId = 1000
 
   const client: GitHubClient = {
@@ -42,6 +44,11 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
       log(`squash-merged ${ref.repo}#${number}: ${title}`)
     },
     canWrite: async (_repo, login) => !readers.has(login),
+    defaultBranchFile: async ({ repo }, path) => {
+      const file = files.get(`${repo}:${path}`)
+      if (file instanceof Error) throw file
+      return file ?? null
+    },
   }
-  return { client, comments, merges, mergeableStates, headShas, readers }
+  return { client, comments, merges, mergeableStates, headShas, readers, files }
 }

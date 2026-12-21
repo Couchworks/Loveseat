@@ -98,5 +98,22 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
         throw error
       }
     },
+
+    async defaultBranchFile({ installationId, repo }, path) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      try {
+        // No ref, so GitHub reads the default branch.
+        const { data } = await octokit.request('GET /repos/{owner}/{repo}/contents/{path}', {
+          ...split(repo),
+          path,
+          mediaType: { format: 'raw' },
+        })
+        if (typeof data !== 'string') throw new Error(`${path} in ${repo} is not a file.`)
+        return data
+      } catch (error) {
+        if ((error as { status?: number }).status === 404) return null
+        throw error
+      }
+    },
   }
 }

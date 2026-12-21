@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import type { ContainerSpec, DockerClient } from '../src/executor/docker.ts'
+import { buildOutput } from '../src/executor/buildOutput.ts'
+import type { ContainerSpec, DockerClient, ImageBuild, ImageFacts } from '../src/executor/docker.ts'
 
 const linesOf = (name: string) =>
   readFileSync(new URL(`../../../worker/stub/${name}`, import.meta.url), 'utf8')
@@ -12,9 +13,20 @@ export const codexFixtureLines = linesOf('codex-transcript.jsonl')
 /** `hold` keeps the container running after its lines, as a real agent does while it calls tools. */
 type Script = { lines: string[]; exitCode?: number; hold?: Promise<void> }
 
-export function fakeDocker(script: (spec: ContainerSpec) => Script = () => ({ lines: fixtureLines })) {
+/** `hold` keeps the build running; `user` overrides the built image's last USER line. */
+export type BuildScript = { output?: string[]; error?: string; user?: string; hold?: Promise<void> }
+
+const lastUserOf = (dockerfile: string) => [...dockerfile.matchAll(/^USER\s+(\S+)/gm)].at(-1)?.[1] ?? 'root'
+
+export function fakeDocker(
+  script: (spec: ContainerSpec) => Script = () => ({ lines: fixtureLines }),
+  { build = () => ({}) }: { build?: (build: ImageBuild) => BuildScript } = {},
+) {
   const started: ContainerSpec[] = []
   const removedVolumes: string[] = []
+  /** Images by tag or ID. Any other name, but a project image's, is a worker image with the ID `sha256:<name>`. */
+  const images = new Map<string, ImageFacts>()
+  const builds: ImageBuild[] = []
   const client: DockerClient = {
     async start(spec) {
       started.push(spec)
@@ -40,6 +52,25 @@ export function fakeDocker(script: (spec: ContainerSpec) => Script = () => ({ li
     removeVolume: async (name) => {
       removedVolumes.push(name)
     },
+    inspectImage: async (name) =>
+      images.get(name) ??
+      (name.startsWith('loveseat-project-') ? null : { id: `sha256:${name}`, labels: {}, user: 'worker' }),
+    async buildImage(request) {
+      builds.push(request)
+      const { output: lines = [], error, user, hold = Promise.resolve() } = build(request)
+      const output = buildOutput()
+      for (const line of lines) output.add(line)
+      const aborted = new Promise<void>((_, reject) =>
+        request.signal.addEventListener('abort', () => reject(output.failure('The build was aborted.'))),
+      )
+      await Promise.race([hold, aborted])
+      if (error) throw output.failure(error)
+      const id = `sha256:build-${builds.length}`
+      const image = { id, labels: request.labels, user: user ?? lastUserOf(request.dockerfile) }
+      images.set(request.tag, image)
+      images.set(id, image)
+      return { id }
+    },
   }
-  return { client, started, removedVolumes }
+  return { client, started, removedVolumes, images, builds }
 }

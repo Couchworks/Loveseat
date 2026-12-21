@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline'
 import { PassThrough } from 'node:stream'
 import Docker from 'dockerode'
 import type { DockerClient, OutputLine } from './docker.ts'
+import { buildWithDockerode } from './dockerodeBuild.ts'
 import { lineQueue } from './lineQueue.ts'
 
 const ignoreMissing = (error: { statusCode?: number }) => {
@@ -67,5 +68,15 @@ export function dockerodeClient(docker = new Docker()): DockerClient {
         .getVolume(name)
         .remove()
         .then(() => undefined, ignoreMissing),
+    async inspectImage(name) {
+      try {
+        const { Id, Config } = await docker.getImage(name).inspect()
+        return { id: Id, labels: Config.Labels ?? {}, user: Config.User ?? '' }
+      } catch (error) {
+        if ((error as { statusCode?: number }).statusCode === 404) return null
+        throw error
+      }
+    },
+    buildImage: (build) => buildWithDockerode(docker, build),
   }
 }

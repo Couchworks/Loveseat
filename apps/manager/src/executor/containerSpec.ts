@@ -20,6 +20,7 @@ function forwardEnv(vendor: Vendor, token: string, config: Config): Record<strin
 export function containerSpecOf(
   run: RunRow,
   runner: RunnerRow,
+  image: string,
   forwardToken: string | null,
   runEnv: Record<string, string>,
   config: Config,
@@ -38,7 +39,7 @@ export function containerSpecOf(
   if (forwardToken) Object.assign(env, forwardEnv(runner.vendor, forwardToken, config))
   return {
     name: `loveseat-run-${run.id}`,
-    image: config.workerImages[runner.vendor],
+    image,
     env,
     labels: { [runLabel]: String(run.id) },
     volume: runner.volumeName ? { name: runner.volumeName, target: homeOf[runner.vendor] } : null,

@@ -30,6 +30,7 @@ it("writes the effort of the Run's Level and the forwarder into Codex's config, 
   const spec = containerSpecOf(
     run,
     runner,
+    config.workerImages.codex,
     'loveseat_fwd_token',
     { LOVESEAT_MCP_URL: config.workerMcpUrl, LOVESEAT_RUN_TOKEN: 't' },
     config,
