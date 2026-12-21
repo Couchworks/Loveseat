@@ -2,7 +2,12 @@ import type { Installation, Project } from '@loveseat/shared'
 import { describe, expect, it } from 'vitest'
 import { repoGroups } from './repoGroups'
 
-const installation = (id: number, account: string, repos: string[]): Installation => ({ id, account, repos })
+const installation = (id: number, account: string, repos: string[], archived: string[] = []): Installation => ({
+  id,
+  account,
+  repos,
+  archived,
+})
 
 const project = (key: string, repo: string): Project => ({
   id: 1,
@@ -56,5 +61,13 @@ describe('repoGroups', () => {
   it('leaves repos without a Project unmarked', () => {
     const groups = repoGroups([installation(1, 'acme', ['acme/docs'])], [project('ACME', 'acme/storefront')])
     expect(notes(groups)['acme/docs']).toBeUndefined()
+  })
+
+  it('leaves archived repos out, and an installation with only archived repos', () => {
+    const groups = repoGroups(
+      [installation(1, 'acme', ['acme/docs', 'acme/old'], ['acme/old']), installation(2, 'zed', ['zed/x'], ['zed/x'])],
+      [],
+    )
+    expect(groups.map((group) => group.options.map((option) => option.value))).toEqual([['acme/docs']])
   })
 })

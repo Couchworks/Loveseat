@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { fakeGitHub } from './fakeGitHub.ts'
 import { signIn, testApp } from './testApp.ts'
 
-const installation = { id: 7, account: 'octo-org', repos: ['octo-org/web'] }
+const installation = { id: 7, account: 'octo-org', repos: ['octo-org/old', 'octo-org/web'], archived: ['octo-org/old'] }
 
 it('answers the stored installations at once, and reads GitHub only when asked to refresh', async () => {
   const { app } = testApp({}, undefined, fakeGitHub([installation]).client)

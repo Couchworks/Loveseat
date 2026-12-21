@@ -32,6 +32,7 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const installations = (github.data ?? storedGitHub())?.installations ?? []
   const projects = useQuery(projectsQuery).data?.projects ?? []
   const groups = repoGroups(installations, projects)
+  const installed = installations.flatMap((installation) => installation.repos)
   const repos = groups.flatMap((group) => group.options.map((option) => option.value))
   const runners = useQuery(runnersQuery).data?.runners ?? []
   const [repo, setRepo] = useState('')
@@ -40,7 +41,8 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const [label, setLabel] = useState('loveseat')
   const [runnerId, setRunnerId] = useState('')
   const [previews, setPreviews] = useState<ProjectPreviews>('build')
-  const chosenRepo = repo || repos[0] || ''
+  // The refresh can archive the repo picked from the stored list.
+  const chosenRepo = repos.includes(repo) ? repo : (repos[0] ?? '')
   const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
   const chosenRepoProjects = projectsOfRepo(projects, chosenRepo)
 
@@ -71,11 +73,20 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
 
   if (repos.length === 0 && github.isError) return <Problem error={github.error} />
 
-  if (repos.length === 0) {
+  if (installed.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
         The GitHub App is not installed on any repository yet. Install it from the App&apos;s page on GitHub, then open
         this again.
+      </p>
+    )
+  }
+
+  if (repos.length === 0) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        Every repository the GitHub App is installed on is archived on GitHub. Unarchive one, or install the App on
+        another, then open this again.
       </p>
     )
   }
@@ -86,7 +97,14 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
         id="project-repo"
         label="Repository"
         hintId={chosenRepoProjects.length > 0 ? repoHintId : undefined}
-        hint={<RepoProjectsHint id={repoHintId} projects={chosenRepoProjects} repo={chosenRepo} label={label} />}
+        hint={
+          <>
+            <RepoProjectsHint id={repoHintId} projects={chosenRepoProjects} repo={chosenRepo} label={label} />
+            {repos.length < installed.length && (
+              <p className="text-muted-foreground text-xs">Repositories archived on GitHub aren&apos;t listed.</p>
+            )}
+          </>
+        }
       >
         <SearchableDropdown
           groups={groups}

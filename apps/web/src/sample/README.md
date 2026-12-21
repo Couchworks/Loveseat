@@ -19,6 +19,7 @@
 | Runners 1 to 4     | Claude on an API key, Claude on a subscription (signed in), Codex on a subscription (signed out), Codex on an API key                                                                   |
 | Runs               | More than 50, so the Runs page pages; the Work Items' Runs plus 16 started by hand, newest queued and running                                                                           |
 | New project dialog | 14 repositories in two installations (acme, northwind), grouped; acme/storefront and acme/docs marked with their Project. Try `bill`, `api`, `north`; pick acme/storefront for the hint |
+| acme/legacy-site   | Archived on GitHub, so New project's Repository picker leaves it out and says so                                                                                                        |
 
 Every transcript entry kind shows in a finished Claude Run; a Codex Run shows `Shell` calls.
 

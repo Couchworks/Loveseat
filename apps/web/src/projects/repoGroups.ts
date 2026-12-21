@@ -1,4 +1,4 @@
-import type { Installation, Project } from '@loveseat/shared'
+import { openRepos, type Installation, type Project } from '@loveseat/shared'
 import type { OptionGroup } from '@/components/SearchableDropdown'
 
 // The manager compares repos without case.
@@ -13,10 +13,11 @@ const noteFor = (projects: Project[]) => {
 
 export function repoGroups(installations: Installation[], projects: Project[]): OptionGroup[] {
   return installations
-    .filter((installation) => installation.repos.length > 0)
-    .map((installation) => ({
-      label: installation.account || installation.repos[0].split('/')[0],
-      options: installation.repos.map((repo) => ({
+    .map((installation) => ({ installation, repos: openRepos(installation) }))
+    .filter(({ repos }) => repos.length > 0)
+    .map(({ installation, repos }) => ({
+      label: installation.account || repos[0].split('/')[0],
+      options: repos.map((repo) => ({
         value: repo,
         label: repo,
         note: noteFor(projectsOfRepo(projects, repo)),

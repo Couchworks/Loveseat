@@ -1,0 +1,1 @@
+ALTER TABLE `installations` ADD `archived` text DEFAULT '[]' NOT NULL;

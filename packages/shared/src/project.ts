@@ -65,8 +65,16 @@ export const installationSchema = z.object({
   id: z.number().int(),
   account: z.string(),
   repos: z.array(z.string()),
+  /** The repos GitHub reports as archived: read-only, so no Project can be made on them. */
+  archived: z.array(z.string()),
 })
 export type Installation = z.infer<typeof installationSchema>
+
+export const isArchived = (installation: Installation, repo: string) =>
+  installation.archived.some((archived) => archived.toLowerCase() === repo.toLowerCase())
+
+export const openRepos = (installation: Installation) =>
+  installation.repos.filter((repo) => !isArchived(installation, repo))
 
 export const githubResponseSchema = z.object({
   configured: z.boolean(),

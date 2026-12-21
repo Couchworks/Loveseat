@@ -48,6 +48,19 @@ export const installed = () => ({
   sender: { login: 'octo', type: 'User' },
 })
 
+export const installationRepositories = (added: string[], removed: string[]) => {
+  const repositories = (names: string[]) =>
+    names.map((name, index) => ({ id: index + 10, name: name.split('/')[1], full_name: name, private: false }))
+  return {
+    action: 'added',
+    installation,
+    repository_selection: 'selected',
+    repositories_added: repositories(added),
+    repositories_removed: repositories(removed),
+    sender: { login: 'octo', type: 'User' },
+  }
+}
+
 export const issue = { number: 7, title: 'Add a dark mode', body: 'The site needs a dark mode.', labels: [] }
 
 export const labeled = (label = 'loveseat') => ({
