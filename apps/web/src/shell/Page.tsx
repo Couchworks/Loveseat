@@ -14,9 +14,11 @@ export function Page({
   actions?: ReactNode
   children: ReactNode
 }) {
+  const sample = import.meta.env.MODE === 'sample'
+
   useEffect(() => {
-    document.title = import.meta.env.MODE === 'sample' ? `${title} · Loveseat preview` : `${title} · Loveseat`
-  }, [title])
+    document.title = sample ? `${title} · Loveseat preview` : `${title} · Loveseat`
+  }, [sample, title])
 
   return (
     <>
@@ -24,12 +26,8 @@ export function Page({
         <SidebarTrigger className="-ml-1" aria-label="Show or hide the navigation" />
         <span aria-hidden className="bg-border mr-1 h-4 w-px" />
         <Breadcrumbs crumbs={[...crumbs, { label: title }]} />
-        {import.meta.env.MODE === 'sample' && <SampleMarker className="ml-auto" />}
-        {actions && (
-          <div className={`flex shrink-0 items-center gap-2 ${import.meta.env.MODE === 'sample' ? '' : 'ml-auto'}`}>
-            {actions}
-          </div>
-        )}
+        {sample && <SampleMarker className="ml-auto" />}
+        {actions && <div className={`flex shrink-0 items-center gap-2 ${sample ? '' : 'ml-auto'}`}>{actions}</div>}
       </header>
       <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 p-4 md:p-6">
         <h1 tabIndex={-1} className="font-heading text-xl font-medium outline-none md:text-2xl">
