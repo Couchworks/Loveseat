@@ -5,8 +5,9 @@ ARG GH_VERSION=2.108.0
 ARG PLAYWRIGHT_VERSION=1.65.0
 ARG PLAYWRIGHT_MCP_VERSION=0.0.86
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl \
- && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends git git-lfs ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && git lfs install --system
 RUN curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${TARGETARCH}.tar.gz" \
     | tar -xz -C /tmp \
  && mv "/tmp/gh_${GH_VERSION}_linux_${TARGETARCH}/bin/gh" /usr/local/bin/gh \

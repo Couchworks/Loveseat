@@ -2,8 +2,9 @@
 #   docker build -t loveseat-worker-stub -f worker/stub/Dockerfile worker
 # It plays Claude Code or Codex, as LOVESEAT_VENDOR says, so one image serves both vendors' Runners.
 FROM node:22-slim
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl \
- && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends git git-lfs ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && git lfs install --system
 RUN useradd -m worker && mkdir /work /claude /codex && chown worker /work /claude /codex
 COPY entrypoint.sh /usr/local/bin/loveseat-entrypoint
 COPY run-claude.sh /usr/local/bin/loveseat-run-claude
