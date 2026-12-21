@@ -1,10 +1,9 @@
-import { isRunActive } from '@loveseat/shared'
 import { useQuery } from '@tanstack/react-query'
 import { EmptyState } from '@/components/EmptyState'
 import { Loading } from '@/components/Loading'
 import { WaitingOnYou } from '@/home/WaitingOnYou'
 import { HomeSection } from '@/home/HomeSection'
-import { runsQuery } from '@/lib/runQueries'
+import { activeRunsQuery } from '@/lib/runQueries'
 import { inboxQuery, workItemsQuery } from '@/lib/workItemQueries'
 import { RunsTable } from '@/runs/RunsTable'
 import { RunnersToSignIn } from '@/inbox/RunnersToSignIn'
@@ -14,9 +13,8 @@ import { WorkItemsTable } from '@/workItems/WorkItemsTable'
 export function HomePage() {
   const inboxData = useQuery(inboxQuery).data
   const inbox = inboxData?.items
-  const runs = useQuery(runsQuery).data?.runs
   const workItems = useQuery(workItemsQuery).data?.workItems
-  const active = runs?.filter((run) => isRunActive(run.status))
+  const active = useQuery(activeRunsQuery).data?.runs
 
   return (
     <Page title="Home">

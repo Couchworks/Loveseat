@@ -69,8 +69,18 @@ export type Attachment = z.infer<typeof attachmentSchema>
 export const runResponseSchema = z.object({ run: runSchema, attachments: z.array(attachmentSchema) })
 export type RunResponse = z.infer<typeof runResponseSchema>
 
-export const runsResponseSchema = z.object({ runs: z.array(runSchema) })
+export const runsQuerySchema = z.object({ before: z.coerce.number().int().positive().optional() })
+export type RunsQuery = z.infer<typeof runsQuerySchema>
+
+export const runsResponseSchema = z.object({
+  runs: z.array(runSchema),
+  /** The `before` of the next, older page; null when no older Run exists. */
+  nextCursor: z.number().int().nullable(),
+})
 export type RunsResponse = z.infer<typeof runsResponseSchema>
+
+export const activeRunsResponseSchema = z.object({ runs: z.array(runSchema) })
+export type ActiveRunsResponse = z.infer<typeof activeRunsResponseSchema>
 
 export const runStreamMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('entry'), event: runEventSchema }),

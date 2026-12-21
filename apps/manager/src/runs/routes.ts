@@ -1,13 +1,19 @@
-import { createRunRequestSchema, type RunResponse, type RunsResponse } from '@loveseat/shared'
+import {
+  createRunRequestSchema,
+  runsQuerySchema,
+  type ActiveRunsResponse,
+  type RunResponse,
+  type RunsResponse,
+} from '@loveseat/shared'
 import { Hono } from 'hono'
 import { attachmentsOfRun } from '../artifacts/attachments.ts'
 import type { AuthEnv } from '../auth/requireUser.ts'
 import type { Db } from '../db/index.ts'
 import type { Executor } from '../executor/executor.ts'
 import { findRunner } from '../runners/store.ts'
-import { idParam, jsonBody } from '../validation.ts'
+import { idParam, jsonBody, queryParams } from '../validation.ts'
 import type { Live } from './live.ts'
-import { createRun, findRun, listRuns } from './store.ts'
+import { activeRuns, createRun, findRun, listRuns } from './store.ts'
 import { streamRunEvents } from './stream.ts'
 
 export function runRoutes(db: Db, executor: Executor, live: Live) {
@@ -15,7 +21,10 @@ export function runRoutes(db: Db, executor: Executor, live: Live) {
   const notFound = { error: 'not found' } as const
   const responseOf = (id: number): RunResponse => ({ run: findRun(db, id)!, attachments: attachmentsOfRun(db, id) })
 
-  routes.get('/', (c) => c.json<RunsResponse>({ runs: listRuns(db) }))
+  routes.get('/', queryParams(runsQuerySchema), (c) => c.json<RunsResponse>(listRuns(db, c.req.valid('query').before)))
+
+  // Above `/:id`, which would otherwise take `active` as an id and answer 404.
+  routes.get('/active', (c) => c.json<ActiveRunsResponse>({ runs: activeRuns(db) }))
 
   routes.post('/', jsonBody(createRunRequestSchema), (c) => {
     const request = c.req.valid('json')

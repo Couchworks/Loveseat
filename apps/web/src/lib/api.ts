@@ -11,6 +11,7 @@ export class ApiError extends Error {
 type Options<R extends ApiRoute> = {
   params?: Record<string, string | number>
   body?: ApiRoutes[R]['body']
+  query?: ApiRoutes[R]['query']
 }
 
 async function problemOf(response: Response) {
@@ -20,11 +21,14 @@ async function problemOf(response: Response) {
 
 export async function api<R extends ApiRoute>(
   route: R,
-  { params, body }: Options<R> = {},
+  { params, body, query }: Options<R> = {},
 ): Promise<ApiRoutes[R]['response']> {
   const [method, pattern] = route.split(' ')
   const path = pattern.replace(/:(\w+)/g, (_, key: string) => encodeURIComponent(String(params?.[key])))
-  const response = await fetch(path, {
+  const search = new URLSearchParams(
+    Object.entries(query ?? {}).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])),
+  ).toString()
+  const response = await fetch(search ? `${path}?${search}` : path, {
     method,
     headers: { accept: 'application/json', ...(body !== undefined && { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
