@@ -44,7 +44,8 @@ export function createIntake(base: IntakeContext) {
       issueLabeled(context, repo, label, issue),
     issueClosed: (repo: string, issueNumber: number) => issueClosed(context, repo, issueNumber),
     issueReopened: (repo: string, issue: Parameters<typeof issueReopened>[2]) => issueReopened(context, repo, issue),
-    issueEdited: (repo: string, issue: Parameters<typeof issueEdited>[2]) => issueEdited(context, repo, issue),
+    issueEdited: (repo: string, issueNumber: number, changed: Parameters<typeof issueEdited>[3]) =>
+      issueEdited(context, repo, issueNumber, changed),
     issueCommented: (repo: string, issueNumber: number, comment: { body: string; login: string }) =>
       issueCommented(context, repo, issueNumber, comment),
     async idle() {

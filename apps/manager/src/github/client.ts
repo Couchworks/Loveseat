@@ -14,4 +14,6 @@ export type GitHubClient = {
   updateComment(issue: IssueRef, commentId: number, body: string): Promise<void>
   pullRequest(repo: RepoRef, number: number): Promise<PullRequestFacts>
   squashMerge(repo: RepoRef, number: number, title: string): Promise<void>
+  /** Whether `login` has admin, maintain or write permission on the repo. Throws when GitHub can't say. */
+  canWrite(repo: RepoRef, login: string): Promise<boolean>
 }

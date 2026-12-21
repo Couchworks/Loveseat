@@ -4,7 +4,7 @@ import { latestPhaseRun, updatePhaseRun } from '../src/flow/phaseRuns.ts'
 import { runsOfPhaseRun } from '../src/runs/store.ts'
 import { createQuestion } from '../src/workItems/questions.ts'
 import { findWorkItemByKey, setFlow } from '../src/workItems/store.ts'
-import { commented, deliver, deployed, issueEvent, labeled, setUpProject } from './agent.ts'
+import { commented, deliver, deployed, edited, issueEvent, labeled, setUpProject } from './agent.ts'
 import { fakeDocker } from './fakeDocker.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
 import { signIn, testApp } from './testApp.ts'
@@ -45,7 +45,9 @@ it('rejects a delivery with a bad signature', async () => {
 })
 
 it('answers the open Question with a reply on the issue and resumes its Phase', async () => {
-  const { app, db, services } = testApp({}, fakeDocker().client, fakeGitHub().client)
+  const github = fakeGitHub()
+  github.readers.add('reader').add('drive-by')
+  const { app, db, services } = testApp({}, fakeDocker().client, github.client)
   const { send } = await signIn(app)
   await setUpProject(app, send)
   await deliver(app, 'issues', labeled())
@@ -53,7 +55,9 @@ it('answers the open Question with a reply on the issue and resumes its Phase', 
   const asking = askInTriage(db)
 
   await deliver(app, 'issue_comment', commented('Use the brand colours.', 'drive-by', 'NONE'))
-  await deliver(app, 'issue_comment', commented('Use the grey palette.'))
+  expect((await deliver(app, 'issue_comment', commented('Use red.', 'reader', 'MEMBER'))).status).toBe(200)
+  // GitHub can report a writer whose org membership is private as a CONTRIBUTOR.
+  await deliver(app, 'issue_comment', commented('Use the grey palette.', 'octo', 'CONTRIBUTOR'))
   await services.idle()
 
   const read = (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
@@ -82,6 +86,50 @@ it('stops the Work Item when its issue closes: Runs cancelled, Questions closed,
   expect(read.runs.map((run) => run.status)).toEqual(['cancelled'])
   expect(read.questions).toMatchObject([{ answer: null, closedAt: expect.any(String) }])
   expect(((await (await send('GET', '/api/questions')).json()) as QuestionsResponse).questions).toEqual([])
+})
+
+it('ignores a close from someone without write access, but not from a Bot', async () => {
+  const docker = fakeDocker(() => ({ lines: [], hold: new Promise<void>(() => {}) }))
+  const github = fakeGitHub()
+  github.readers.add('reader')
+  const { app, db, services } = testApp({}, docker.client, github.client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  await deliver(app, 'issues', labeled())
+  while (docker.started.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
+  askInTriage(db)
+  const read = async () => (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
+
+  await deliver(app, 'issues', issueEvent('closed', ['loveseat'], { login: 'reader', type: 'User' }))
+  const afterReader = await read()
+  expect(afterReader.workItem.status).not.toBe('closed')
+  expect(afterReader.runs.map((run) => run.status)).not.toContain('cancelled')
+  expect(afterReader.questions).toMatchObject([{ answer: null, closedAt: null }])
+
+  await deliver(app, 'issues', issueEvent('closed', ['loveseat'], { login: 'loveseat[bot]', type: 'Bot' }))
+  await services.idle()
+  expect((await read()).workItem.status).toBe('closed')
+})
+
+it('ignores an edit of the issue from someone without write access', async () => {
+  const github = fakeGitHub()
+  github.readers.add('reader')
+  const { app, services } = testApp({}, fakeDocker().client, github.client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  await deliver(app, 'issues', labeled())
+  await services.idle()
+  const workItem = async () =>
+    ((await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse).workItem
+  const lightMode = { title: 'Add a light mode', body: 'The site needs a light mode.' }
+
+  await deliver(app, 'issues', edited(lightMode, 'reader'))
+  await services.idle()
+  expect(await workItem()).toMatchObject({ title: 'Add a dark mode', body: 'The site needs a dark mode.' })
+
+  await deliver(app, 'issues', edited({ title: 'Add a light mode' }, 'octo', { body: lightMode.body }))
+  await services.idle()
+  expect(await workItem()).toMatchObject({ title: 'Add a light mode', body: 'The site needs a dark mode.' })
 })
 
 it('resumes a closed Work Item at its Phase, waiting at the Gate, on reopen unless the label is gone', async () => {

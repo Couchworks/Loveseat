@@ -59,13 +59,34 @@ export const labeled = (label = 'loveseat') => ({
   sender: { login: 'octo', type: 'User' },
 })
 
-export const issueEvent = (action: 'closed' | 'reopened', labels: string[] = ['loveseat']) => ({
+const writer = { login: 'octo', type: 'User' }
+
+export const issueEvent = (
+  action: 'closed' | 'reopened' | 'edited',
+  labels: string[] = ['loveseat'],
+  sender = writer,
+) => ({
   action,
   issue: { ...issue, labels: labels.map((name) => ({ name })) },
   repository,
   installation,
-  sender: { login: 'octo', type: 'User' },
+  sender,
 })
+
+/** An edit of the issue that changes the fields in `changes`, on top of `issueText`. */
+export const edited = (
+  changes: { title?: string; body?: string },
+  login = 'octo',
+  issueText: { title?: string; body?: string } = {},
+) => {
+  const event = issueEvent('edited', ['loveseat'], { login, type: 'User' })
+  const before = { ...event.issue, ...issueText }
+  return {
+    ...event,
+    issue: { ...before, ...changes },
+    changes: Object.fromEntries(Object.keys(changes).map((key) => [key, { from: before[key as 'title' | 'body'] }])),
+  }
+}
 
 export const deployed = (ref: string, state = 'success') => ({
   action: 'created',

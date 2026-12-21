@@ -16,7 +16,8 @@ export function createApp(config: Config, db: Db, services: Services) {
   app.route('/api', apiRoutes(config, db, services))
   app.route('/mcp', mcpRoutes(db, services.intake))
   app.route('/forward', forwardRoutes(config, services.forwards))
-  if (config.webhookSecret) app.route('/webhooks', webhookRoutes(config.webhookSecret, db, services.intake))
+  if (config.webhookSecret)
+    app.route('/webhooks', webhookRoutes(config.webhookSecret, db, services.intake, services.github))
   serveWeb(app, config.webDist)
   return app
 }
