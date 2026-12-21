@@ -5,13 +5,17 @@ import { Dropdown } from '@/components/Dropdown'
 import { Field } from '@/components/Field'
 import { Loading } from '@/components/Loading'
 import { Problem } from '@/components/Problem'
+import { SearchableDropdown } from '@/components/SearchableDropdown'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
 import { projectPreviewsNames } from '@/lib/flowWords'
 import { githubQuery, githubReposQuery, projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
+import { RepoProjectsHint } from '@/projects/RepoProjectsHint'
+import { projectsOfRepo, repoGroups } from '@/projects/repoGroups'
 
 const noRunner = 'none'
+const repoHintId = 'project-repo-hint'
 
 const keyFrom = (repo: string) =>
   (repo.split('/')[1] ?? '')
@@ -25,7 +29,10 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const storedGitHub = () => queryClient.getQueryData(githubQuery.queryKey)
   const github = useQuery({ ...githubReposQuery, placeholderData: storedGitHub })
   // Placeholder data is dropped once the refresh fails, so fall back to the stored list by hand.
-  const repos = (github.data ?? storedGitHub())?.installations.flatMap((installation) => installation.repos) ?? []
+  const installations = (github.data ?? storedGitHub())?.installations ?? []
+  const projects = useQuery(projectsQuery).data?.projects ?? []
+  const groups = repoGroups(installations, projects)
+  const repos = groups.flatMap((group) => group.options.map((option) => option.value))
   const runners = useQuery(runnersQuery).data?.runners ?? []
   const [repo, setRepo] = useState('')
   const [key, setKey] = useState('')
@@ -35,6 +42,7 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const [previews, setPreviews] = useState<ProjectPreviews>('build')
   const chosenRepo = repo || repos[0] || ''
   const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
+  const chosenRepoProjects = projectsOfRepo(projects, chosenRepo)
 
   const creating = useMutation({
     mutationFn: () =>
@@ -74,11 +82,18 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <Field id="project-repo" label="Repository">
-        <Dropdown
-          options={repos.map((one) => ({ value: one, label: one }))}
+      <Field
+        id="project-repo"
+        label="Repository"
+        hintId={chosenRepoProjects.length > 0 ? repoHintId : undefined}
+        hint={<RepoProjectsHint id={repoHintId} projects={chosenRepoProjects} repo={chosenRepo} label={label} />}
+      >
+        <SearchableDropdown
+          groups={groups}
           value={chosenRepo}
           onValueChange={setRepo}
+          searchLabel="Search repositories"
+          emptyText="No repositories match."
         />
       </Field>
       <div className="grid items-start gap-4 sm:grid-cols-2">

@@ -10,12 +10,23 @@ type FieldProps = Omit<ComponentProps<typeof Input>, 'className'> & {
   problem?: string
   className?: string
   hint?: ReactNode
+  hintId?: string
   children?: ReactElement<DescribedControl>
 }
 
-export function Field({ label, problem, id, className = 'grid gap-1.5', hint, children, ...input }: FieldProps) {
+export function Field({
+  label,
+  problem,
+  id,
+  className = 'grid gap-1.5',
+  hint,
+  hintId,
+  children,
+  ...input
+}: FieldProps) {
   const problemId = problem ? `${id}-problem` : undefined
-  const described = { id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': problemId }
+  const describedBy = [hintId, problemId].filter(Boolean).join(' ') || undefined
+  const described = { id, 'aria-invalid': problem ? true : undefined, 'aria-describedby': describedBy }
   return (
     <div className={className}>
       <Label htmlFor={id}>{label}</Label>
