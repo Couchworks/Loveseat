@@ -1,4 +1,4 @@
-import type { PhaseKey, Preview } from '@loveseat/shared'
+import { type PhaseKey, type Preview, previewBuildPath } from '@loveseat/shared'
 import type { FlowContext } from '../flow/context.ts'
 import { previewOf, type WorkItemWithProject } from '../workItems/store.ts'
 import { tryGitHub } from './context.ts'
@@ -34,7 +34,7 @@ export async function previewText(context: FlowContext, found: WorkItemWithProje
     return `The Project's CI deploys its Previews, and none is deployed from the head commit${headText} yet. Wait for it: call read_work_item again about every 30 seconds, for up to 5 minutes. If none comes, finish with every check \`not_checked\`, \`preview\` null, and say so.`
   }
   const build = context.config.artifacts?.previewHostSuffix
-    ? "build the site on the branch with the Project's own build (its README or package.json says how) and publish the built folder with preview_upload, which gives the Preview's URL."
+    ? `when the branch has \`${previewBuildPath}\`, run its \`build\` from the root of your clone and publish its \`dir\` with preview_upload, building nothing else; if that build fails, finish with every check \`not_checked\`, \`preview\` null and the error. Without the file, build the site on the branch with the Project's own build (its README or package.json says how) and publish the built folder with preview_upload. Either way, preview_upload gives the Preview's URL.`
     : 'finish with every check `not_checked` and `preview` null: Loveseat takes no uploaded Preview, as it has no PREVIEW_HOST_SUFFIX.'
   if (preview?.source === 'ci') {
     return `The Project's CI deployed a Preview from an older commit (${preview.sha ? short(preview.sha) : 'unknown'}), so it may be deploying the head${headText} now: call read_work_item again in a minute, up to three times. If none comes, ${build}`

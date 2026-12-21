@@ -54,3 +54,16 @@ it('refuses a guide with no checks, or with a screenshot that was never uploaded
   ).rejects.toThrow(FlowRefused)
   expect(flow.details().contributions.some((contribution) => contribution.runId === showcaser.id)).toBe(false)
 })
+
+it('tells the Showcaser to run the declared preview build when no CI Preview of the head is used', async () => {
+  const flow = flowWithFakeExecutor({}, artifactsEnv)
+  await flow.label()
+  for (let [next] = flow.queued(); next.role !== 'Showcaser'; [next] = flow.queued()) await flow.playRun(next)
+  const [showcaser] = flow.queued()
+  updateRun(flow.db, showcaser.id, { status: 'running' })
+
+  const brief = await flow.intake.readWorkItem(findRunRow(flow.db, showcaser.id)!)
+  expect(brief).toContain('`.loveseat/preview.json`, run its `build`')
+  expect(brief).toContain('publish its `dir` with preview_upload')
+  expect(brief).toContain("Without the file, build the site on the branch with the Project's own build")
+})
