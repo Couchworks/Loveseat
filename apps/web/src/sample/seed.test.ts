@@ -7,7 +7,7 @@ import {
   workItemStatuses,
 } from '@loveseat/shared'
 import { expect, it } from 'vitest'
-import { siteOrigin } from './data/assets'
+import { siteOrigin } from './seed/assets'
 import { createSampleStore } from './store'
 
 // The sample is what the Preview shows: it must keep every state the UI tells apart within reach.

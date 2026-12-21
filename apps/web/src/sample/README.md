@@ -24,6 +24,6 @@ Every transcript entry kind shows in a finished Claude Run; a Codex Run shows `S
 
 When your change shows in the web app, make the sample show it, so the Showcaser builds nothing else:
 
-- Change a Work Item in `data/workItems/`, or add one there and to `store.ts`. `data/kit.ts` builds its Phases, Runs, Contributions, Findings, Questions and attachments.
-- Put images in `data/images/` and import them in `data/assets.ts` with `?no-inline`. Never link to an image elsewhere.
+- Change a Work Item in `seed/workItems/`, or add one there and to `store.ts`. `seed/kit.ts` builds its Phases, Runs, Contributions, Findings, Questions and attachments.
+- Put images in `seed/images/` and import them in `seed/assets.ts` with `?no-inline`. Never link to an image elsewhere.
 - A new API route needs its answer in `handlers/`: typecheck fails until it has one, and `respond.test.ts` parses each GET answer with its shared schema.
