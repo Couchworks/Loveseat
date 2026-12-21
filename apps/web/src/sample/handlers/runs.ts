@@ -30,7 +30,7 @@ export const runHandlers: Pick<
     const runner = store.runners.find((one) => one.id === body.runnerId)
     if (!runner) throw new SampleProblem(400, 'No such Runner.')
     const run: Run = {
-      id: store.nextId++,
+      id: store.nextRunId++,
       runnerId: runner.id,
       runnerName: runner.name,
       workItemKey: null,

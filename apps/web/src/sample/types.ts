@@ -36,6 +36,8 @@ export type SampleStore = {
   workItems: SampleWorkItem[]
   events: Map<number, RunEvent[]>
   nextId: number
+  /** Runs count on their own, as in the manager, so a new Run follows the newest. */
+  nextRunId: number
 }
 
 export type SampleRequest<R extends ApiRoute> = {

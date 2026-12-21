@@ -26,7 +26,7 @@ export function createSampleStore(): SampleStore {
     ...[docs1, docs2, docs3].map((make) => make(kit, docs)),
   ]
   standaloneRuns(kit, 16)
-  const { runs, events, nextId } = kit.done(workItems)
+  const { runs, events, nextId, nextRunId } = kit.done(workItems)
   return {
     signedIn: true,
     user: sampleUser(),
@@ -38,5 +38,6 @@ export function createSampleStore(): SampleStore {
     workItems,
     events,
     nextId,
+    nextRunId,
   }
 }

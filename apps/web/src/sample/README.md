@@ -16,7 +16,7 @@
 | DOCS-2         | Closed                                                                                                                                                                      |
 | DOCS-3         | Running in Triage on Codex, no Track yet                                                                                                                                    |
 | Runners 1 to 4 | Claude on an API key, Claude on a subscription (signed in), Codex on a subscription (signed out), Codex on an API key                                                       |
-| Runs           | 66 of them, so the Runs page pages; the Work Items' Runs plus 16 started by hand, newest queued and running                                                                 |
+| Runs           | More than 50, so the Runs page pages; the Work Items' Runs plus 16 started by hand, newest queued and running                                                               |
 
 Every transcript entry kind shows in a finished Claude Run; a Codex Run shows `Shell` calls.
 

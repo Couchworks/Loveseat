@@ -151,7 +151,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       durationMs: active ? null : minutes * 60_000,
       createdAt: ago(spec.ago),
       startedAt: started ? ago(spec.ago - 0.1) : null,
-      endedAt: active ? null : ago(spec.ago - minutes),
+      endedAt: active ? null : ago(spec.ago - 0.1 - minutes),
     }
     runs.push(made)
     events.set(made.id, transcriptOf(made, spec.summary ?? 'Done: the change is in and the tests pass.'))
@@ -284,7 +284,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
     }
   }
 
-  /** Numbers the Runs by when they were made, as the manager does, and the next row after every one. */
+  /** Numbers the Runs by when they were made, as the manager does. */
   function done(items: SampleWorkItem[]) {
     const order = [...runs].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     const renumbered = new Map(order.map((one, at) => [one.id, at + 1]))
@@ -297,7 +297,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       }
       for (const question of made.questions) question.runId = question.runId && runIdOf(question.runId)
     }
-    return { runs: runsById, events: eventsById, nextId: Math.max(lastId, runsById.length) + 1 }
+    return { runs: runsById, events: eventsById, nextId: lastId + 1, nextRunId: runsById.length + 1 }
   }
 
   return { run, item, done }
