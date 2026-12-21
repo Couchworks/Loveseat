@@ -12,7 +12,7 @@ import type { DockerClient, OutputLine, WorkerContainer } from './docker.ts'
 import { createForwards, type Forwards } from '../forward/forwards.ts'
 import { signedOutMessage, type SignInChecks } from '../runners/signIn.ts'
 import { adHocHooks, type RunHooks } from './hooks.ts'
-import { createProjectImages, type ProjectImages } from './projectImages.ts'
+import { createProjectImages } from './projectImages.ts'
 import { isActive } from '../runs/status.ts'
 import { scrubberOf } from './scrub.ts'
 
@@ -38,7 +38,6 @@ export function createExecutor({
   hooks = adHocHooks(config),
   forwards = createForwards(),
   signIns = null,
-  images,
 }: {
   db: Db
   docker: DockerClient
@@ -48,8 +47,6 @@ export function createExecutor({
   forwards?: Forwards
   /** Checks a subscription Runner's sign-in before its Runs start; null skips the check. */
   signIns?: SignInChecks | null
-  /** Builds Projects' images; one per process, so Runs share builds. */
-  images?: ProjectImages
 }) {
   const jobs = new Map<number, Job>()
   const running = new Set<Promise<void>>()
@@ -58,7 +55,8 @@ export function createExecutor({
     running.add(work)
     void work.finally(() => running.delete(work))
   }
-  const projectImages = images ?? createProjectImages({ docker, config, track })
+  // One per executor, so Runs that need the same image share its build.
+  const projectImages = createProjectImages({ docker, config, track })
 
   const publishStatus = (runId: number) => {
     const run = findRun(db, runId)
