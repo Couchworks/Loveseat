@@ -7,6 +7,7 @@ const part = (number: number, dependsOn: number[] = []): Part => ({
   title: `Part ${number}`,
   scope: 'Its scope.',
   dependsOn,
+  branch: `loveseat/WEB-1-plan-3-part-${number}`,
 })
 
 let nextId = 1

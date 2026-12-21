@@ -1,12 +1,12 @@
 import {
   defaultFlow,
   isRunActive,
-  partBranchOf,
+  splitParts,
   type Attachment,
   type ConfigResponse,
   type Contribution,
   type Finding,
-  type Part,
+  type PlannedPart,
   type PhaseKey,
   type PhaseRun,
   type PhaseRunStatus,
@@ -91,7 +91,7 @@ export type PhaseSpec = {
   noteBy?: string
   skippedReason?: string
   decidedBy?: string
-  parts?: Part[]
+  parts?: PlannedPart[]
   runs?: ItemRunSpec[]
 }
 
@@ -199,6 +199,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
 
   function addPhase(made: SampleWorkItem, spec: ItemSpec, phase: PhaseSpec) {
     const ended = finishedStatuses.includes(phase.status)
+    const approvedPlan = made.phaseRuns.filter((one) => one.phase === 'plan' && one.decidedBy).at(-1)
     const endedAt = ago(phase.endedAgo ?? phase.ago - 10)
     const phaseRun: PhaseRun = {
       id: id(),
@@ -211,7 +212,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       noteBy: phase.noteBy ?? null,
       skippedReason: phase.skippedReason ?? null,
       decidedBy: phase.decidedBy ?? null,
-      parts: phase.parts ?? null,
+      parts: phase.parts ? splitParts(made.workItem.key, approvedPlan!.id, phase.parts) : null,
       startedAt: ago(phase.ago),
       completedAt: completedStatuses.includes(phase.status) ? endedAt : null,
       endedAt: ended ? endedAt : null,
@@ -230,7 +231,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
     const madeRun = run({
       runnerId: runner,
       repo: workItem.repo,
-      branch: runSpec.part ? partBranchOf(workItem.key, runSpec.part.number) : `loveseat/${workItem.key}`,
+      branch: phaseRun.parts?.find((one) => one.number === runSpec.part?.number)?.branch ?? `loveseat/${workItem.key}`,
       prompt: `You are the ${runSpec.role} of Work Item ${workItem.key} of Project ${spec.project.key}: ${workItem.title}\n\nCall read_work_item first.`,
       status,
       ago: phase.ago - (runSpec.after ?? 0),

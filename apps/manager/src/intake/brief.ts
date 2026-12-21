@@ -1,4 +1,4 @@
-import { partBranchOf, phaseOfRun, type Agent, type Part, type Phase, type PhaseKey, type Step } from '@loveseat/shared'
+import { phaseOfRun, type Agent, type Part, type Phase, type PhaseKey, type Step } from '@loveseat/shared'
 import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow } from '../db/schema.ts'
@@ -41,7 +41,7 @@ export const instructionsFor = (phase: Phase, step: Step) =>
 
 function repositoryText(found: WorkItemWithProject, phase: Phase, part: Part | null) {
   const { item, project } = found
-  const branch = part ? partBranchOf(item.key, part.number) : branchOf(item.key)
+  const branch = part?.branch ?? branchOf(item.key)
   const checkedOut = part
     ? `your Part's branch, ${branch}, checked out: as pushed before, or else new from ${branchOf(item.key)} when that is on GitHub, or else from the main branch`
     : `the Work Item's branch, ${branch}, checked out: as pushed before, or else new from the main branch`
@@ -71,7 +71,7 @@ Loveseat takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as 
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
     `## The issue\n\n${item.body.trim() || '_The issue has no body._'}`,
     buildsOn(db, found, phaseRun, step),
-    partSections(db, found, phaseRun, step, part),
+    partSections(db, phaseRun, step, part),
     `## Loveseat's tools
 
 Loveseat's tools for this Run are ready to call, with no need to search for them:

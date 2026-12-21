@@ -36,20 +36,20 @@ it('builds the Parts in dependency order, then one Integrator opens the pull req
 
   const ready = flow.queued()
   expect(ready.map(({ role, step, part, branch }) => ({ role, step, part, branch }))).toEqual([
-    { role: 'Builder', step: 'panel', part: 1, branch: 'loveseat/WEB-1-part-1' },
-    { role: 'Builder', step: 'panel', part: 2, branch: 'loveseat/WEB-1-part-2' },
+    { role: 'Builder', step: 'panel', part: 1, branch: 'loveseat/WEB-1-plan-3-part-1' },
+    { role: 'Builder', step: 'panel', part: 2, branch: 'loveseat/WEB-1-plan-3-part-2' },
   ])
   expect((await flow.intake.hooks.prepare(ready[0])).env.LOVESEAT_BASE_BRANCH).toBe('loveseat/WEB-1')
   await flow.intake.idle()
-  expect(report(flow)).toContain('| 3. Stub Part 3 | `loveseat/WEB-1-part-3` | ⏳ waiting for Parts 1 and 2 |')
+  expect(report(flow)).toContain('| 3. Stub Part 3 | `loveseat/WEB-1-plan-3-part-3` | ⏳ waiting for Parts 1 and 2 |')
 
   await flow.playRun(ready[0])
   expect(flow.queued().map((run) => run.part)).toEqual([2])
 
   await flow.playRun(ready[1])
   const [third] = flow.queued()
-  expect(third).toMatchObject({ part: 3, branch: 'loveseat/WEB-1-part-3' })
-  expect(third.prompt).toContain('merge it first with `git merge origin/loveseat/WEB-1-part-1`')
+  expect(third).toMatchObject({ part: 3, branch: 'loveseat/WEB-1-plan-3-part-3' })
+  expect(third.prompt).toContain('merge it first with `git merge origin/loveseat/WEB-1-plan-3-part-1`')
   expect(third.prompt).toContain('## What the Parts yours builds on did\n\n### Part 1: Stub Part 1')
   expect(third.prompt).toContain('It built Part 2 of 3.')
   expect(third.prompt).toContain('Open no pull request.')
@@ -57,7 +57,7 @@ it('builds the Parts in dependency order, then one Integrator opens the pull req
   await flow.playRun(third)
   const [integrator] = flow.queued()
   expect(integrator).toMatchObject({ role: 'Integrator', step: 'lead', part: null, branch: 'loveseat/WEB-1' })
-  for (const n of [1, 2, 3]) expect(integrator.prompt).toContain(`branch \`loveseat/WEB-1-part-${n}\``)
+  for (const n of [1, 2, 3]) expect(integrator.prompt).toContain(`branch \`loveseat/WEB-1-plan-3-part-${n}\``)
 
   await flow.playRun(integrator)
   expect(flow.details().workItem).toMatchObject({ phase: 'review', pullRequest: { number: 1 } })
@@ -132,4 +132,23 @@ it('cancels every Part under way when the issue closes', async () => {
     '1 cancelled',
     '2 cancelled',
   ])
+})
+
+it('keeps the Part branches when Implement runs again, and starts new ones after the Plan runs again', async () => {
+  const flow = await splitImplement()
+  const branches = () => flow.queued().map((run) => run.branch)
+  expect(branches()).toEqual(['loveseat/WEB-1-plan-3-part-1', 'loveseat/WEB-1-plan-3-part-2'])
+
+  await flow.intake.runAgain(flow.found(), 'implement')
+  expect(branches()).toEqual(['loveseat/WEB-1-plan-3-part-1', 'loveseat/WEB-1-plan-3-part-2'])
+
+  await flow.intake.runAgain(flow.found(), 'plan')
+  await flow.play()
+  await flow.intake.approve(flow.found(), 'octo')
+  const plan = flow
+    .details()
+    .phaseRuns.filter((phaseRun) => phaseRun.phase === 'plan')
+    .at(-1)!
+  expect(branches()).toEqual([`loveseat/WEB-1-plan-${plan.id}-part-1`, `loveseat/WEB-1-plan-${plan.id}-part-2`])
+  expect(plan.id).not.toBe(3)
 })

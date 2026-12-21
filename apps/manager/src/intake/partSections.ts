@@ -1,9 +1,8 @@
-import { partBranchOf, partsText, type Part, type Step } from '@loveseat/shared'
+import { partsText, type Part, type Step } from '@loveseat/shared'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { runsOfPhaseRun } from '../runs/store.ts'
 import { contributionOfRun } from '../workItems/contributions.ts'
-import type { WorkItemWithProject } from '../workItems/store.ts'
 
 const indented = (text: string) => text.trim().replace(/\n/g, '\n   ')
 
@@ -19,18 +18,18 @@ function builtParts(db: Db, phaseRunId: number) {
   return built
 }
 
-function yourPart(key: string, part: Part, parts: Part[]) {
+function yourPart(part: Part, parts: Part[]) {
   const dependencies = parts.filter((one) => part.dependsOn.includes(one.number))
   const buildsOn =
     dependencies.length > 0
-      ? dependencies.map((one) => {
-          const branch = partBranchOf(key, one.number)
-          return `- Builds on Part ${one.number} (${one.title}), branch \`${branch}\`: merge it first with \`git merge origin/${branch}\`.`
-        })
+      ? dependencies.map(
+          (one) =>
+            `- Builds on Part ${one.number} (${one.title}), branch \`${one.branch}\`: merge it first with \`git merge origin/${one.branch}\`.`,
+        )
       : ['It builds on no other Part.']
   return `## Your Part
 
-**Part ${part.number} of ${parts.length}: ${part.title}.** Your branch is \`${partBranchOf(key, part.number)}\`.
+**Part ${part.number} of ${parts.length}: ${part.title}.** Your branch is \`${part.branch}\`.
 
 ${part.scope.trim()}
 
@@ -48,27 +47,21 @@ function everyPart(parts: Part[], yours: Part) {
 const section = (title: string, parts: string[]) => (parts.length > 0 ? [`## ${title}\n\n${parts.join('\n\n')}`] : [])
 
 /** What a split Implement adds to a Run's brief: a Part Builder's own Part, or the Parts the Integrator merges. */
-export function partSections(
-  db: Db,
-  { item }: WorkItemWithProject,
-  phaseRun: PhaseRunRow,
-  step: Step,
-  part: Part | null,
-) {
+export function partSections(db: Db, phaseRun: PhaseRunRow, step: Step, part: Part | null) {
   const parts = phaseRun.parts
   if (!parts) return ''
   const built = builtParts(db, phaseRun.id)
   if (step === 'lead') {
     const merged = parts.map(
       (one) =>
-        `### Part ${one.number}: ${one.title} · branch \`${partBranchOf(item.key, one.number)}\`\n\n${built.get(one.number) ?? '_No Contribution._'}`,
+        `### Part ${one.number}: ${one.title} · branch \`${one.branch}\`\n\n${built.get(one.number) ?? '_No Contribution._'}`,
     )
     return section('The Parts to merge', merged).join('')
   }
   if (!part) return ''
   const dependencies = parts.filter((one) => part.dependsOn.includes(one.number) && built.has(one.number))
   return [
-    yourPart(item.key, part, parts),
+    yourPart(part, parts),
     everyPart(parts, part),
     ...section(
       'What the Parts yours builds on did',

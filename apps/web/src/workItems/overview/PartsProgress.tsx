@@ -27,7 +27,6 @@ export function PartsProgress({
               runs={ofPart}
               contribution={ofPart[0] && contributionOfRun(data, ofPart[0].id)}
               repo={data.workItem.repo}
-              workItemKey={data.workItem.key}
             />
           )
         })}

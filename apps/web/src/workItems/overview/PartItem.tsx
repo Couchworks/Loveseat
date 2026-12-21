@@ -1,4 +1,4 @@
-import { partBranchOf, partsText, type Contribution, type PartProgress, type Run } from '@loveseat/shared'
+import { partsText, type Contribution, type PartProgress, type Run } from '@loveseat/shared'
 import { LoaderCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { partLooks } from '@/lib/flowWords'
@@ -10,7 +10,6 @@ export function PartItem({
   runs,
   contribution,
   repo,
-  workItemKey,
 }: {
   progress: PartProgress
   /** Newest first. */
@@ -18,11 +17,10 @@ export function PartItem({
   /** Of its latest Run. */
   contribution: Contribution | undefined
   repo: string
-  workItemKey: string
 }) {
   const { part, status, waitingFor } = progress
   const { label, variant } = partLooks[status]
-  const branch = partBranchOf(workItemKey, part.number)
+  const { branch } = part
   return (
     <li className="flex flex-col gap-1.5 rounded-lg border px-3 py-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">

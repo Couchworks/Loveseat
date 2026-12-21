@@ -1,7 +1,7 @@
-import { partsText, type Part } from '@loveseat/shared'
+import { partsText, type PlannedPart } from '@loveseat/shared'
 import { Markdown } from '@/components/Markdown'
 
-export function PlanParts({ parts }: { parts: Part[] }) {
+export function PlanParts({ parts }: { parts: PlannedPart[] }) {
   return (
     <div className="flex flex-col gap-2 rounded-lg border px-3 py-2">
       <h3 className="text-sm font-medium">Implement in {parts.length} Parts</h3>

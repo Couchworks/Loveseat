@@ -1,10 +1,10 @@
-import type { Part, Project } from '@loveseat/shared'
+import type { PlannedPart, Project } from '@loveseat/shared'
 import type { Kit } from '../kit'
 import { planPanel, reviewer, specDone, triaged } from './common'
 
 const title = 'Let shoppers pay with a saved card'
 
-const parts: Part[] = [
+const parts: PlannedPart[] = [
   {
     number: 1,
     title: 'Saved card schema',

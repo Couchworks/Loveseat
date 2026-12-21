@@ -32,17 +32,25 @@ export const planFields = z
     })
   })
 
-export const numberedPartSchema = partSchema.extend({ number: z.number().int() })
-export type Part = { number: number; title: string; scope: string; dependsOn: number[] }
+export const splitPartSchema = partSchema.extend({ number: z.number().int(), branch: z.string() })
+export type PlannedPart = { number: number; title: string; scope: string; dependsOn: number[] }
+/** A Part as an Implement attempt froze it, with the branch its Builder works on. */
+export type Part = PlannedPart & { branch: string }
 
 /** The Parts a Plan's fields split Implement into, numbered from 1, or null when they don't split it. */
-export function numberedParts(fields: unknown): Part[] | null {
+export function numberedParts(fields: unknown): PlannedPart[] | null {
   const parsed = planFields.safeParse(fields ?? {})
   const parts = parsed.success ? (parsed.data.parts ?? []) : []
   return parts.length >= 2 ? parts.map((part, at) => ({ number: at + 1, ...part })) : null
 }
 
-export const partBranchOf = (workItemKey: string, number: number) => `loveseat/${workItemKey}-part-${number}`
+/** Named after the approved Plan too, so a new split after a re-plan never continues an old split's branches. */
+export const partBranchOf = (workItemKey: string, planRunId: number, number: number) =>
+  `loveseat/${workItemKey}-plan-${planRunId}-part-${number}`
+
+/** The Parts an Implement attempt builds, each on a branch of the Plan Phase Run that approved them. */
+export const splitParts = (workItemKey: string, planRunId: number, parts: PlannedPart[]): Part[] =>
+  parts.map((part) => ({ ...part, branch: partBranchOf(workItemKey, planRunId, part.number) }))
 
 /** `Part 1`, `Parts 1 and 2`, `Parts 1, 2 and 3`. */
 export function partsText(numbers: number[]) {

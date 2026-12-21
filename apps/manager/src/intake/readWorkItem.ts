@@ -63,7 +63,7 @@ export function readWorkItem(
     `## Your role, the ${agent.name}\n\n${agent.instructions}`,
     `## The ${phase.name}\n\n${instructionsFor(phase, step)}`,
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
-    partSections(db, found, phaseRun, step, part),
+    partSections(db, phaseRun, step, part),
     `## The issue\n\n${item.body.trim() || '_No body._'}`,
     `## The pull request\n\n${pullRequest}`,
     `## The Preview\n\n${preview}`,

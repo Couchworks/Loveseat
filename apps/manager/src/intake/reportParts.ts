@@ -1,4 +1,4 @@
-import { partBranchOf, partsText, type PartStatus, type SplitProgress } from '@loveseat/shared'
+import { partsText, type PartStatus, type SplitProgress } from '@loveseat/shared'
 import { branchOf } from './brief.ts'
 
 const marks: Record<PartStatus, string> = {
@@ -18,7 +18,7 @@ const cell = (text: string) => text.replace(/\s+/g, ' ').trim().replace(/\|/g, '
 export function partsTable(key: string, progress: SplitProgress) {
   const rows = progress.parts.map(({ part, status, waitingFor }) => {
     const mark = status === 'waiting' ? `${marks.waiting} for ${partsText(waitingFor)}` : marks[status]
-    return `| ${part.number}. ${cell(part.title)} | \`${partBranchOf(key, part.number)}\` | ${mark} |`
+    return `| ${part.number}. ${cell(part.title)} | \`${part.branch}\` | ${mark} |`
   })
   const { integrator } = progress
   const integratorMark = integrator.runId === null ? '◻️ waits for every Part' : marks[integrator.status]

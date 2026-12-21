@@ -1,4 +1,4 @@
-import { partBranchOf, type Agent, type Part, type Step } from '@loveseat/shared'
+import { type Agent, type Part, type Step } from '@loveseat/shared'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { branchOf, briefOf } from '../intake/brief.ts'
 import { createRun } from '../runs/store.ts'
@@ -24,7 +24,7 @@ export function queueRun(
     runnerId: runner.id,
     vendor: runner.vendor,
     repo: project.repo,
-    branch: part ? partBranchOf(item.key, part.number) : branchOf(item.key),
+    branch: part?.branch ?? branchOf(item.key),
     prompt: briefOf(context.db, context.config, { found, phaseRun, agent, step, part }),
     model: context.config.models[runner.vendor][agent.level],
     level: agent.level,
