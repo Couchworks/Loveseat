@@ -1,6 +1,7 @@
 import type { Run, RunEvent } from '@loveseat/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { openEventSource } from '@/lib/transport'
 import { activeRunsQuery, runQuery, runsQuery } from './runQueries'
 
 // The server replays stored events and then streams live ones; on a reconnect EventSource sends
@@ -11,7 +12,7 @@ export function useRunStream(runId: number) {
   const [streaming, setStreaming] = useState(true)
 
   useEffect(() => {
-    const source = new EventSource(`/api/runs/${runId}/events`)
+    const source = openEventSource(`/api/runs/${runId}/events`)
     source.addEventListener('entry', (message) => {
       const event = JSON.parse(message.data) as RunEvent
       setEvents((seen) => (seen.some((known) => known.seq === event.seq) ? seen : [...seen, event]))

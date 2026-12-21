@@ -1,4 +1,5 @@
 import type { ApiRoute, ApiRoutes } from '@loveseat/shared'
+import { send } from '@/lib/transport'
 
 export class ApiError extends Error {
   readonly status: number
@@ -28,7 +29,7 @@ export async function api<R extends ApiRoute>(
   const search = new URLSearchParams(
     Object.entries(query ?? {}).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])),
   ).toString()
-  const response = await fetch(search ? `${path}?${search}` : path, {
+  const response = await send(search ? `${path}?${search}` : path, {
     method,
     headers: { accept: 'application/json', ...(body !== undefined && { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -38,5 +39,5 @@ export async function api<R extends ApiRoute>(
 }
 
 export async function signOut() {
-  await fetch('/auth/logout', { method: 'POST' })
+  await send('/auth/logout', { method: 'POST' })
 }
