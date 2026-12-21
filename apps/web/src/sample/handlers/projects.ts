@@ -1,0 +1,78 @@
+import type { Project } from '@loveseat/shared'
+import { found, SampleProblem } from '../problem'
+import { now } from '../time'
+import type { SampleHandlers, SampleStore } from '../types'
+import { byNewestUpdate } from './workItems'
+
+export const projectOf = (store: SampleStore, key: string) =>
+  found(store.projects.find((project) => project.key === key))
+
+const unknownRunnerIn = (store: SampleStore, ids: (number | null | undefined)[]) =>
+  ids.some((id) => typeof id === 'number' && !store.runners.some((runner) => runner.id === id))
+
+export const projectHandlers: Pick<
+  SampleHandlers,
+  | 'GET /api/projects'
+  | 'POST /api/projects'
+  | 'GET /api/projects/:key'
+  | 'PATCH /api/projects/:key'
+  | 'DELETE /api/projects/:key'
+  | 'GET /api/projects/:key/work-items'
+> = {
+  'GET /api/projects': (store) => ({ projects: store.projects }),
+  'POST /api/projects': (store, { body }) => {
+    const installation = store.github.installations.find((one) => one.repos.includes(body.repo))
+    if (!installation) throw new SampleProblem(400, `The GitHub App is not installed on ${body.repo}.`)
+    if (store.projects.some((project) => project.key === body.key)) {
+      throw new SampleProblem(409, `A Project already has the key ${body.key}.`)
+    }
+    const phaseRunners = body.phaseRunners ?? {}
+    if (unknownRunnerIn(store, [body.defaultRunnerId, ...Object.values(phaseRunners)])) {
+      throw new SampleProblem(400, 'No such Runner.')
+    }
+    const project: Project = {
+      id: store.nextId++,
+      key: body.key,
+      name: body.name,
+      repo: body.repo,
+      label: body.label ?? 'loveseat',
+      installationId: installation.id,
+      defaultRunnerId: body.defaultRunnerId,
+      phaseRunners,
+      previews: body.previews ?? 'build',
+      createdAt: now(),
+    }
+    store.projects.push(project)
+    return { project }
+  },
+  'GET /api/projects/:key': (store, { params }) => ({ project: projectOf(store, params.key) }),
+  'PATCH /api/projects/:key': (store, { params, body }) => {
+    const project = projectOf(store, params.key)
+    if (unknownRunnerIn(store, [body.defaultRunnerId, ...Object.values(body.phaseRunners ?? {})])) {
+      throw new SampleProblem(400, 'No such Runner.')
+    }
+    const changes = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined))
+    Object.assign(project, changes)
+    return { project }
+  },
+  // Unlike the manager, it deletes a Project with active Runs too: the sample's Runs never end on their own.
+  'DELETE /api/projects/:key': (store, { params }) => {
+    const project = projectOf(store, params.key)
+    store.projects = store.projects.filter((one) => one !== project)
+    const removed = new Set(
+      store.workItems
+        .filter((sample) => sample.workItem.projectKey === project.key)
+        .map((sample) => sample.workItem.key),
+    )
+    store.workItems = store.workItems.filter((sample) => !removed.has(sample.workItem.key))
+    for (const run of store.runs) {
+      if (run.workItemKey && removed.has(run.workItemKey)) Object.assign(run, { workItemKey: null, phaseRunId: null })
+    }
+    return { ok: true }
+  },
+  'GET /api/projects/:key/work-items': (store, { params }) => {
+    const project = projectOf(store, params.key)
+    const workItems = store.workItems.filter((sample) => sample.workItem.projectKey === project.key)
+    return { workItems: byNewestUpdate(workItems) }
+  },
+}

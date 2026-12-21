@@ -14,3 +14,4 @@ coverage/
 .dev.vars
 deploy/secrets/
 deploy/compose.override.yml
+dist-sample/

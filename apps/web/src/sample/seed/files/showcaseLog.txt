@@ -1,0 +1,10 @@
+Sample Showcase log
+
+$ pnpm build:preview
+vite v8 building for production...
+✓ 412 modules transformed.
+dist-sample/index.html          0.61 kB
+dist-sample/assets/index.js   812.40 kB
+✓ built in 1.52s
+
+preview_upload: 23 files, https://loveseat-acme-5--acme.preview.example.com/

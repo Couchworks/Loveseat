@@ -1,0 +1,29 @@
+# The sample backend
+
+`vite build --mode sample` (`pnpm build:preview`) swaps `@/lib/transport` for `transport.ts` here. An in-memory store then answers every `/api` request, `/auth/logout` and the Run event streams in the browser. The result is a static site that shows every page with sample data and needs no manager. A reload starts the sample over, signed in as `@sam-sample`. `pnpm --filter @loveseat/web dev:sample` runs it on :5173.
+
+## What shows where
+
+| Key or id      | State                                                                                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ACME-1         | Running in Implement, full Track; its Plan has a Panel                                                                                                                      |
+| ACME-2         | Waiting for its Spec to be approved                                                                                                                                         |
+| ACME-3         | Waiting for its Plan to be approved, with the three Planners' plans                                                                                                         |
+| ACME-4         | Waiting on an open Question, with an answered one before it                                                                                                                 |
+| ACME-5         | Waiting for validation: pull request, Preview, Findings (`fix`, `dismiss`), Review loop 1, a Validation guide, a Showcaser Run with four images (the carousel) and a `.txt` |
+| ACME-6         | Failed in Review: its Runner, Codex (ChatGPT), is signed out                                                                                                                |
+| DOCS-1         | Done on the small Track, Spec and Plan skipped, pull request merged, CI Preview                                                                                             |
+| DOCS-2         | Closed                                                                                                                                                                      |
+| DOCS-3         | Running in Triage on Codex, no Track yet                                                                                                                                    |
+| Runners 1 to 4 | Claude on an API key, Claude on a subscription (signed in), Codex on a subscription (signed out), Codex on an API key                                                       |
+| Runs           | More than 50, so the Runs page pages; the Work Items' Runs plus 16 started by hand, newest queued and running                                                               |
+
+Every transcript entry kind shows in a finished Claude Run; a Codex Run shows `Shell` calls.
+
+## Showing your change
+
+When your change shows in the web app, make the sample show it, so the Showcaser builds nothing else:
+
+- Change a Work Item in `seed/workItems/`, or add one there and to `store.ts`. `seed/kit.ts` builds its Phases, Runs, Contributions, Findings, Questions and attachments.
+- Put images in `seed/images/` and import them in `seed/assets.ts` with `?no-inline`. Never link to an image elsewhere.
+- A new API route needs its answer in `handlers/`: typecheck fails until it has one. A new GET route also fails typecheck until it is in `getAnswers` in `respond.test.ts`, with sample URLs and its shared schema; the test then parses each of those answers.

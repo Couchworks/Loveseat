@@ -1,0 +1,43 @@
+import { sampleConfig, sampleGitHub } from './seed/config'
+import { createKit } from './seed/kit'
+import { sampleProjects } from './seed/projects'
+import { sampleRunners } from './seed/runners'
+import { standaloneRuns } from './seed/runs'
+import { sampleUser } from './seed/user'
+import { acme1 } from './seed/workItems/acme1'
+import { acme2 } from './seed/workItems/acme2'
+import { acme3 } from './seed/workItems/acme3'
+import { acme4 } from './seed/workItems/acme4'
+import { acme5 } from './seed/workItems/acme5'
+import { acme6 } from './seed/workItems/acme6'
+import { docs1 } from './seed/workItems/docs1'
+import { docs2 } from './seed/workItems/docs2'
+import { docs3 } from './seed/workItems/docs3'
+import type { SampleStore } from './types'
+
+/** A fresh sample, signed in; the Preview makes one per page load, so nothing a User does outlives a reload. */
+export function createSampleStore(): SampleStore {
+  const config = sampleConfig()
+  const runners = sampleRunners()
+  const [acme, docs] = sampleProjects()
+  const kit = createKit(runners, config)
+  const workItems = [
+    ...[acme1, acme2, acme3, acme4, acme5, acme6].map((make) => make(kit, acme)),
+    ...[docs1, docs2, docs3].map((make) => make(kit, docs)),
+  ]
+  standaloneRuns(kit, 16)
+  const { runs, events, nextId, nextRunId } = kit.done(workItems)
+  return {
+    signedIn: true,
+    user: sampleUser(),
+    config,
+    github: sampleGitHub(),
+    projects: [acme, docs],
+    runners,
+    runs,
+    workItems,
+    events,
+    nextId,
+    nextRunId,
+  }
+}

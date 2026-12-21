@@ -11,6 +11,7 @@
     "dev:webhooks": "node --env-file-if-exists=.env scripts/devWebhooks.ts",
     "dev:artifacts": "pnpm --filter @loveseat/artifacts dev",
     "build": "pnpm -r build",
+    "build:preview": "pnpm --filter @loveseat/web build:sample",
     "start": "pnpm --filter @loveseat/manager start",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
