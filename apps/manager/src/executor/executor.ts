@@ -134,7 +134,8 @@ export function createExecutor({
       end(run.id, { status: problem ? 'failed' : status, exitCode, error: problem, result: ended })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      end(run.id, { status: job.cancelled ? 'cancelled' : 'failed', error: scrub(message), result })
+      // A cancel aborts whatever the Run was waiting on; that rejection is the cancel itself, not an error.
+      end(run.id, job.cancelled ? { status: 'cancelled', result } : { status: 'failed', error: scrub(message), result })
     } finally {
       if (forwardToken) forwards.close(forwardToken)
     }
