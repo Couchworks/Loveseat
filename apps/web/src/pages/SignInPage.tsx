@@ -7,6 +7,8 @@ import { configQuery } from '@/lib/queries'
 
 export function SignInPage({ problem }: { problem?: string }) {
   const config = useQuery(configQuery).data
+  // The Preview has no manager: reloading the app signs the sample user in again.
+  const sample = import.meta.env.MODE === 'sample'
 
   return (
     <Centered>
@@ -30,10 +32,15 @@ export function SignInPage({ problem }: { problem?: string }) {
               <p className="text-muted-foreground text-sm">GitHub sign-in is not configured on this manager.</p>
             </>
           ) : (
-            <Button nativeButton={false} render={<a href="/auth/github" />}>
+            <Button nativeButton={false} render={<a href={sample ? '/' : '/auth/github'} />}>
               <GitHubMark />
               Sign in with GitHub
             </Button>
+          )}
+          {sample && (
+            <p className="text-muted-foreground text-sm">
+              This Preview runs on sample data. Signing in starts it over as the sample user.
+            </p>
           )}
           {config?.devLogin && (
             <Button variant="outline" nativeButton={false} render={<a href="/auth/dev" />}>
