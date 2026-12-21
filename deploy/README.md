@@ -198,10 +198,10 @@ Showcase Runs, and no other Phase, get the token. Their browser adds it to reque
 ## Update
 
 ```sh
-git pull && docker compose -f deploy/compose.yml up -d --build   # add -f deploy/compose.override.yml if you use one
-docker build -t loveseat-worker-claude --target claude worker
-docker build -t loveseat-worker-codex --target codex worker
+deploy/update.sh
 ```
+
+It pulls `main`, builds the worker images and the manager, and then restarts the manager and waits until it is healthy. If a build fails, the running version stays up. While a Run is in progress it stops without restarting; `--force` restarts anyway.
 
 A Run that was running when the manager restarted is marked failed and its container removed; queued Runs start again.
 
