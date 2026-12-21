@@ -127,9 +127,9 @@ it('ignores an edit of the issue from someone without write access', async () =>
   await services.idle()
   expect(await workItem()).toMatchObject({ title: 'Add a dark mode', body: 'The site needs a dark mode.' })
 
-  await deliver(app, 'issues', edited(lightMode))
+  await deliver(app, 'issues', edited({ title: 'Add a light mode' }, 'octo', { body: lightMode.body }))
   await services.idle()
-  expect(await workItem()).toMatchObject(lightMode)
+  expect(await workItem()).toMatchObject({ title: 'Add a light mode', body: 'The site needs a dark mode.' })
 })
 
 it('resumes a closed Work Item at its Phase, waiting at the Gate, on reopen unless the label is gone', async () => {

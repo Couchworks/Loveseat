@@ -47,7 +47,14 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
   })
   webhooks.on('issues.edited', async ({ payload }) => {
     if (!(await mayMoveIssue('issues.edited', payload))) return
-    await intake.issueEdited(payload.repository.full_name, payload.issue)
+    // Only the fields this writer changed: the other may still hold a non-writer's edit that Loveseat ignored.
+    const { issue, changes } = payload
+    const changed = {
+      ...(changes.title && { title: issue.title }),
+      ...(changes.body && { body: issue.body ?? '' }),
+    }
+    if (Object.keys(changed).length === 0) return
+    await intake.issueEdited(payload.repository.full_name, issue.number, changed)
   })
   webhooks.on('issue_comment.created', async ({ payload }) => {
     const { comment } = payload

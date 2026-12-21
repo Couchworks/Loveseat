@@ -73,9 +73,19 @@ export const issueEvent = (
   sender,
 })
 
-export const edited = (changes: { title: string; body: string }, login = 'octo') => {
+/** An edit of the issue that changes the fields in `changes`, on top of `issueText`. */
+export const edited = (
+  changes: { title?: string; body?: string },
+  login = 'octo',
+  issueText: { title?: string; body?: string } = {},
+) => {
   const event = issueEvent('edited', ['loveseat'], { login, type: 'User' })
-  return { ...event, issue: { ...event.issue, ...changes }, changes: {} }
+  const before = { ...event.issue, ...issueText }
+  return {
+    ...event,
+    issue: { ...before, ...changes },
+    changes: Object.fromEntries(Object.keys(changes).map((key) => [key, { from: before[key as 'title' | 'body'] }])),
+  }
 }
 
 export const deployed = (ref: string, state = 'success') => ({

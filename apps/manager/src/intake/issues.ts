@@ -40,10 +40,13 @@ export async function issueReopened(context: FlowContext, repo: string, issue: {
   }
 }
 
-export function issueEdited(context: FlowContext, repo: string, issue: Issue) {
-  for (const { item } of projectItemsOfIssue(context, repo, issue.number)) {
-    updateWorkItem(context.db, item.id, { title: issue.title, body: issue.body ?? '' })
-  }
+export function issueEdited(
+  context: FlowContext,
+  repo: string,
+  issueNumber: number,
+  changed: { title?: string; body?: string },
+) {
+  for (const { item } of projectItemsOfIssue(context, repo, issueNumber)) updateWorkItem(context.db, item.id, changed)
 }
 
 export async function issueCommented(
