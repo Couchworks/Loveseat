@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:sample": "vite build --mode sample",
+    "dev:sample": "vite --mode sample",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
