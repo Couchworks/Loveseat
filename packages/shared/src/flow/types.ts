@@ -12,7 +12,7 @@ export type Track = (typeof tracks)[number]
 export type Gate = 'auto' | 'approve'
 
 /** `human` has no Runs: a User decides it. */
-export type Pattern = 'solo' | 'panel' | 'review' | 'human'
+export type Pattern = 'solo' | 'panel' | 'review' | 'parts' | 'human'
 
 /** A Panel's Runs work side by side; the lead's Run comes after them, or alone in a Solo Phase. */
 export type Step = 'panel' | 'lead'

@@ -5,6 +5,7 @@ import {
   type ConfigResponse,
   type Contribution,
   type Finding,
+  type Part,
   type PhaseKey,
   type PhaseRun,
   type PhaseRunStatus,
@@ -38,6 +39,7 @@ export type RunSpec = {
   phaseRunId?: number | null
   role?: string | null
   step?: 'panel' | 'lead' | null
+  part?: Run['part']
   model?: string
   error?: string | null
   summary?: string
@@ -86,6 +88,7 @@ export type PhaseSpec = {
   noteBy?: string
   skippedReason?: string
   decidedBy?: string
+  parts?: Part[]
   runs?: ItemRunSpec[]
 }
 
@@ -135,6 +138,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       phaseRunId: spec.phaseRunId ?? null,
       role: spec.role ?? null,
       step: spec.step ?? null,
+      part: spec.part ?? null,
       repo: spec.repo,
       branch: spec.branch ?? '',
       prompt: spec.prompt,
@@ -204,6 +208,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       noteBy: phase.noteBy ?? null,
       skippedReason: phase.skippedReason ?? null,
       decidedBy: phase.decidedBy ?? null,
+      parts: phase.parts ?? null,
       startedAt: ago(phase.ago),
       completedAt: completedStatuses.includes(phase.status) ? endedAt : null,
       endedAt: ended ? endedAt : null,

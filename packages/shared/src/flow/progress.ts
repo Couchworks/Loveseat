@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { decisionSchema, severitySchema } from './fields.ts'
+import { numberedPartSchema } from './parts.ts'
 import { phaseKeys } from './types.ts'
 
 export const phaseKeySchema = z.enum(phaseKeys)
@@ -43,6 +44,8 @@ export const phaseRunSchema = z.object({
   noteBy: z.string().nullable(),
   skippedReason: z.string().nullable(),
   decidedBy: z.string().nullable(),
+  /** The Parts an Implement attempt is split into, frozen when it started; null when it isn't split. */
+  parts: z.array(numberedPartSchema).nullable(),
   startedAt: z.string(),
   completedAt: z.string().nullable(),
   endedAt: z.string().nullable(),

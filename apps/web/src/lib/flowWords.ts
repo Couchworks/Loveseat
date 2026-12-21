@@ -24,7 +24,7 @@ export const phaseRunLooks: Record<PhaseRunStatus, { label: string; variant: Var
   stopped: { label: 'Stopped', variant: 'outline' },
 }
 
-export const patternNames = { solo: 'Solo', panel: 'Panel + Synthesis', review: 'Review and triage', human: 'A User' }
+export const patternNames = { solo: 'Solo', panel: 'Panel + Synthesis', review: 'Review and triage', parts: 'Parts, then an Integrator', human: 'A User' }
 
 export const checkResultLooks: Record<CheckResult, { label: string; className: string }> = {
   pass: { label: 'Pass', className: 'text-emerald-700 dark:text-emerald-400' },

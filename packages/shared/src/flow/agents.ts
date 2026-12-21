@@ -59,7 +59,7 @@ export const integrator: Agent = {
   name: 'Integrator',
   level: 'medium',
   instructions:
-    "You resolve conflicts between the change and the main branch: you keep what each side meant to do working together, change nothing else, and prove it with the Project's tests.",
+    "You merge work that was built apart, whether the Parts of one change or a change and the main branch: you keep what each side meant to do working together, change nothing else, and prove it with the Project's tests.",
 }
 
 export const showcaser: Agent = {
