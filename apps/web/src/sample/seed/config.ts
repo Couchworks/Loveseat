@@ -11,5 +11,27 @@ export const sampleConfig = (): ConfigResponse => ({
 
 export const sampleGitHub = (): GitHubResponse => ({
   configured: true,
-  installations: [{ id: 501, account: 'acme', repos: ['acme/storefront', 'acme/docs', 'acme/billing', 'acme/mobile'] }],
+  installations: [
+    {
+      id: 501,
+      account: 'acme',
+      repos: [
+        'acme/admin',
+        'acme/billing',
+        'acme/checkout',
+        'acme/design-system',
+        'acme/docs',
+        'acme/infra',
+        'acme/mobile',
+        'acme/payments-api',
+        'acme/search',
+        'acme/storefront',
+      ],
+    },
+    {
+      id: 502,
+      account: 'northwind',
+      repos: ['northwind/api', 'northwind/dashboard', 'northwind/ios', 'northwind/website'],
+    },
+  ],
 })
