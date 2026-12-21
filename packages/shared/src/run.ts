@@ -18,6 +18,8 @@ export const runSchema = z.object({
   /** The Agent this Run played, such as `Lead` or `Simplest Planner`. */
   role: z.string().nullable(),
   step: z.enum(['panel', 'lead']).nullable(),
+  /** The Part of a split Implement this Run builds. */
+  part: z.object({ number: z.number().int(), title: z.string() }).nullable(),
   repo: z.string(),
   branch: z.string(),
   prompt: z.string(),

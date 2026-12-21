@@ -1,7 +1,8 @@
-import { phaseAfter, phaseOf, type PhaseKey } from '@loveseat/shared'
+import { phaseAfter, phaseOf, phaseOfRun, type PhaseKey } from '@loveseat/shared'
 import { setFlow, type WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'
 import { drivePhase } from './drive.ts'
+import { partsToBuild } from './partsToBuild.ts'
 import { createPhaseRun, updatePhaseRun } from './phaseRuns.ts'
 import { reload } from './reload.ts'
 import { skipReason } from './skips.ts'
@@ -31,9 +32,11 @@ export async function startPhase(
     return advance(context, reload(context, found), key)
   }
 
-  const step = phase.pattern === 'panel' || phase.pattern === 'review' ? 'panel' : 'lead'
-  const phaseRun = createPhaseRun(db, { workItemId: found.item.id, phase: key, step, loop, note, noteBy })
-  if (phase.pattern === 'human') {
+  const parts = key === 'implement' ? partsToBuild(db, found) : null
+  const { pattern } = phaseOfRun({ phase: key, parts })
+  const step = pattern === 'panel' || pattern === 'review' || pattern === 'parts' ? 'panel' : 'lead'
+  const phaseRun = createPhaseRun(db, { workItemId: found.item.id, phase: key, step, loop, note, noteBy, parts })
+  if (pattern === 'human') {
     updatePhaseRun(db, phaseRun.id, { status: 'waiting_validation' })
     setFlow(db, found.item.id, 'waiting_validation', {
       phase: key,

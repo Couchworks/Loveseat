@@ -20,6 +20,8 @@ cd "$clone"
 if [ -n "${LOVESEAT_BRANCH:-}" ]; then
   if git rev-parse --quiet --verify "refs/remotes/origin/$LOVESEAT_BRANCH" >/dev/null; then
     git checkout --quiet -B "$LOVESEAT_BRANCH" "origin/$LOVESEAT_BRANCH" >&2
+  elif [ -n "${LOVESEAT_BASE_BRANCH:-}" ] && git rev-parse --quiet --verify "refs/remotes/origin/$LOVESEAT_BASE_BRANCH" >/dev/null; then
+    git checkout --quiet -b "$LOVESEAT_BRANCH" "origin/$LOVESEAT_BASE_BRANCH" >&2
   else
     git checkout --quiet -b "$LOVESEAT_BRANCH" >&2
   fi

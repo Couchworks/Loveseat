@@ -1,4 +1,4 @@
-import { phaseOf, reviewLoopCap } from '@loveseat/shared'
+import { phaseOfRun, reviewLoopCap } from '@loveseat/shared'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'
@@ -26,7 +26,7 @@ export async function completePhase(context: FlowContext, found: WorkItemWithPro
   // Two Runs ending together may both drive the Phase Run through; only the first completes it.
   if (phaseRun.completedAt) return
   const completed = updatePhaseRun(context.db, phaseRun.id, { completedAt: new Date().toISOString() })
-  const phase = phaseOf(phaseRun.phase)
+  const phase = phaseOfRun(phaseRun)
 
   if (phase.key === 'review' && (await loopedBack(context, found, completed))) return
 

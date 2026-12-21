@@ -1,6 +1,7 @@
 import type {
   Decision,
   PhaseKey,
+  Part,
   Level,
   PhaseRunners,
   ProjectPreviews,
@@ -65,6 +66,9 @@ export const runs = sqliteTable(
     phaseRunId: integer('phase_run_id').references(() => phaseRuns.id, { onDelete: 'set null' }),
     role: text('role'),
     step: text('step').$type<Step>(),
+    /** The Part of a split Implement it builds, and that Part's title. */
+    part: integer('part'),
+    partTitle: text('part_title'),
     /** SHA-256 of the Run's MCP bearer token; the token works only while the Run is running. */
     mcpTokenHash: text('mcp_token_hash'),
     repo: text('repo').notNull(),
@@ -219,6 +223,8 @@ export const phaseRuns = sqliteTable(
     noteBy: text('note_by'),
     skippedReason: text('skipped_reason'),
     decidedBy: text('decided_by'),
+    /** The Parts an Implement attempt builds, frozen from the approved Plan when it started; null when it isn't split. */
+    parts: text('parts', { mode: 'json' }).$type<Part[]>(),
     startedAt: text('started_at').notNull().$defaultFn(now),
     /** Set once its Pattern is through, before any Gate. */
     completedAt: text('completed_at'),

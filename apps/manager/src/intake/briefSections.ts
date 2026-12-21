@@ -46,7 +46,8 @@ function questionsAndAnswers(db: Db, found: WorkItemWithProject, phaseRun: Phase
 /** What the Run builds on, beyond the issue: earlier Phases, the Panel, Findings, notes and answers. */
 export function buildsOn(db: Db, found: WorkItemWithProject, phaseRun: PhaseRunRow, step: Step) {
   const findings = findingsOf(db, found.item.id).map(toFinding)
-  const panel = step === 'lead' ? settledContributionsOf(db, phaseRun.id, 'panel') : []
+  // A split Implement's Integrator reads the Parts in their own section instead.
+  const panel = step === 'lead' && !phaseRun.parts ? settledContributionsOf(db, phaseRun.id, 'panel') : []
   const toTriage =
     phaseRun.phase === 'review' && step === 'lead' ? findings.filter((f) => f.phaseRunId === phaseRun.id) : []
   const toFix =

@@ -1,4 +1,4 @@
-import type { CheckResult, PhaseRunStatus, ProjectPreviews, WorkItemStatus } from '@loveseat/shared'
+import type { CheckResult, PartStatus, PhaseRunStatus, ProjectPreviews, WorkItemStatus } from '@loveseat/shared'
 
 type Variant = 'default' | 'secondary' | 'destructive' | 'outline'
 
@@ -24,7 +24,13 @@ export const phaseRunLooks: Record<PhaseRunStatus, { label: string; variant: Var
   stopped: { label: 'Stopped', variant: 'outline' },
 }
 
-export const patternNames = { solo: 'Solo', panel: 'Panel + Synthesis', review: 'Review and triage', human: 'A User' }
+export const patternNames = {
+  solo: 'Solo',
+  panel: 'Panel + Synthesis',
+  review: 'Review and triage',
+  parts: 'Parts, then an Integrator',
+  human: 'A User',
+}
 
 export const checkResultLooks: Record<CheckResult, { label: string; className: string }> = {
   pass: { label: 'Pass', className: 'text-emerald-700 dark:text-emerald-400' },
@@ -36,4 +42,16 @@ export const projectPreviewsNames: Record<ProjectPreviews, string> = {
   build: "Built by the Showcaser, unless the Project's CI deployed one",
   ci: "Deployed by the Project's CI",
   none: 'None: Showcase is skipped',
+}
+
+export const partLooks: Record<PartStatus, { label: string; variant: Variant }> = {
+  waiting: { label: 'Waiting', variant: 'outline' },
+  not_started: { label: 'Not started', variant: 'outline' },
+  queued: { label: 'Queued', variant: 'outline' },
+  running: { label: 'Running', variant: 'default' },
+  done: { label: 'Done', variant: 'secondary' },
+  blocked: { label: 'Blocked', variant: 'destructive' },
+  failed: { label: 'Failed', variant: 'destructive' },
+  stopped: { label: 'Stopped', variant: 'outline' },
+  asked: { label: 'Waiting for an answer', variant: 'outline' },
 }

@@ -71,6 +71,13 @@
       "when": 1797717747736,
       "tag": "0009_effort_and_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797859277936,
+      "tag": "0010_implement_parts",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import type { Agent, Step } from '@loveseat/shared'
+import { type Agent, type Part, type Step } from '@loveseat/shared'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { branchOf, briefOf } from '../intake/brief.ts'
 import { createRun } from '../runs/store.ts'
@@ -6,13 +6,14 @@ import type { WorkItemWithProject } from '../workItems/store.ts'
 import { FlowRefused, type FlowContext } from './context.ts'
 import { runnerFor } from './runnerFor.ts'
 
-/** Queues the Run of one Agent of a Phase Run, on the Phase's Runner and its vendor's model for the Agent's Level. */
+/** Queues the Run of one Agent of a Phase Run, or of the Builder of one Part, on the Phase's Runner and its vendor's model for the Agent's Level. */
 export function queueRun(
   context: FlowContext,
   found: WorkItemWithProject,
   phaseRun: PhaseRunRow,
   agent: Agent,
   step: Step,
+  part: Part | null = null,
 ) {
   const { item, project } = found
   const runner = runnerFor(context.db, project, phaseRun.phase)
@@ -23,8 +24,8 @@ export function queueRun(
     runnerId: runner.id,
     vendor: runner.vendor,
     repo: project.repo,
-    branch: branchOf(item.key),
-    prompt: briefOf(context.db, context.config, { found, phaseRun, agent, step }),
+    branch: part?.branch ?? branchOf(item.key),
+    prompt: briefOf(context.db, context.config, { found, phaseRun, agent, step, part }),
     model: context.config.models[runner.vendor][agent.level],
     level: agent.level,
     effort: context.config.efforts[runner.vendor][agent.level],
@@ -32,6 +33,8 @@ export function queueRun(
     phaseRunId: phaseRun.id,
     role: agent.name,
     step,
+    part: part?.number ?? null,
+    partTitle: part?.title ?? null,
   })
   context.kick()
   return run

@@ -14,6 +14,7 @@ export const toPhaseRun = (row: PhaseRunRow): PhaseRun => ({
   noteBy: row.noteBy,
   skippedReason: row.skippedReason,
   decidedBy: row.decidedBy,
+  parts: row.parts,
   startedAt: row.startedAt,
   completedAt: row.completedAt,
   endedAt: row.endedAt,
@@ -34,7 +35,7 @@ export const latestPhaseRun = (db: Db, workItemId: number, phase: PhaseKey) =>
     .get() ?? null
 
 type NewPhaseRun = Pick<PhaseRunRow, 'workItemId' | 'phase'> &
-  Partial<Pick<PhaseRunRow, 'status' | 'step' | 'loop' | 'note' | 'noteBy' | 'skippedReason' | 'endedAt'>>
+  Partial<Pick<PhaseRunRow, 'status' | 'step' | 'loop' | 'note' | 'noteBy' | 'skippedReason' | 'endedAt' | 'parts'>>
 
 export function createPhaseRun(db: Db, fields: NewPhaseRun) {
   const attempt = (latestPhaseRun(db, fields.workItemId, fields.phase)?.attempt ?? 0) + 1

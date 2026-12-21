@@ -1,10 +1,12 @@
 import {
   defaultFlow,
   isRunActive,
+  splitParts,
   type Attachment,
   type ConfigResponse,
   type Contribution,
   type Finding,
+  type PlannedPart,
   type PhaseKey,
   type PhaseRun,
   type PhaseRunStatus,
@@ -38,6 +40,7 @@ export type RunSpec = {
   phaseRunId?: number | null
   role?: string | null
   step?: 'panel' | 'lead' | null
+  part?: Run['part']
   model?: string
   error?: string | null
   summary?: string
@@ -60,6 +63,8 @@ export type AttachmentSpec = { name: string; url: string; contentType: string; s
 export type ItemRunSpec = {
   role: string
   step?: 'panel' | 'lead'
+  /** The Part of a split Implement it builds; its branch follows. */
+  part?: Run['part']
   status?: RunStatus
   runnerId?: number
   /** Minutes after its Phase started. */
@@ -86,6 +91,7 @@ export type PhaseSpec = {
   noteBy?: string
   skippedReason?: string
   decidedBy?: string
+  parts?: PlannedPart[]
   runs?: ItemRunSpec[]
 }
 
@@ -135,6 +141,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       phaseRunId: spec.phaseRunId ?? null,
       role: spec.role ?? null,
       step: spec.step ?? null,
+      part: spec.part ?? null,
       repo: spec.repo,
       branch: spec.branch ?? '',
       prompt: spec.prompt,
@@ -192,6 +199,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
 
   function addPhase(made: SampleWorkItem, spec: ItemSpec, phase: PhaseSpec) {
     const ended = finishedStatuses.includes(phase.status)
+    const approvedPlan = made.phaseRuns.filter((one) => one.phase === 'plan' && one.decidedBy).at(-1)
     const endedAt = ago(phase.endedAgo ?? phase.ago - 10)
     const phaseRun: PhaseRun = {
       id: id(),
@@ -204,6 +212,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       noteBy: phase.noteBy ?? null,
       skippedReason: phase.skippedReason ?? null,
       decidedBy: phase.decidedBy ?? null,
+      parts: phase.parts ? splitParts(made.workItem.key, approvedPlan!.id, phase.parts) : null,
       startedAt: ago(phase.ago),
       completedAt: completedStatuses.includes(phase.status) ? endedAt : null,
       endedAt: ended ? endedAt : null,
@@ -222,7 +231,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
     const madeRun = run({
       runnerId: runner,
       repo: workItem.repo,
-      branch: `loveseat/${workItem.key}`,
+      branch: phaseRun.parts?.find((one) => one.number === runSpec.part?.number)?.branch ?? `loveseat/${workItem.key}`,
       prompt: `You are the ${runSpec.role} of Work Item ${workItem.key} of Project ${spec.project.key}: ${workItem.title}\n\nCall read_work_item first.`,
       status,
       ago: phase.ago - (runSpec.after ?? 0),
@@ -231,6 +240,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       phaseRunId: phaseRun.id,
       role: runSpec.role,
       step: runSpec.step ?? 'lead',
+      part: runSpec.part ?? null,
       error: runSpec.error,
       summary: runSpec.contribution?.markdown.split('\n')[0].replace(/^#+\s*/, ''),
     })

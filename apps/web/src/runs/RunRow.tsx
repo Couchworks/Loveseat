@@ -14,7 +14,11 @@ export function RunRow({ run, subtitle }: { run: Run; subtitle?: string | null }
           className="flex flex-col underline-offset-4 hover:underline"
         >
           <span className="font-medium">Run {run.id}</span>
-          {subtitle && <span className="text-muted-foreground truncate text-xs">{subtitle}</span>}
+          {subtitle && (
+            <span title={subtitle} className="text-muted-foreground truncate text-xs">
+              {subtitle}
+            </span>
+          )}
         </Link>
       </TableCell>
       <TableCell>

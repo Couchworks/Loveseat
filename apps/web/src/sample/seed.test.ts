@@ -1,4 +1,5 @@
 import {
+  numberedParts,
   runEventSchema,
   showcaseFields,
   tracks,
@@ -20,6 +21,7 @@ it('covers every state the UI distinguishes, with only bundled images', () => {
   expect(store.runs.length).toBeGreaterThan(50)
   expect(new Set(store.runs.map((run) => run.vendor))).toEqual(new Set(vendors))
   expect(store.runs.some((run) => run.workItemKey === null)).toBe(true)
+  expect(store.runs.some((run) => run.part !== null)).toBe(true)
 
   const events = [...store.events.values()].flat()
   for (const event of events) runEventSchema.parse(event)
@@ -27,6 +29,7 @@ it('covers every state the UI distinguishes, with only bundled images', () => {
   expect(new Set(events.map((event) => event.entry.kind))).toEqual(new Set(kinds))
 
   const contributions = store.workItems.flatMap((sample) => sample.contributions)
+  expect(contributions.some((one) => one.outcome === 'planned' && numberedParts(one.fields))).toBe(true)
   const guides = contributions
     .filter((one) => one.outcome === 'showcased')
     .map((one) => showcaseFields.parse(one.fields))

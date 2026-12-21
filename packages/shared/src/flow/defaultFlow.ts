@@ -1,6 +1,13 @@
 import { builder, integrator, lead, planners, reviewers, showcaser, triager } from './agents.ts'
 import { implementFields, noFields, reviewFields, showcaseFields, triagedFields, triageFields } from './fields.ts'
-import { phaseInstructions, reviewTriageInstructions, synthesisInstructions } from './instructions.ts'
+import {
+  partInstructions,
+  partsIntegrationInstructions,
+  phaseInstructions,
+  reviewTriageInstructions,
+  synthesisInstructions,
+} from './instructions.ts'
+import { planFields } from './parts.ts'
 import type { FinishContract, Flow, Phase, PhaseKey } from './types.ts'
 
 const contract = (outcome: string, fields: FinishContract['fields'], example: Record<string, unknown> = {}) => ({
@@ -39,7 +46,15 @@ export const defaultFlow: Flow = [
     leadInstructions: `${synthesisInstructions} ${phaseInstructions.plan}`,
     mayAsk: true,
     skippedOnSmallTrack: true,
-    finish: { lead: contract('planned', noFields), panel: contract('planned', noFields) },
+    finish: {
+      lead: contract('planned', planFields, {
+        parts: [
+          { title: 'Shared schema', scope: 'The zod schema and its migration.', dependsOn: [] },
+          { title: 'Web page', scope: 'The page that shows it.', dependsOn: [1] },
+        ],
+      }),
+      panel: contract('planned', noFields),
+    },
   },
   {
     ...solo('implement', 'Implement', builder, contract('implemented', implementFields, { pullRequest: 12 })),
@@ -95,3 +110,21 @@ export const phaseOf = (key: PhaseKey) => defaultFlow.find((phase) => phase.key 
 
 export const phaseAfter = (key: PhaseKey) =>
   defaultFlow[defaultFlow.findIndex((phase) => phase.key === key) + 1] ?? null
+
+/** Implement split into Parts: a Builder per Part, side by side as their dependencies allow, then an Integrator. */
+export const splitImplement: Phase = {
+  ...phaseOf('implement'),
+  pattern: 'parts',
+  instructions: partInstructions,
+  leadInstructions: partsIntegrationInstructions,
+  lead: integrator,
+  panel: [builder],
+  finish: {
+    lead: contract('implemented', implementFields, { pullRequest: 12 }),
+    panel: contract('implemented', noFields),
+  },
+}
+
+/** The Phase an attempt plays: an Implement attempt with Parts frozen on it is split. */
+export const phaseOfRun = (phaseRun: { phase: PhaseKey; parts: unknown }) =>
+  phaseRun.parts ? splitImplement : phaseOf(phaseRun.phase)

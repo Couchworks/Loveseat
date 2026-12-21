@@ -42,6 +42,7 @@ export const runHandlers: Pick<
       phaseRunId: null,
       role: null,
       step: null,
+      part: null,
       repo: body.repo,
       branch: body.branch,
       prompt: body.prompt,

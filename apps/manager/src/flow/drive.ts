@@ -1,4 +1,4 @@
-import { phaseOf } from '@loveseat/shared'
+import { phaseOfRun } from '@loveseat/shared'
 import type { PhaseRunRow } from '../db/schema.ts'
 import { setFlow, type WorkItemWithProject } from '../workItems/store.ts'
 import { completePhase } from './complete.ts'
@@ -22,7 +22,7 @@ export async function failPhase(
 export async function drivePhase(context: FlowContext, found: WorkItemWithProject, phaseRun: PhaseRunRow) {
   const current = findPhaseRun(context.db, phaseRun.id)!
   if (current.status !== 'running') return
-  const phase = phaseOf(current.phase)
+  const phase = phaseOfRun(current)
   if (phase.pattern === 'human') return
   let progress
   try {
