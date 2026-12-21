@@ -1,17 +1,21 @@
-import { openRepos, projectPreviews, type ProjectPreviews } from '@loveseat/shared'
+import { projectPreviews, type ProjectPreviews } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Dropdown } from '@/components/Dropdown'
 import { Field } from '@/components/Field'
 import { Loading } from '@/components/Loading'
 import { Problem } from '@/components/Problem'
+import { SearchableDropdown } from '@/components/SearchableDropdown'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
 import { projectPreviewsNames } from '@/lib/flowWords'
 import { githubQuery, githubReposQuery, projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
+import { RepoProjectsHint } from '@/projects/RepoProjectsHint'
+import { projectsOfRepo, repoGroups } from '@/projects/repoGroups'
 
 const noRunner = 'none'
+const repoHintId = 'project-repo-hint'
 
 const keyFrom = (repo: string) =>
   (repo.split('/')[1] ?? '')
@@ -26,8 +30,10 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const github = useQuery({ ...githubReposQuery, placeholderData: storedGitHub })
   // Placeholder data is dropped once the refresh fails, so fall back to the stored list by hand.
   const installations = (github.data ?? storedGitHub())?.installations ?? []
+  const projects = useQuery(projectsQuery).data?.projects ?? []
+  const groups = repoGroups(installations, projects)
   const installed = installations.flatMap((installation) => installation.repos)
-  const repos = installations.flatMap(openRepos)
+  const repos = groups.flatMap((group) => group.options.map((option) => option.value))
   const runners = useQuery(runnersQuery).data?.runners ?? []
   const [repo, setRepo] = useState('')
   const [key, setKey] = useState('')
@@ -38,6 +44,7 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   // The refresh can archive the repo picked from the stored list.
   const chosenRepo = repos.includes(repo) ? repo : (repos[0] ?? '')
   const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
+  const chosenRepoProjects = projectsOfRepo(projects, chosenRepo)
 
   const creating = useMutation({
     mutationFn: () =>
@@ -89,16 +96,22 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
       <Field
         id="project-repo"
         label="Repository"
+        hintId={chosenRepoProjects.length > 0 ? repoHintId : undefined}
         hint={
-          repos.length < installed.length && (
-            <p className="text-muted-foreground text-xs">Repositories archived on GitHub aren&apos;t listed.</p>
-          )
+          <>
+            <RepoProjectsHint id={repoHintId} projects={chosenRepoProjects} repo={chosenRepo} label={label} />
+            {repos.length < installed.length && (
+              <p className="text-muted-foreground text-xs">Repositories archived on GitHub aren&apos;t listed.</p>
+            )}
+          </>
         }
       >
-        <Dropdown
-          options={repos.map((one) => ({ value: one, label: one }))}
+        <SearchableDropdown
+          groups={groups}
           value={chosenRepo}
           onValueChange={setRepo}
+          searchLabel="Search repositories"
+          emptyText="No repositories match."
         />
       </Field>
       <div className="grid items-start gap-4 sm:grid-cols-2">

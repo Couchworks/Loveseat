@@ -4,21 +4,22 @@
 
 ## What shows where
 
-| Key or id        | State                                                                                                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ACME-1           | Running in Implement, full Track; its Plan has a Panel                                                                                                                      |
-| ACME-2           | Waiting for its Spec to be approved                                                                                                                                         |
-| ACME-3           | Waiting for its Plan to be approved, with the three Planners' plans                                                                                                         |
-| ACME-4           | Waiting on an open Question, with an answered one before it                                                                                                                 |
-| ACME-5           | Waiting for validation: pull request, Preview, Findings (`fix`, `dismiss`), Review loop 1, a Validation guide, a Showcaser Run with four images (the carousel) and a `.txt` |
-| ACME-6           | Failed in Review: its Runner, Codex (ChatGPT), is signed out                                                                                                                |
-| ACME-7           | Running in Implement, split into 3 Parts: Part 1 done, Part 2 running, Part 3 waiting for Part 2, no Integrator yet; its Plan tab shows the Parts                           |
-| DOCS-1           | Done on the small Track, Spec and Plan skipped, pull request merged, CI Preview                                                                                             |
-| DOCS-2           | Closed                                                                                                                                                                      |
-| DOCS-3           | Running in Triage on Codex, no Track yet                                                                                                                                    |
-| Runners 1 to 4   | Claude on an API key, Claude on a subscription (signed in), Codex on a subscription (signed out), Codex on an API key                                                       |
-| Runs             | More than 50, so the Runs page pages; the Work Items' Runs plus 16 started by hand, newest queued and running                                                               |
-| acme/legacy-site | Archived on GitHub, so New project's Repository picker leaves it out and says so                                                                                            |
+| Key or id          | State                                                                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ACME-1             | Running in Implement, full Track; its Plan has a Panel                                                                                                                                  |
+| ACME-2             | Waiting for its Spec to be approved                                                                                                                                                     |
+| ACME-3             | Waiting for its Plan to be approved, with the three Planners' plans                                                                                                                     |
+| ACME-4             | Waiting on an open Question, with an answered one before it                                                                                                                             |
+| ACME-5             | Waiting for validation: pull request, Preview, Findings (`fix`, `dismiss`), Review loop 1, a Validation guide, a Showcaser Run with four images (the carousel) and a `.txt`             |
+| ACME-6             | Failed in Review: its Runner, Codex (ChatGPT), is signed out                                                                                                                            |
+| ACME-7             | Running in Implement, split into 3 Parts: Part 1 done, Part 2 running, Part 3 waiting for Part 2, no Integrator yet; its Plan tab shows the Parts                                       |
+| DOCS-1             | Done on the small Track, Spec and Plan skipped, pull request merged, CI Preview                                                                                                         |
+| DOCS-2             | Closed                                                                                                                                                                                  |
+| DOCS-3             | Running in Triage on Codex, no Track yet                                                                                                                                                |
+| Runners 1 to 4     | Claude on an API key, Claude on a subscription (signed in), Codex on a subscription (signed out), Codex on an API key                                                                   |
+| Runs               | More than 50, so the Runs page pages; the Work Items' Runs plus 16 started by hand, newest queued and running                                                                           |
+| New project dialog | 14 repositories in two installations (acme, northwind), grouped; acme/storefront and acme/docs marked with their Project. Try `bill`, `api`, `north`; pick acme/storefront for the hint |
+| acme/legacy-site   | Archived on GitHub, so New project's Repository picker leaves it out and says so                                                                                                        |
 
 Every transcript entry kind shows in a finished Claude Run; a Codex Run shows `Shell` calls.
 

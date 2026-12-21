@@ -15,8 +15,26 @@ export const sampleGitHub = (): GitHubResponse => ({
     {
       id: 501,
       account: 'acme',
-      repos: ['acme/storefront', 'acme/docs', 'acme/billing', 'acme/mobile', 'acme/legacy-site'],
+      repos: [
+        'acme/admin',
+        'acme/billing',
+        'acme/checkout',
+        'acme/design-system',
+        'acme/docs',
+        'acme/infra',
+        'acme/legacy-site',
+        'acme/mobile',
+        'acme/payments-api',
+        'acme/search',
+        'acme/storefront',
+      ],
       archived: ['acme/legacy-site'],
+    },
+    {
+      id: 502,
+      account: 'northwind',
+      repos: ['northwind/api', 'northwind/dashboard', 'northwind/ios', 'northwind/website'],
+      archived: [],
     },
   ],
 })
