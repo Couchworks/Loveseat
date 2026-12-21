@@ -15,16 +15,18 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
 
   return {
     async listInstallations() {
-      const found = []
-      for await (const { installation } of app.eachInstallation.iterator()) {
-        const repos: string[] = []
-        for await (const { repository } of app.eachRepository.iterator({ installationId: installation.id })) {
-          repos.push(repository.full_name)
-        }
-        const account = installation.account && 'login' in installation.account ? installation.account.login : ''
-        found.push({ id: installation.id, account, repos: repos.sort() })
-      }
-      return found
+      const all = []
+      for await (const { installation } of app.eachInstallation.iterator()) all.push(installation)
+      return Promise.all(
+        all.map(async (installation) => {
+          const repos: string[] = []
+          for await (const { repository } of app.eachRepository.iterator({ installationId: installation.id })) {
+            repos.push(repository.full_name)
+          }
+          const account = installation.account && 'login' in installation.account ? installation.account.login : ''
+          return { id: installation.id, account, repos: repos.sort() }
+        }),
+      )
     },
 
     async repoToken(installationId, repo) {

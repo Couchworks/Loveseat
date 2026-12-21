@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Dropdown } from '@/components/Dropdown'
 import { Field } from '@/components/Field'
+import { Loading } from '@/components/Loading'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
 import { projectPreviewsNames } from '@/lib/flowWords'
-import { githubQuery, projectsQuery } from '@/lib/projectQueries'
+import { githubQuery, githubReposQuery, projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
 
 const noRunner = 'none'
@@ -20,7 +21,11 @@ const keyFrom = (repo: string) =>
 
 export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const queryClient = useQueryClient()
-  const repos = useQuery(githubQuery).data?.installations.flatMap((installation) => installation.repos) ?? []
+  // Shows the stored repos at once while GitHub is read for any the webhooks missed.
+  const storedGitHub = () => queryClient.getQueryData(githubQuery.queryKey)
+  const github = useQuery({ ...githubReposQuery, placeholderData: storedGitHub })
+  // Placeholder data is dropped once the refresh fails, so fall back to the stored list by hand.
+  const repos = (github.data ?? storedGitHub())?.installations.flatMap((installation) => installation.repos) ?? []
   const runners = useQuery(runnersQuery).data?.runners ?? []
   const [repo, setRepo] = useState('')
   const [key, setKey] = useState('')
@@ -53,6 +58,10 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
     event.preventDefault()
     creating.mutate()
   }
+
+  if (repos.length === 0 && (github.isPending || github.isPlaceholderData)) return <Loading />
+
+  if (repos.length === 0 && github.isError) return <Problem error={github.error} />
 
   if (repos.length === 0) {
     return (

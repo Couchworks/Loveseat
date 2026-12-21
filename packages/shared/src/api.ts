@@ -51,6 +51,7 @@ export type ApiRoutes = {
   'GET /api/runs/:id': Route<RunResponse>
   'POST /api/runs/:id/cancel': Route<RunResponse>
   'GET /api/github': Route<GitHubResponse>
+  'POST /api/github/refresh': Route<GitHubResponse>
   'GET /api/projects': Route<ProjectsResponse>
   'POST /api/projects': Route<ProjectResponse, CreateProjectRequest>
   'GET /api/projects/:key': Route<ProjectResponse>
