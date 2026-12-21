@@ -34,7 +34,7 @@ const held = () => {
 it('builds the image on the worker image once, then reuses it', async () => {
   const { docker, said, request } = setUp()
 
-  expect(await request()).toBe(tag)
+  expect(await request()).toBe('sha256:build-1')
   expect(docker.builds).toHaveLength(1)
   expect(docker.builds[0]).toMatchObject({
     tag,
@@ -51,7 +51,7 @@ it('builds the image on the worker image once, then reuses it', async () => {
   ])
 
   said.length = 0
-  expect(await request()).toBe(tag)
+  expect(await request()).toBe('sha256:build-1')
   expect(docker.builds).toHaveLength(1)
   expect(said).toEqual([`Using the Project's image ${tag}.`])
 })
@@ -71,7 +71,7 @@ it('rebuilds after the Dockerfile or the worker image changes', async () => {
 it('shares one build between Runs that need the same image at once', async () => {
   const { docker, request } = setUp()
 
-  expect(await Promise.all([request(), request()])).toEqual([tag, tag])
+  expect(await Promise.all([request(), request()])).toEqual(['sha256:build-1', 'sha256:build-1'])
   expect(docker.builds).toHaveLength(1)
 })
 
@@ -150,6 +150,6 @@ it('reuses the image a cancelled Run stopped waiting for', async () => {
   release()
   await settled()
 
-  expect(await request()).toBe(tag)
+  expect(await request()).toBe('sha256:build-1')
   expect(docker.builds).toHaveLength(1)
 })

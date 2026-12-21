@@ -34,7 +34,7 @@ it('starts a Run on the image built from the Project’s .loveseat/Dockerfile', 
   const { docker, services, read, transcript } = await setUp(dockerfile)
   await services.idle()
 
-  expect(docker.started[0].image).toBe('loveseat-project-web-claude')
+  expect(docker.started[0].image).toBe('sha256:build-1')
   expect(transcript((await read()).runs[0].id).slice(0, 2)).toEqual([
     { kind: 'system', text: "Building the Project's image from .loveseat/Dockerfile…" },
     { kind: 'system', text: expect.stringMatching(/^Built the Project's image in /) },
@@ -64,10 +64,11 @@ it('cancels a Run at once while its image builds, starting no container', async 
   const runId = (await read()).runs[0].id
 
   expect((await send('POST', `/api/runs/${runId}/cancel`)).status).toBe(200)
-  expect((await read()).runs[0].status).toBe('cancelled')
+  expect((await read()).runs[0]).toMatchObject({ status: 'cancelled', error: null })
   release()
   await services.idle()
   expect(docker.started).toHaveLength(0)
+  expect((await read()).workItem.waitReason).toBe(`Run ${runId} of the Triager cancelled.`)
 })
 
 it('fails the Run when GitHub cannot say whether the Dockerfile exists', async () => {

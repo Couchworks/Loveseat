@@ -22,9 +22,10 @@ export type ImageRequest = {
   signal: AbortSignal
 }
 
+/** Resolves to the image's ID rather than its tag, since another Run's build may move the tag before this Run starts. */
 export type ProjectImages = { imageFor(request: ImageRequest): Promise<string> }
 
-type Build = { promise: Promise<void>; timeout: AbortSignal }
+type Build = { promise: Promise<string>; timeout: AbortSignal }
 
 const notOnWorker =
   '.loveseat/Dockerfile must build its final stage FROM ${LOVESEAT_WORKER}, the worker image Loveseat passes in; see the README.'
@@ -70,10 +71,16 @@ export function createProjectImages({
         signal: timeout,
       })
       if ((await docker.inspectImage(id))?.user !== 'worker') throw new Error(notWorkerUser)
+      return id
     })().finally(() => builds.delete(key))
     const build = { promise, timeout }
     builds.set(key, build)
-    track(promise.catch(() => {}))
+    track(
+      promise.then(
+        () => {},
+        () => {},
+      ),
+    )
     return build
   }
 
@@ -91,15 +98,16 @@ export function createProjectImages({
     const current = await docker.inspectImage(tag)
     if (current?.labels[projectImageLabel] === labels[projectImageLabel] && current.user === 'worker') {
       tell(`Using the Project's image ${tag}.`)
-      return tag
+      return current.id
     }
 
     const key = `${tag} ${labels[projectImageLabel]}`
     const build = builds.get(key) ?? startBuild(key, tag, built, workerImage, labels)
     tell("Building the Project's image from .loveseat/Dockerfile…")
     const started = Date.now()
+    let id: string
     try {
-      await raceAbort(build.promise, signal)
+      id = await raceAbort(build.promise, signal)
     } catch (error) {
       if (signal.aborted) throw error
       if (error instanceof ImageBuildFailed && error.output.length > 0) tell(outputText(error))
@@ -112,7 +120,7 @@ export function createProjectImages({
       throw error
     }
     tell(`Built the Project's image in ${durationText(Date.now() - started)}.`)
-    return tag
+    return id
   }
 
   return { imageFor }
