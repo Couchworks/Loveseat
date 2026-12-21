@@ -205,6 +205,16 @@ deploy/update.sh
 
 It pulls `main`, builds the worker images and the manager, and then restarts the manager and waits until it is healthy. If a build fails, the running version stays up. While a Run is in progress it stops without restarting; `--force` restarts anyway.
 
-A Run that was running when the manager restarted is marked failed and its container removed; queued Runs start again.
+A Run that was running when the manager restarted is marked failed and its container removed; queued Runs start again. `update.sh` only sees Runs whose container has started, so a Run still building its Project's image fails on restart too; Retry it.
+
+### Project images
+
+A Project whose repository has a `.loveseat/Dockerfile` (see the root README) gets its own image per vendor, built on the worker image and tagged `loveseat-project-<key>-<vendor>`, such as `loveseat-project-love-claude`. Expect about one image per Project and vendor on disk; list them with:
+
+```sh
+docker images --filter label=loveseat.project
+```
+
+The label `loveseat.project-image` holds a hash of the Dockerfile and the ID of the worker image it was built on. When either changes, the next Run rebuilds the image, so after `update.sh` rebuilds the worker images, each Project's next Run is slower. The replaced image loses its tag, and `update.sh`'s `docker image prune -f` removes it. A build may take 20 minutes at most. Images of deleted or archived Projects stay until you remove them with `docker rmi`.
 
 Migrations apply when the manager starts.
