@@ -9,6 +9,11 @@ const newestFirst = (runs: Run[]) => [...runs].sort((a, b) => b.id - a.id)
 
 export const runOf = (store: SampleStore, id: string) => found(store.runs.find((run) => run.id === Number(id)))
 
+const runResponse = (store: SampleStore, run: Run) => ({
+  run,
+  attachments: store.workItems.flatMap((sample) => sample.attachments).filter((one) => one.runId === run.id),
+})
+
 export function cancelRun(run: Run) {
   if (!isRunActive(run.status)) return
   run.status = 'cancelled'
@@ -59,14 +64,10 @@ export const runHandlers: Pick<
     store.events.set(run.id, [])
     return { run, attachments: [] }
   },
-  'GET /api/runs/:id': (store, { params }) => {
-    const run = runOf(store, params.id)
-    const attachments = store.workItems.flatMap((sample) => sample.attachments).filter((one) => one.runId === run.id)
-    return { run, attachments }
-  },
+  'GET /api/runs/:id': (store, { params }) => runResponse(store, runOf(store, params.id)),
   'POST /api/runs/:id/cancel': (store, { params }) => {
     const run = runOf(store, params.id)
     cancelRun(run)
-    return { run, attachments: [] }
+    return runResponse(store, run)
   },
 }
