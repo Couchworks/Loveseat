@@ -1,8 +1,9 @@
-import type { WorkItemResponse } from '@loveseat/shared'
+import { numberedParts, type WorkItemResponse } from '@loveseat/shared'
 import { EmptyState } from '@/components/EmptyState'
 import { Collapsible } from '@/runs/transcript/Collapsible'
 import { ContributionView } from '../ContributionView'
 import { contributionsOfPhaseRun, leadContributions } from '../phaseView'
+import { PlanParts } from './PlanParts'
 
 export function PlanTab({ data }: { data: WorkItemResponse }) {
   const syntheses = leadContributions(data, 'plan')
@@ -18,6 +19,7 @@ export function PlanTab({ data }: { data: WorkItemResponse }) {
     <div className="flex flex-col gap-6">
       {syntheses.map(({ phaseRun, contribution }, position) => {
         const plans = contributionsOfPhaseRun(data, phaseRun.id).filter((one) => one.role !== contribution.role)
+        const parts = numberedParts(contribution.fields)
         return (
           <section
             key={contribution.id}
@@ -28,6 +30,7 @@ export function PlanTab({ data }: { data: WorkItemResponse }) {
               Synthesis
               {syntheses.length > 1 && <span className="text-muted-foreground">, attempt {phaseRun.attempt}</span>}
             </h2>
+            {parts && <PlanParts parts={parts} />}
             <ContributionView contribution={contribution} open={position === 0} />
             {plans.length > 0 && (
               <Collapsible summary={<span>The Planners&apos; {plans.length} plans it weighed</span>}>

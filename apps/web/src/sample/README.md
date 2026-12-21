@@ -12,6 +12,7 @@
 | ACME-4         | Waiting on an open Question, with an answered one before it                                                                                                                 |
 | ACME-5         | Waiting for validation: pull request, Preview, Findings (`fix`, `dismiss`), Review loop 1, a Validation guide, a Showcaser Run with four images (the carousel) and a `.txt` |
 | ACME-6         | Failed in Review: its Runner, Codex (ChatGPT), is signed out                                                                                                                |
+| ACME-7         | Running in Implement, split into 3 Parts: Part 1 done, Part 2 running, Part 3 waiting for Part 2, no Integrator yet; its Plan tab shows the Parts                           |
 | DOCS-1         | Done on the small Track, Spec and Plan skipped, pull request merged, CI Preview                                                                                             |
 | DOCS-2         | Closed                                                                                                                                                                      |
 | DOCS-3         | Running in Triage on Codex, no Track yet                                                                                                                                    |

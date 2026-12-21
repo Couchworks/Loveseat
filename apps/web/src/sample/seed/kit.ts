@@ -1,6 +1,7 @@
 import {
   defaultFlow,
   isRunActive,
+  partBranchOf,
   type Attachment,
   type ConfigResponse,
   type Contribution,
@@ -62,6 +63,8 @@ export type AttachmentSpec = { name: string; url: string; contentType: string; s
 export type ItemRunSpec = {
   role: string
   step?: 'panel' | 'lead'
+  /** The Part of a split Implement it builds; its branch follows. */
+  part?: Run['part']
   status?: RunStatus
   runnerId?: number
   /** Minutes after its Phase started. */
@@ -227,7 +230,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
     const madeRun = run({
       runnerId: runner,
       repo: workItem.repo,
-      branch: `loveseat/${workItem.key}`,
+      branch: runSpec.part ? partBranchOf(workItem.key, runSpec.part.number) : `loveseat/${workItem.key}`,
       prompt: `You are the ${runSpec.role} of Work Item ${workItem.key} of Project ${spec.project.key}: ${workItem.title}\n\nCall read_work_item first.`,
       status,
       ago: phase.ago - (runSpec.after ?? 0),
@@ -236,6 +239,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       phaseRunId: phaseRun.id,
       role: runSpec.role,
       step: runSpec.step ?? 'lead',
+      part: runSpec.part ?? null,
       error: runSpec.error,
       summary: runSpec.contribution?.markdown.split('\n')[0].replace(/^#+\s*/, ''),
     })

@@ -2,7 +2,8 @@ import type { PhaseRun, WorkItemResponse } from '@loveseat/shared'
 import { Badge } from '@/components/ui/Badge'
 import { phaseRunLooks } from '@/lib/flowWords'
 import { ContributionView } from '../ContributionView'
-import { attachmentsOfRun, contributionOfRun, runsOfPhaseRun } from '../phaseView'
+import { attachmentsOfRun, contributionOfRun, partsOfAttempt, runsOfPhaseRun } from '../phaseView'
+import { PartsProgress } from './PartsProgress'
 import { RunRow } from './RunRow'
 
 const stepNames = { panel: 'Panel', lead: 'Lead' }
@@ -23,6 +24,7 @@ export function PhaseAttempt({
   const lead = runs.filter((run) => run.step !== 'panel').at(-1)
   const leadContribution = lead && contributionOfRun(data, lead.id)
   const { label, variant } = phaseRunLooks[phaseRun.status]
+  const parts = partsOfAttempt(data, phaseRun)
   return (
     <div className="flex flex-col gap-2">
       {showHeading && (
@@ -41,20 +43,22 @@ export function PhaseAttempt({
           {phaseRun.noteBy && ` — ${phaseRun.noteBy}`}
         </p>
       )}
-      {steps.map((step) => (
-        <div key={step} className="flex flex-col gap-1.5">
-          {steps.length > 1 && <h4 className="text-muted-foreground text-xs font-medium">{stepNames[step]}</h4>}
-          <ul aria-label={`${stepNames[step]} Runs`} className="flex flex-col gap-1.5">
-            {runs
-              .filter((run) => (run.step ?? 'lead') === step)
-              .map((run) => (
-                <li key={run.id}>
-                  <RunRow run={run} />
-                </li>
-              ))}
-          </ul>
-        </div>
-      ))}
+      {parts && <PartsProgress data={data} runs={runs} progress={parts} />}
+      {!parts &&
+        steps.map((step) => (
+          <div key={step} className="flex flex-col gap-1.5">
+            {steps.length > 1 && <h4 className="text-muted-foreground text-xs font-medium">{stepNames[step]}</h4>}
+            <ul aria-label={`${stepNames[step]} Runs`} className="flex flex-col gap-1.5">
+              {runs
+                .filter((run) => (run.step ?? 'lead') === step)
+                .map((run) => (
+                  <li key={run.id}>
+                    <RunRow run={run} />
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))}
       {leadContribution && (
         <ContributionView
           contribution={leadContribution}

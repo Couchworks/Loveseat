@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { VendorBadge } from '@/components/VendorBadge'
 import { costOf, countOf, durationBetween, momentOf } from '@/lib/format'
+import { runRoleLabel } from '@/lib/runName'
 import { RunStatusBadge } from './RunStatusBadge'
 
 export function RunFacts({ run }: { run: Run }) {
@@ -23,6 +24,7 @@ export function RunFacts({ run }: { run: Run }) {
           ],
         ] as [string, ReactNode][])
       : []),
+    ...(run.role ? ([['Role', runRoleLabel(run)]] as [string, ReactNode][]) : []),
     ['Runner', run.runnerName ?? 'deleted'],
     ['Repo', <span className="font-mono text-xs break-all">{run.repo}</span>],
     ['Branch', <span className="font-mono text-xs break-all">{run.branch || 'default'}</span>],
