@@ -25,4 +25,24 @@ export type DockerClient = {
   start(spec: ContainerSpec): Promise<WorkerContainer>
   remove(containerId: string): Promise<void>
   removeVolume(name: string): Promise<void>
+  /** Null when there is no such image. */
+  inspectImage(name: string): Promise<ImageFacts | null>
+  /** Throws ImageBuildFailed with Docker's error and the build's last lines. */
+  buildImage(build: ImageBuild): Promise<{ id: string }>
+}
+
+export type ImageFacts = { id: string; labels: Record<string, string>; user: string }
+
+export type ImageBuild = {
+  dockerfile: string
+  tag: string
+  buildArgs: Record<string, string>
+  labels: Record<string, string>
+  signal: AbortSignal
+}
+
+/** `output` holds the build's last lines, after `omitted` earlier ones. */
+export class ImageBuildFailed extends Error {
+  output: string[] = []
+  omitted = 0
 }

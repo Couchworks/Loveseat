@@ -12,10 +12,17 @@ import type { DockerClient, OutputLine, WorkerContainer } from './docker.ts'
 import { createForwards, type Forwards } from '../forward/forwards.ts'
 import { signedOutMessage, type SignInChecks } from '../runners/signIn.ts'
 import { adHocHooks, type RunHooks } from './hooks.ts'
+import { createProjectImages, type ProjectImages } from './projectImages.ts'
 import { isActive } from '../runs/status.ts'
 import { scrubberOf } from './scrub.ts'
 
-type Job = { runnerId: number; container: WorkerContainer | null; cancelled: boolean; done?: Promise<void> }
+type Job = {
+  runnerId: number
+  container: WorkerContainer | null
+  cancelled: boolean
+  abort: AbortController
+  done?: Promise<void>
+}
 type Result = Extract<TranscriptEntry, { kind: 'result' }>
 type Ending = { status: RunStatus; exitCode?: number | null; error?: string | null; result?: Result | null }
 
@@ -31,6 +38,7 @@ export function createExecutor({
   hooks = adHocHooks(config),
   forwards = createForwards(),
   signIns = null,
+  images,
 }: {
   db: Db
   docker: DockerClient
@@ -40,6 +48,8 @@ export function createExecutor({
   forwards?: Forwards
   /** Checks a subscription Runner's sign-in before its Runs start; null skips the check. */
   signIns?: SignInChecks | null
+  /** Builds Projects' images; one per process, so Runs share builds. */
+  images?: ProjectImages
 }) {
   const jobs = new Map<number, Job>()
   const running = new Set<Promise<void>>()
@@ -48,6 +58,7 @@ export function createExecutor({
     running.add(work)
     void work.finally(() => running.delete(work))
   }
+  const projectImages = images ?? createProjectImages({ docker, config, track })
 
   const publishStatus = (runId: number) => {
     const run = findRun(db, runId)
@@ -81,14 +92,16 @@ export function createExecutor({
     let seq = nextSeq(db, run.id)
     let result: Result | null = null
     const entriesOf = adapterOf(run)
+    const append = (entry: TranscriptEntry) => {
+      if (entry.kind === 'result') result = entry
+      live.publish(run.id, { type: 'entry', event: appendEvent(db, run.id, seq++, entry) })
+    }
+    const say = (text: string) => append({ kind: 'system', text: scrub(text) })
     const record = ({ stream, line }: OutputLine) => {
       const clean = scrub(line)
       const entries: TranscriptEntry[] =
         stream === 'stdout' ? entriesOf(clean) : clean.trim() ? [{ kind: 'system', text: clean }] : []
-      for (const entry of entries) {
-        if (entry.kind === 'result') result = entry
-        live.publish(run.id, { type: 'entry', event: appendEvent(db, run.id, seq++, entry) })
-      }
+      entries.forEach(append)
     }
 
     try {
@@ -96,9 +109,21 @@ export function createExecutor({
       if (signedIn.signInState === 'signed_out') {
         throw new Error(signedOutMessage(signedIn, config.workerImages[runner.vendor]))
       }
+      const dockerfile = await hooks.projectDockerfile(findRunRow(db, run.id)!)
+      const image = dockerfile
+        ? await projectImages.imageFor({
+            projectKey: dockerfile.projectKey,
+            vendor: runner.vendor,
+            dockerfile: dockerfile.text,
+            say,
+            signal: job.abort.signal,
+          })
+        : config.workerImages[runner.vendor]
+      if (job.cancelled) throw new Error('Cancelled.')
+      // After the build, so the GitHub token it mints keeps its full hour.
       const prepared = await hooks.prepare(findRunRow(db, run.id)!)
       scrub = scrubberOf([apiKey, forwardToken, config.githubToken, ...prepared.secrets])
-      const container = await docker.start(containerSpecOf(run, runner, forwardToken, prepared.env, config))
+      const container = await docker.start(containerSpecOf(run, runner, image, forwardToken, prepared.env, config))
       job.container = container
       updateRun(db, run.id, { containerId: container.id })
       if (job.cancelled) await container.kill()
@@ -128,7 +153,7 @@ export function createExecutor({
       const busy = [...jobs.values()].filter((job) => job.runnerId === runner.id).length
       if (busy >= runner.concurrency) continue
 
-      const job: Job = { runnerId: runner.id, container: null, cancelled: false }
+      const job: Job = { runnerId: runner.id, container: null, cancelled: false, abort: new AbortController() }
       jobs.set(run.id, job)
       const done = execute(run, runner, job).finally(() => {
         jobs.delete(run.id)
@@ -143,6 +168,7 @@ export function createExecutor({
     const job = jobs.get(runId)
     if (job) {
       job.cancelled = true
+      job.abort.abort()
       await job.container?.kill()
       await job.done
       return

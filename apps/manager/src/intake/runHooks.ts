@@ -1,4 +1,5 @@
 import { adHocHooks, type RunHooks } from '../executor/hooks.ts'
+import { projectDockerfilePath } from '../executor/projectDockerfile.ts'
 import type { Config } from '../config.ts'
 import type { FlowContext } from '../flow/context.ts'
 import { findPhaseRun } from '../flow/phaseRuns.ts'
@@ -32,6 +33,21 @@ export function intakeRunHooks(context: FlowContext): RunHooks {
   const adHoc = adHocHooks(config)
 
   return {
+    async projectDockerfile(run) {
+      const found = run.workItemId ? findWorkItem(db, run.workItemId) : null
+      if (!found || !context.github) return null
+      const { installationId, repo, key } = found.project
+      try {
+        const text = await context.github.defaultBranchFile({ installationId, repo }, projectDockerfilePath)
+        return text === null ? null : { projectKey: key, text }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        throw new Error(`Couldn't read ${projectDockerfilePath} from ${repo}'s default branch: ${message}`, {
+          cause: error,
+        })
+      }
+    },
+
     async prepare(run) {
       const found = run.workItemId ? findWorkItem(db, run.workItemId) : null
       if (!found) return adHoc.prepare(run)

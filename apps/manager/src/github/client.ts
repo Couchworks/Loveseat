@@ -16,4 +16,6 @@ export type GitHubClient = {
   squashMerge(repo: RepoRef, number: number, title: string): Promise<void>
   /** Whether `login` has admin, maintain or write permission on the repo. Throws when GitHub can't say. */
   canWrite(repo: RepoRef, login: string): Promise<boolean>
+  /** The file's text on the default branch, or null when GitHub answers 404. */
+  defaultBranchFile(repo: RepoRef, path: string): Promise<string | null>
 }
