@@ -22,11 +22,10 @@ const keyFrom = (repo: string) =>
 export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const queryClient = useQueryClient()
   // Shows the stored repos at once while GitHub is read for any the webhooks missed.
-  const github = useQuery({
-    ...githubReposQuery,
-    placeholderData: () => queryClient.getQueryData(githubQuery.queryKey),
-  })
-  const repos = github.data?.installations.flatMap((installation) => installation.repos) ?? []
+  const storedGitHub = () => queryClient.getQueryData(githubQuery.queryKey)
+  const github = useQuery({ ...githubReposQuery, placeholderData: storedGitHub })
+  // Placeholder data is dropped once the refresh fails, so fall back to the stored list by hand.
+  const repos = (github.data ?? storedGitHub())?.installations.flatMap((installation) => installation.repos) ?? []
   const runners = useQuery(runnersQuery).data?.runners ?? []
   const [repo, setRepo] = useState('')
   const [key, setKey] = useState('')
@@ -61,6 +60,8 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   }
 
   if (repos.length === 0 && (github.isPending || github.isPlaceholderData)) return <Loading />
+
+  if (repos.length === 0 && github.isError) return <Problem error={github.error} />
 
   if (repos.length === 0) {
     return (

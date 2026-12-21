@@ -21,4 +21,6 @@ export const projectQuery = (key: string) =>
 export const githubReposQuery = queryOptions({
   queryKey: ['github', 'refresh'],
   queryFn: () => api('POST /api/github/refresh'),
+  retry: false,
+  refetchOnWindowFocus: false,
 })
