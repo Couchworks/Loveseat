@@ -4,6 +4,16 @@ const fieldOf = (workItem, name) =>
 
 const blockedOnce = "With LOVESEAT_STUB_BLOCK_LEAD=1, the Review's Lead blocks once."
 
+/** With LOVESEAT_STUB_PARTS=n (2 to 5), the Plan's Lead splits Implement: the last Part builds on all the others. */
+function stubParts(count) {
+  const length = Math.min(Math.max(count, 2), 5)
+  return Array.from({ length }, (_, at) => ({
+    title: `Stub Part ${at + 1}`,
+    scope: `What Part ${at + 1} of the stub builds.`,
+    dependsOn: at === length - 1 ? Array.from({ length: at }, (_, before) => before + 1) : [],
+  }))
+}
+
 const undecidedFindings = (workItem) =>
   [...workItem.matchAll(/### Finding (\d+) \(loop \d+[^\n]*\n\nRaised by[^\n]*\*\*Decision:\*\* undecided/g)].map(
     (match) => Number(match[1]),
@@ -57,8 +67,13 @@ export function playOf(workItem, env = {}, shown = {}) {
     case 'spec':
       return finish('specified')
     case 'plan':
+      if (env.LOVESEAT_STUB_PARTS && step === 'lead') {
+        const parts = stubParts(Number(env.LOVESEAT_STUB_PARTS))
+        return finish('planned', { parts }, `It split Implement into ${parts.length} Parts.`)
+      }
       return finish('planned')
     case 'implement':
+      if (step === 'panel') return finish('implemented', {}, `It built Part ${fieldOf(workItem, 'Part')}.`)
       return finish('implemented', { pullRequest: Number(env.LOVESEAT_STUB_PR ?? 1) })
     case 'review':
       if (env.LOVESEAT_STUB_BLOCK_LEAD === '1' && step === 'lead' && loop === 0 && !workItem.includes(blockedOnce)) {
