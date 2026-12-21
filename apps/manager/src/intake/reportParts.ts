@@ -10,6 +10,7 @@ const marks: Record<PartStatus, string> = {
   blocked: '⛔ blocked',
   failed: '❌ failed',
   stopped: '⏹️ stopped',
+  asked: '❓ waiting for an answer',
 }
 
 const cell = (text: string) => text.replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|')

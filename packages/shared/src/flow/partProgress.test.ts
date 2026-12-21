@@ -48,6 +48,9 @@ it("tells each Part's status from its latest Run, and which Parts may start", ()
   expect(progress.integrator).toEqual({ status: 'waiting', runId: null })
   expect(readyParts(progress).map((one) => one.number)).toEqual([4, 5, 6, 8])
 
+  const asking = run(null, 'succeeded')
+  expect(partProgressOf(parts, [...runs, asking]).integrator).toEqual({ status: 'asked', runId: asking.id })
+
   const integrator = run(null, 'succeeded', 'implemented')
   expect(partProgressOf(parts, [...runs, integrator]).integrator).toEqual({ status: 'done', runId: integrator.id })
 })

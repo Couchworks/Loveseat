@@ -12,6 +12,7 @@ export const partStatuses = [
   'blocked',
   'failed',
   'stopped',
+  'asked',
 ] as const
 export type PartStatus = (typeof partStatuses)[number]
 
@@ -36,7 +37,9 @@ const ranStatus = (run: PartRun): PartStatus => {
   if (run.status === 'queued' || run.status === 'running') return run.status
   if (run.status === 'failed') return 'failed'
   if (run.status === 'cancelled') return 'stopped'
-  return run.outcome === blocked ? 'blocked' : run.outcome ? 'done' : 'failed'
+  // A Run that ends with a Question ends well but leaves no Contribution; one that ends neither way fails.
+  if (!run.outcome) return 'asked'
+  return run.outcome === blocked ? 'blocked' : 'done'
 }
 
 /** Where each Part of a split Implement stands, from the latest of its Runs, and where its Integrator stands. */

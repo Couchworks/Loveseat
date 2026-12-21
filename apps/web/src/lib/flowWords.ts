@@ -53,4 +53,5 @@ export const partLooks: Record<PartStatus, { label: string; variant: Variant }> 
   blocked: { label: 'Blocked', variant: 'destructive' },
   failed: { label: 'Failed', variant: 'destructive' },
   stopped: { label: 'Stopped', variant: 'outline' },
+  asked: { label: 'Waiting for an answer', variant: 'outline' },
 }
