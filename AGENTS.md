@@ -40,6 +40,7 @@
 ### Commands
 
 - `pnpm dev`: manager on :3000 and Vite on :5173 (proxies `/api` and `/auth`). `pnpm dev:artifacts`: the artifacts Worker on :8787 with local R2.
+- `pnpm build:preview`: the web app with its in-browser sample backend, into `apps/web/dist-sample`, as `.loveseat/preview.json` declares for Showcase. `pnpm --filter @loveseat/web dev:sample`: the same on :5173, with no manager.
 - `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format`.
 - `pnpm --filter @loveseat/manager db:generate --name <change>`: write a migration after editing `src/db/schema.ts`. Migrations apply at startup.
 
@@ -47,7 +48,8 @@
 
 - `packages/shared/src`: zod schemas and the request/response types both sides use. Add each JSON route to `ApiRoutes`.
 - `apps/manager/src`: `app.ts` wires routes; `api.ts` holds `/api/*`; `services.ts` builds the executor and intake; `auth/` holds sign-in; `github/` the App client and webhooks; `intake/` what moves a Work Item (brief, Report, Questions); `mcp/` the agent's tools; `db/` holds the Drizzle schema; `drizzle/` holds generated migrations.
-- `apps/web/src`: `pages/` one page per file, `shell/` the sidebar layout, `components/ui/` shadcn pieces (copied from Sofa; restyle there, not per page), `lib/` fetch helpers and TanStack Query options, `router.tsx` the route tree.
+- `apps/web/src`: `pages/` one page per file, `shell/` the sidebar layout, `components/ui/` shadcn pieces (copied from Sofa; restyle there, not per page), `lib/` fetch helpers and TanStack Query options, `router.tsx` the route tree. Every request goes through `@/lib/transport`, which the sample build swaps out.
+- `apps/web/src/sample/`: the Preview build's in-browser backend and sample data (see its README). When your change shows in the web app, make the sample data show it.
 - `apps/artifacts`: the Cloudflare Worker that stores Run attachments and serves previews from R2; `wrangler.toml` holds its routes and its `dev` env.
 - `worker/`: the Run image, its entrypoint and `loveseat-upload`; `worker/stub/` plays every Phase for free.
 - `deploy/`: Dockerfile and compose for the VPS, behind Pangolin.
