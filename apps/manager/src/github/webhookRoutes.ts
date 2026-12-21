@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import type { Db } from '../db/index.ts'
 import type { Intake } from '../intake/intake.ts'
 import type { GitHubClient } from './client.ts'
-import { changeRepos, deleteInstallation, saveInstallation } from './installations.ts'
+import { changeRepos, deleteInstallation, knownArchived, saveInstallation } from './installations.ts'
 import { writeAccess } from './writeAccess.ts'
 
 const accountOf = (account: unknown) =>
@@ -75,12 +75,16 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
   )
   webhooks.on(
     ['installation.created', 'installation.new_permissions_accepted', 'installation.unsuspend'],
-    ({ payload }) =>
+    ({ payload }) => {
+      const { id } = payload.installation
+      const repos = (payload.repositories ?? []).map((repo) => repo.full_name).sort()
       saveInstallation(db, {
-        id: payload.installation.id,
+        id,
         account: accountOf(payload.installation.account),
-        repos: (payload.repositories ?? []).map((repo) => repo.full_name).sort(),
-      }),
+        repos,
+        archived: knownArchived(db, id, repos),
+      })
+    },
   )
   webhooks.on(['installation.deleted', 'installation.suspend'], ({ payload }) =>
     deleteInstallation(db, payload.installation.id),

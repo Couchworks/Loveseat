@@ -1,4 +1,4 @@
-import { projectPreviews, type ProjectPreviews } from '@loveseat/shared'
+import { openRepos, projectPreviews, type ProjectPreviews } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Dropdown } from '@/components/Dropdown'
@@ -25,7 +25,9 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const storedGitHub = () => queryClient.getQueryData(githubQuery.queryKey)
   const github = useQuery({ ...githubReposQuery, placeholderData: storedGitHub })
   // Placeholder data is dropped once the refresh fails, so fall back to the stored list by hand.
-  const repos = (github.data ?? storedGitHub())?.installations.flatMap((installation) => installation.repos) ?? []
+  const installations = (github.data ?? storedGitHub())?.installations ?? []
+  const installed = installations.flatMap((installation) => installation.repos)
+  const repos = installations.flatMap(openRepos)
   const runners = useQuery(runnersQuery).data?.runners ?? []
   const [repo, setRepo] = useState('')
   const [key, setKey] = useState('')
@@ -33,7 +35,8 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const [label, setLabel] = useState('loveseat')
   const [runnerId, setRunnerId] = useState('')
   const [previews, setPreviews] = useState<ProjectPreviews>('build')
-  const chosenRepo = repo || repos[0] || ''
+  // The refresh can archive the repo picked from the stored list.
+  const chosenRepo = repos.includes(repo) ? repo : (repos[0] ?? '')
   const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
 
   const creating = useMutation({
@@ -63,7 +66,7 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
 
   if (repos.length === 0 && github.isError) return <Problem error={github.error} />
 
-  if (repos.length === 0) {
+  if (installed.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
         The GitHub App is not installed on any repository yet. Install it from the App&apos;s page on GitHub, then open
@@ -72,9 +75,26 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
     )
   }
 
+  if (repos.length === 0) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        Every repository the GitHub App is installed on is archived on GitHub. Unarchive one, or install the App on
+        another, then open this again.
+      </p>
+    )
+  }
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <Field id="project-repo" label="Repository">
+      <Field
+        id="project-repo"
+        label="Repository"
+        hint={
+          repos.length < installed.length && (
+            <p className="text-muted-foreground text-xs">Repositories archived on GitHub aren&apos;t listed.</p>
+          )
+        }
+      >
         <Dropdown
           options={repos.map((one) => ({ value: one, label: one }))}
           value={chosenRepo}

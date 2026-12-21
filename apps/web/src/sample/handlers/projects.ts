@@ -1,4 +1,4 @@
-import type { Project } from '@loveseat/shared'
+import { isArchived, type Project } from '@loveseat/shared'
 import { found, SampleProblem } from '../problem'
 import { now } from '../time'
 import type { SampleHandlers, SampleStore } from '../types'
@@ -23,6 +23,7 @@ export const projectHandlers: Pick<
   'POST /api/projects': (store, { body }) => {
     const installation = store.github.installations.find((one) => one.repos.includes(body.repo))
     if (!installation) throw new SampleProblem(400, `The GitHub App is not installed on ${body.repo}.`)
+    if (isArchived(installation, body.repo)) throw new SampleProblem(400, `${body.repo} is archived on GitHub.`)
     if (store.projects.some((project) => project.key === body.key)) {
       throw new SampleProblem(409, `A Project already has the key ${body.key}.`)
     }

@@ -11,5 +11,12 @@ export const sampleConfig = (): ConfigResponse => ({
 
 export const sampleGitHub = (): GitHubResponse => ({
   configured: true,
-  installations: [{ id: 501, account: 'acme', repos: ['acme/storefront', 'acme/docs', 'acme/billing', 'acme/mobile'] }],
+  installations: [
+    {
+      id: 501,
+      account: 'acme',
+      repos: ['acme/storefront', 'acme/docs', 'acme/billing', 'acme/mobile', 'acme/legacy-site'],
+      archived: ['acme/legacy-site'],
+    },
+  ],
 })

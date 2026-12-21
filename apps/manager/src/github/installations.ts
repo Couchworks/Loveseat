@@ -7,23 +7,39 @@ const sameRepo = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 export const listInstallations = (db: Db): Installation[] =>
   db
-    .select({ id: installations.id, account: installations.account, repos: installations.repos })
+    .select({
+      id: installations.id,
+      account: installations.account,
+      repos: installations.repos,
+      archived: installations.archived,
+    })
     .from(installations)
     .orderBy(installations.account)
     .all()
 
 export function saveInstallation(db: Db, installation: Installation) {
-  const fields = { account: installation.account, repos: installation.repos, updatedAt: new Date().toISOString() }
+  const fields = {
+    account: installation.account,
+    repos: installation.repos,
+    archived: installation.archived,
+    updatedAt: new Date().toISOString(),
+  }
   db.insert(installations)
     .values({ id: installation.id, ...fields })
     .onConflictDoUpdate({ target: installations.id, set: fields })
     .run()
 }
 
+const findInstallation = (db: Db, id: number) => listInstallations(db).find((installation) => installation.id === id)
+
+/** The archived repos stored for installation `id` that are still among `repos`; webhooks can't tell. */
+export const knownArchived = (db: Db, id: number, repos: string[]) =>
+  (findInstallation(db, id)?.archived ?? []).filter((archived) => repos.some((repo) => sameRepo(repo, archived)))
+
 export function changeRepos(db: Db, id: number, account: string, added: string[], removed: string[]) {
-  const known = listInstallations(db).find((installation) => installation.id === id)
-  const kept = (known?.repos ?? []).filter((repo) => !removed.some((gone) => sameRepo(gone, repo)))
-  saveInstallation(db, { id, account, repos: [...new Set([...kept, ...added])].sort() })
+  const kept = (findInstallation(db, id)?.repos ?? []).filter((repo) => !removed.some((gone) => sameRepo(gone, repo)))
+  const repos = [...new Set([...kept, ...added])].sort()
+  saveInstallation(db, { id, account, repos, archived: knownArchived(db, id, repos) })
 }
 
 export const deleteInstallation = (db: Db, id: number) => db.delete(installations).where(eq(installations.id, id)).run()

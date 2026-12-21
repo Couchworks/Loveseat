@@ -4,7 +4,18 @@ import { latestPhaseRun, updatePhaseRun } from '../src/flow/phaseRuns.ts'
 import { runsOfPhaseRun } from '../src/runs/store.ts'
 import { createQuestion } from '../src/workItems/questions.ts'
 import { findWorkItemByKey, setFlow } from '../src/workItems/store.ts'
-import { commented, deliver, deployed, edited, issueEvent, labeled, setUpProject } from './agent.ts'
+import { listInstallations, saveInstallation } from '../src/github/installations.ts'
+import {
+  commented,
+  deliver,
+  deployed,
+  edited,
+  installationRepositories,
+  installed,
+  issueEvent,
+  labeled,
+  setUpProject,
+} from './agent.ts'
 import { fakeDocker } from './fakeDocker.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
 import { signIn, testApp } from './testApp.ts'
@@ -180,4 +191,24 @@ it("records a successful deployment of a Work Item's branch by the Project's CI 
     source: 'ci',
     sha: 'a93a91ae711100b236680433c900db6eb128a0f8',
   })
+})
+
+it('keeps the archived flags of repos that stay installed, as webhooks never say', async () => {
+  const { app, db } = testApp()
+  saveInstallation(db, {
+    id: 42,
+    account: 'octo-org',
+    repos: ['octo-org/a', 'octo-org/b', 'octo-org/web'],
+    archived: ['octo-org/a', 'octo-org/b'],
+  })
+
+  await deliver(app, 'installation_repositories', installationRepositories(['octo-org/new'], ['octo-org/b']))
+  expect(listInstallations(db)).toMatchObject([
+    { repos: ['octo-org/a', 'octo-org/new', 'octo-org/web'], archived: ['octo-org/a'] },
+  ])
+
+  const accepted = { ...installed(), action: 'new_permissions_accepted' }
+  accepted.repositories = [{ id: 2, name: 'a', full_name: 'octo-org/a', private: false }, ...accepted.repositories]
+  await deliver(app, 'installation', accepted)
+  expect(listInstallations(db)).toMatchObject([{ repos: ['octo-org/a', 'octo-org/web'], archived: ['octo-org/a'] }])
 })
