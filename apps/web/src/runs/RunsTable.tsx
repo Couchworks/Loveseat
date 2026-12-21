@@ -1,7 +1,7 @@
 import type { Run } from '@loveseat/shared'
 import { Fragment } from 'react'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
-import { runRoleLabel } from '@/lib/runName'
+import { runRoleLabel, runWorkItemLabel } from '@/lib/runName'
 import { groupRunsByWorkItem } from './groupRunsByWorkItem'
 import { RunGroupRow } from './RunGroupRow'
 import { RunRow } from './RunRow'
@@ -19,7 +19,7 @@ export function RunsTable({
     if (!showPrompt) return null
     if (!run.workItemKey) return run.prompt
     if (groupByWorkItem) return runRoleLabel(run)
-    return `on ${run.workItemKey}${run.part ? ` · Part ${run.part.number}` : ''}`
+    return runWorkItemLabel(run)
   }
   return (
     <div className="overflow-hidden rounded-lg border">
