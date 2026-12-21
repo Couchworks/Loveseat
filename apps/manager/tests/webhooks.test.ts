@@ -46,7 +46,7 @@ it('rejects a delivery with a bad signature', async () => {
 
 it('answers the open Question with a reply on the issue and resumes its Phase', async () => {
   const github = fakeGitHub()
-  github.readers.add('reader')
+  github.readers.add('reader').add('drive-by')
   const { app, db, services } = testApp({}, fakeDocker().client, github.client)
   const { send } = await signIn(app)
   await setUpProject(app, send)
@@ -56,7 +56,8 @@ it('answers the open Question with a reply on the issue and resumes its Phase', 
 
   await deliver(app, 'issue_comment', commented('Use the brand colours.', 'drive-by', 'NONE'))
   expect((await deliver(app, 'issue_comment', commented('Use red.', 'reader', 'MEMBER'))).status).toBe(200)
-  await deliver(app, 'issue_comment', commented('Use the grey palette.'))
+  // GitHub can report a writer whose org membership is private as a CONTRIBUTOR.
+  await deliver(app, 'issue_comment', commented('Use the grey palette.', 'octo', 'CONTRIBUTOR'))
   await services.idle()
 
   const read = (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse

@@ -6,10 +6,6 @@ import type { GitHubClient } from './client.ts'
 import { changeRepos, deleteInstallation, saveInstallation } from './installations.ts'
 import { writeAccess } from './writeAccess.ts'
 
-// Everyone with write access is one of these, so other comments skip asking GitHub.
-// Being one is not enough: read-only org members and collaborators are too.
-const answering = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
-
 const accountOf = (account: unknown) =>
   account && typeof account === 'object' && 'login' in account ? String(account.login) : ''
 
@@ -57,7 +53,6 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
     const { comment } = payload
     const repo = payload.repository.full_name
     if (!comment.user || comment.user.type === 'Bot' || comment.performed_via_github_app) return
-    if (!answering.has(comment.author_association)) return
     if (!(await access.canWrite(payload.installation?.id, repo, comment.user.login))) {
       return ignored('issue_comment.created', repo, payload.issue.number, comment.user.login)
     }
