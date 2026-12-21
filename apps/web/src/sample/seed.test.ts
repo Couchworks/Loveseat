@@ -22,6 +22,7 @@ it('covers every state the UI distinguishes, with only bundled images', () => {
   expect(new Set(store.runs.map((run) => run.vendor))).toEqual(new Set(vendors))
   expect(store.runs.some((run) => run.workItemKey === null)).toBe(true)
   expect(store.runs.some((run) => run.part !== null)).toBe(true)
+  expect(store.github.installations.some((one) => one.archived.length > 0)).toBe(true)
 
   const events = [...store.events.values()].flat()
   for (const event of events) runEventSchema.parse(event)
