@@ -1,5 +1,7 @@
+import { partProgressOf } from '@loveseat/shared'
 import { findingsOf, toFinding } from '../flow/findings.ts'
 import { phaseRunsOf } from '../flow/phaseRuns.ts'
+import { partRunsOf } from '../runs/partRuns.ts'
 import { contributionsOf, latestGuide } from '../workItems/contributions.ts'
 import { findWorkItem, updateWorkItem } from '../workItems/store.ts'
 import { tryGitHub, type IntakeContext } from './context.ts'
@@ -16,12 +18,14 @@ export function createReporter(context: IntakeContext) {
     const { item, project } = found
     const phaseRuns = phaseRunsOf(db, item.id)
     if (phaseRuns.length === 0 && item.reportCommentId === null) return
+    const implement = phaseRuns.filter((phaseRun) => phaseRun.phase === 'implement').at(-1)
     const body = reportComment({
       item,
       phaseRuns,
       latest: contributionsOf(db, item.id).at(-1) ?? null,
       findings: findingsOf(db, item.id).map(toFinding),
       guide: latestGuide(db, item.id),
+      split: implement?.parts ? partProgressOf(implement.parts, partRunsOf(db, implement.id)) : null,
       publicUrl: config.publicUrl,
     })
     const issue = { installationId: project.installationId, repo: project.repo, issueNumber: item.issueNumber }

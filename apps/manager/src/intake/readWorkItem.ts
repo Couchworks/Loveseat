@@ -1,4 +1,4 @@
-import { phaseOf, type Agent } from '@loveseat/shared'
+import { phaseOf, phaseOfRun, type Agent } from '@loveseat/shared'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow, RunRow } from '../db/schema.ts'
 import { findingsOf, toFinding } from '../flow/findings.ts'
@@ -9,6 +9,7 @@ import type { WorkItemWithProject } from '../workItems/store.ts'
 import { instructionsFor } from './brief.ts'
 import { findingText } from './briefSections.ts'
 import { finishContractText } from './finishContract.ts'
+import { partSections } from './partSections.ts'
 
 const none = '_None yet._'
 const listOr = (parts: string[]) => (parts.length > 0 ? parts.join('\n\n') : none)
@@ -22,7 +23,7 @@ function contributionsByPhase(db: Db, found: WorkItemWithProject, phaseRuns: Pha
       const heading = `### ${phaseOf(phaseRun.phase).name}, attempt ${phaseRun.attempt}${phaseRun.phase === 'review' || phaseRun.phase === 'implement' ? `, loop ${phaseRun.loop}` : ''}`
       const parts = own.map(
         ({ contribution, run }) =>
-          `#### Run ${run.id}, the ${run.role} (${contribution.outcome})\n\n${contribution.markdown.trim()}`,
+          `#### Run ${run.id}, the ${run.role}${run.part !== null ? ` of Part ${run.part}` : ''} (${contribution.outcome})\n\n${contribution.markdown.trim()}`,
       )
       return [heading, ...parts].join('\n\n')
     })
@@ -44,8 +45,9 @@ export function readWorkItem(
   preview: string,
 ) {
   const { item, project } = found
-  const phase = phaseOf(phaseRun.phase)
+  const phase = phaseOfRun(phaseRun)
   const step = run.step ?? 'lead'
+  const part = phaseRun.parts?.find((one) => one.number === run.part) ?? null
   const phaseRuns = phaseRunsOf(db, item.id)
   const questions = questionsOf(db, item.id).map(({ question: q }) =>
     q.answer
@@ -57,10 +59,11 @@ export function readWorkItem(
     `# ${item.key}: ${item.title}`,
     `Issue ${project.repo}#${item.issueNumber}.
 
-**Phase:** ${phase.key} · **Step:** ${step} · **Role:** ${agent.name} · **Review loop:** ${phaseRun.loop} · **Track:** ${item.track ?? 'not picked yet'}`,
+**Phase:** ${phase.key} · **Step:** ${step} · **Role:** ${agent.name}${part ? ` · **Part:** ${part.number} of ${phaseRun.parts!.length}` : ''} · **Review loop:** ${phaseRun.loop} · **Track:** ${item.track ?? 'not picked yet'}`,
     `## Your role, the ${agent.name}\n\n${agent.instructions}`,
     `## The ${phase.name}\n\n${instructionsFor(phase, step)}`,
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
+    partSections(db, found, phaseRun, step, part),
     `## The issue\n\n${item.body.trim() || '_No body._'}`,
     `## The pull request\n\n${pullRequest}`,
     `## The Preview\n\n${preview}`,
@@ -68,5 +71,7 @@ export function readWorkItem(
     `## Contributions by Phase\n\n${listOr(contributionsByPhase(db, found, phaseRuns))}`,
     `## Findings\n\n${listOr(findingsOf(db, item.id).map(toFinding).map(findingText))}`,
     `## Questions\n\n${listOr(questions)}`,
-  ].join('\n\n')
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 }

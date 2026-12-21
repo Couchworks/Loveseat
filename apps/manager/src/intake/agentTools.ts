@@ -1,4 +1,4 @@
-import { phaseOf } from '@loveseat/shared'
+import { phaseOfRun } from '@loveseat/shared'
 import type { RunRow } from '../db/schema.ts'
 import { FlowRefused, type FlowContext } from '../flow/context.ts'
 import { finish as finishPhaseRun } from '../flow/finish.ts'
@@ -18,7 +18,7 @@ export function flowOf(context: FlowContext, run: RunRow) {
   const found = run.workItemId ? findWorkItem(context.db, run.workItemId) : null
   const phaseRun = run.phaseRunId ? findPhaseRun(context.db, run.phaseRunId) : null
   if (!found || !phaseRun) throw new FlowRefused('This Run has no Work Item.')
-  const phase = phaseOf(phaseRun.phase)
+  const phase = phaseOfRun(phaseRun)
   const agent = [phase.lead, ...phase.panel].find((one) => one?.name === run.role)
   if (!agent) throw new FlowRefused(`The ${phase.name} has no ${run.role}.`)
   return { found, phaseRun, phase, agent }

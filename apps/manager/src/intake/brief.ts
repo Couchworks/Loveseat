@@ -1,10 +1,11 @@
-import { phaseOf, type Agent, type Phase, type PhaseKey, type Step } from '@loveseat/shared'
+import { partBranchOf, phaseOfRun, type Agent, type Part, type Phase, type PhaseKey, type Step } from '@loveseat/shared'
 import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow } from '../db/schema.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import { buildsOn } from './briefSections.ts'
 import { finishContractText } from './finishContract.ts'
+import { partSections } from './partSections.ts'
 
 export const tools = {
   read_work_item:
@@ -38,24 +39,29 @@ const pushingPhases: PhaseKey[] = ['implement', 'integrate']
 export const instructionsFor = (phase: Phase, step: Step) =>
   step === 'lead' && phase.leadInstructions ? phase.leadInstructions : phase.instructions
 
-function repositoryText(found: WorkItemWithProject, phase: Phase) {
+function repositoryText(found: WorkItemWithProject, phase: Phase, part: Part | null) {
   const { item, project } = found
-  const branch = branchOf(item.key)
+  const branch = part ? partBranchOf(item.key, part.number) : branchOf(item.key)
+  const checkedOut = part
+    ? `your Part's branch, ${branch}, checked out: as pushed before, or else new from ${branchOf(item.key)} when that is on GitHub, or else from the main branch`
+    : `the Work Item's branch, ${branch}, checked out: as pushed before, or else new from the main branch`
   const work = pushingPhases.includes(phase.key)
     ? `Work on ${branch} only: commit and push it.`
     : `Read it, but change, commit and push nothing: the ${phase.name} only reads the code.`
-  return `Loveseat cloned https://github.com/${project.repo}.git into your working directory, with the Work Item's branch, ${branch}, checked out: as pushed before, or else new from the main branch. Git and \`gh\` reach GitHub with the token Sofa gave this Run. ${work}`
+  return `Loveseat cloned https://github.com/${project.repo}.git into your working directory, with ${checkedOut}. Git and \`gh\` reach GitHub with the token Sofa gave this Run. ${work}`
 }
 
-type BriefOf = { found: WorkItemWithProject; phaseRun: PhaseRunRow; agent: Agent; step: Step }
+type BriefOf = { found: WorkItemWithProject; phaseRun: PhaseRunRow; agent: Agent; step: Step; part?: Part | null }
 
-export function briefOf(db: Db, config: Config, { found, phaseRun, agent, step }: BriefOf) {
+export function briefOf(db: Db, config: Config, { found, phaseRun, agent, step, part = null }: BriefOf) {
   const { item, project } = found
-  const phase = phaseOf(phaseRun.phase)
+  const phase = phaseOfRun(phaseRun)
   const panelNote =
-    step === 'panel' && phase.lead
-      ? ` Your Contribution goes to the ${phase.lead.name}, who weighs it with the others'.`
-      : ''
+    step !== 'panel' || !phase.lead
+      ? ''
+      : phase.pattern === 'parts'
+        ? " Your Contribution goes to the Integrator, who merges your branch with the other Parts', and to the Builders of the Parts that build on yours."
+        : ` Your Contribution goes to the ${phase.lead.name}, who weighs it with the others'.`
   return [
     `You are the ${agent.name} of Work Item ${item.key} of Project ${project.key}: ${item.title}
 
@@ -65,6 +71,7 @@ Loveseat takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as 
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
     `## The issue\n\n${item.body.trim() || '_The issue has no body._'}`,
     buildsOn(db, found, phaseRun, step),
+    partSections(db, found, phaseRun, step, part),
     `## Loveseat's tools
 
 Loveseat's tools for this Run are ready to call, with no need to search for them:
@@ -73,7 +80,7 @@ ${toolsOf(config, phase.key)
   .join(
     '\n',
   )}${phase.key === 'showcase' ? "\n\nThe browser tools (Playwright's, named `browser_…`) open the Preview, click through it and take screenshots." : ''}`,
-    `## The repository\n\n${repositoryText(found, phase)}`,
+    `## The repository\n\n${repositoryText(found, phase, part)}`,
   ]
     .filter(Boolean)
     .join('\n\n')

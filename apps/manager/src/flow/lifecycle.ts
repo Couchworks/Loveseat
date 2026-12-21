@@ -10,6 +10,16 @@ import { endPhaseRun, findPhaseRun, latestPhaseRun, updatePhaseRun } from './pha
 import { reload } from './reload.ts'
 import { startPhase } from './startPhase.ts'
 
+const keptParts = 'Parts that are done or still running are kept.'
+
+function partFailure(run: RunRow) {
+  if (run.status === 'succeeded') {
+    return `Part ${run.part}'s Builder finished blocked. Read its Contribution, then Retry. ${keptParts}`
+  }
+  const why = run.error ? `: ${run.error}` : '.'
+  return `Run ${run.id} of Part ${run.part}'s Builder ${run.status}${why} Retry runs it again; ${keptParts}`
+}
+
 /** A Run of a Phase ended: a failed Run fails its Phase, and one that ended well moves its Pattern on. */
 export async function runEnded(context: FlowContext, run: RunRow) {
   const found = run.workItemId ? findWorkItem(context.db, run.workItemId) : null
@@ -19,13 +29,17 @@ export async function runEnded(context: FlowContext, run: RunRow) {
     await context.refresh(found.item.id)
     return
   }
+  const outcome = contributionOfRun(context.db, run.id)?.outcome
+  if (run.part !== null && (run.status !== 'succeeded' || outcome === blocked)) {
+    return failPhase(context, found, phaseRun, partFailure(run))
+  }
   if (run.status !== 'succeeded') {
     const why = run.error ? `: ${run.error}` : '.'
     return failPhase(context, found, phaseRun, `Run ${run.id} of the ${run.role} ${run.status}${why}`)
   }
   // Failing here, before the Pattern completes, keeps the attempt open: Retry reruns only the lead, over the same
   // Contributions and Findings.
-  if (run.step === 'lead' && contributionOfRun(context.db, run.id)?.outcome === blocked) {
+  if (run.step === 'lead' && outcome === blocked) {
     return failPhase(context, found, phaseRun, `The ${run.role} finished blocked. Read its Contribution, then Retry.`)
   }
   await drivePhase(context, found, phaseRun)

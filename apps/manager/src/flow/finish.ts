@@ -2,7 +2,7 @@ import {
   blocked,
   checkFinish,
   contractOf,
-  phaseOf,
+  phaseOfRun,
   type RaisedFinding,
   type TriageDecision,
   type ValidationGuide,
@@ -43,7 +43,7 @@ export async function finish(
   rawFields: unknown,
   attachmentUrls: string[] = [],
 ) {
-  const phase = phaseOf(phaseRun.phase)
+  const phase = phaseOfRun(phaseRun)
   const contract = run.step ? contractOf(phase, run.step) : null
   if (!contract) throw new FlowRefused(`The ${phase.name} has no finish for this Run.`)
   const checked = checkFinish(contract, outcome, rawFields)
@@ -65,7 +65,7 @@ export async function finish(
   if (outcome === blocked) return
   const at = { workItemId: found.item.id, phaseRunId: phaseRun.id, runId: run.id, loop: phaseRun.loop }
   if (phase.key === 'triage') updateWorkItem(context.db, found.item.id, { track: fields.track as 'small' | 'full' })
-  if (phase.key === 'implement') await storePullRequest(context, found, fields.pullRequest as number)
+  if (phase.key === 'implement' && isLead) await storePullRequest(context, found, fields.pullRequest as number)
   if (phase.key === 'review' && !isLead) raiseFindings(context.db, at, fields.findings as RaisedFinding[])
   if (phase.key === 'review' && isLead) decideFindings(context.db, phaseRun.id, fields.decisions as TriageDecision[])
 }

@@ -4,11 +4,13 @@ import {
   type CheckResult,
   type Finding,
   type PhaseRunStatus,
+  type SplitProgress,
   type ValidationGuide,
 } from '@loveseat/shared'
 import type { PhaseRunRow, WorkItemRow } from '../db/schema.ts'
 import type { ContributionOfRun } from '../workItems/contributions.ts'
 import { inboxUrl, workItemUrl } from './comments.ts'
+import { partsTable } from './reportParts.ts'
 
 export type ReportFacts = {
   item: WorkItemRow
@@ -17,6 +19,8 @@ export type ReportFacts = {
   findings: Finding[]
   /** The latest Validation guide a Showcaser finished with. */
   guide: ValidationGuide | null
+  /** The Parts of the latest Implement attempt, when it is split. */
+  split: SplitProgress | null
   publicUrl: string
 }
 
@@ -76,20 +80,21 @@ function standing({ item, findings, publicUrl }: ReportFacts) {
 }
 
 export function reportComment(facts: ReportFacts) {
-  const { item, latest, guide, publicUrl } = facts
+  const { item, latest, guide, split, publicUrl } = facts
   const contribution = latest
-    ? `#### Latest Contribution: the ${latest.run.role} (${latest.contribution.outcome})\n\n${latest.contribution.markdown.trim()}`
+    ? `#### Latest Contribution: the ${latest.run.role}${latest.run.part !== null ? ` of Part ${latest.run.part}` : ''} (${latest.contribution.outcome})\n\n${latest.contribution.markdown.trim()}`
     : '_No Contribution yet._'
   const pullRequest = item.prNumber ? `\n\n**Pull request:** [#${item.prNumber}](${item.prUrl})` : ''
   const preview = item.previewUrl ? `\n\n**Preview:** ${item.previewUrl}` : ''
   const validation = guide ? `\n\n${guideText(guide)}` : ''
+  const parts = split ? `\n\n${partsTable(item.key, split)}` : ''
   return `### Loveseat · ${item.key}
 
 ${standing(facts)}${pullRequest}${preview}
 
 | Phase | Status |
 | --- | --- |
-${timeline(facts)}
+${timeline(facts)}${parts}
 
 ${contribution}${validation}
 
