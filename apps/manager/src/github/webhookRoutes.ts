@@ -2,36 +2,66 @@ import { Webhooks } from '@octokit/webhooks'
 import { Hono } from 'hono'
 import type { Db } from '../db/index.ts'
 import type { Intake } from '../intake/intake.ts'
+import type { GitHubClient } from './client.ts'
 import { changeRepos, deleteInstallation, saveInstallation } from './installations.ts'
+import { writeAccess } from './writeAccess.ts'
 
-// Only people who can push to the repository answer a Question by replying on its issue.
+// Everyone with write access is one of these, so other comments skip asking GitHub.
+// Being one is not enough: read-only org members and collaborators are too.
 const answering = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
 
 const accountOf = (account: unknown) =>
   account && typeof account === 'object' && 'login' in account ? String(account.login) : ''
 
-export function webhookRoutes(secret: string, db: Db, intake: Intake) {
+type IssuePayload = {
+  repository: { full_name: string }
+  issue: { number: number }
+  installation?: { id: number }
+  sender?: { login: string; type?: string } | null
+}
+
+const ignored = (event: string, repo: string, number: number, login = 'someone') =>
+  console.info(`GitHub: ignored ${event} on ${repo}#${number} from ${login}: no write access`)
+
+export function webhookRoutes(secret: string, db: Db, intake: Intake, github: GitHubClient | null) {
   const webhooks = new Webhooks({ secret })
+  const access = writeAccess(github)
+
+  const mayMoveIssue = async (event: string, payload: IssuePayload) => {
+    const repo = payload.repository.full_name
+    if (await access.mayMoveIssue(payload.installation?.id, repo, payload.sender)) return true
+    ignored(event, repo, payload.issue.number, payload.sender?.login)
+    return false
+  }
 
   webhooks.on('issues.labeled', async ({ payload }) => {
-    if (payload.label) await intake.issueLabeled(payload.repository.full_name, payload.label.name, payload.issue)
+    if (!payload.label || !(await mayMoveIssue('issues.labeled', payload))) return
+    await intake.issueLabeled(payload.repository.full_name, payload.label.name, payload.issue)
   })
-  webhooks.on('issues.closed', ({ payload }) => intake.issueClosed(payload.repository.full_name, payload.issue.number))
-  webhooks.on('issues.reopened', ({ payload }) =>
-    intake.issueReopened(payload.repository.full_name, {
+  webhooks.on('issues.closed', async ({ payload }) => {
+    if (!(await mayMoveIssue('issues.closed', payload))) return
+    await intake.issueClosed(payload.repository.full_name, payload.issue.number)
+  })
+  webhooks.on('issues.reopened', async ({ payload }) => {
+    if (!(await mayMoveIssue('issues.reopened', payload))) return
+    await intake.issueReopened(payload.repository.full_name, {
       number: payload.issue.number,
       labels: (payload.issue.labels ?? []).flatMap((label) => (label ? [{ name: label.name }] : [])),
-    }),
-  )
-  webhooks.on('issues.edited', ({ payload }) => intake.issueEdited(payload.repository.full_name, payload.issue))
+    })
+  })
+  webhooks.on('issues.edited', async ({ payload }) => {
+    if (!(await mayMoveIssue('issues.edited', payload))) return
+    await intake.issueEdited(payload.repository.full_name, payload.issue)
+  })
   webhooks.on('issue_comment.created', async ({ payload }) => {
     const { comment } = payload
-    if (comment.user?.type === 'Bot' || comment.performed_via_github_app) return
+    const repo = payload.repository.full_name
+    if (!comment.user || comment.user.type === 'Bot' || comment.performed_via_github_app) return
     if (!answering.has(comment.author_association)) return
-    await intake.issueCommented(payload.repository.full_name, payload.issue.number, {
-      body: comment.body,
-      login: comment.user?.login ?? 'someone',
-    })
+    if (!(await access.canWrite(payload.installation?.id, repo, comment.user.login))) {
+      return ignored('issue_comment.created', repo, payload.issue.number, comment.user.login)
+    }
+    await intake.issueCommented(repo, payload.issue.number, { body: comment.body, login: comment.user.login })
   })
   webhooks.on('deployment_status', ({ payload }) =>
     intake.deploymentStatus(payload.repository.full_name, {

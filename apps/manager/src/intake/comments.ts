@@ -18,7 +18,7 @@ export const questionComment = (
 
 ${trimmed(question.text)}
 
-Reply on this issue to answer it, or answer it in the Loveseat Inbox. The first reply from someone with access to the repository answers it.
+Reply on this issue to answer it, or answer it in the Loveseat Inbox. The first reply from someone with write access to the repository answers it.
 
 [See ${item.key} in Loveseat](${workItemUrl(publicUrl, item.key)})`
 

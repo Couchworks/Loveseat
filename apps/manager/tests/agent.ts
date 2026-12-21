@@ -59,13 +59,24 @@ export const labeled = (label = 'loveseat') => ({
   sender: { login: 'octo', type: 'User' },
 })
 
-export const issueEvent = (action: 'closed' | 'reopened', labels: string[] = ['loveseat']) => ({
+const writer = { login: 'octo', type: 'User' }
+
+export const issueEvent = (
+  action: 'closed' | 'reopened' | 'edited',
+  labels: string[] = ['loveseat'],
+  sender = writer,
+) => ({
   action,
   issue: { ...issue, labels: labels.map((name) => ({ name })) },
   repository,
   installation,
-  sender: { login: 'octo', type: 'User' },
+  sender,
 })
+
+export const edited = (changes: { title: string; body: string }, login = 'octo') => {
+  const event = issueEvent('edited', ['loveseat'], { login, type: 'User' })
+  return { ...event, issue: { ...event.issue, ...changes }, changes: {} }
+}
 
 export const deployed = (ref: string, state = 'success') => ({
   action: 'created',

@@ -12,6 +12,8 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
   const mergeableStates = new Map<number, string>()
   /** Pull requests not listed here have the head `head-of-<number>`. */
   const headShas = new Map<number, string>()
+  /** Logins listed here can only read; everyone else can write. */
+  const readers = new Set<string>()
   let nextId = 1000
 
   const client: GitHubClient = {
@@ -39,6 +41,7 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
       merges.push({ ...ref, number, title })
       log(`squash-merged ${ref.repo}#${number}: ${title}`)
     },
+    canWrite: async (_repo, login) => !readers.has(login),
   }
-  return { client, comments, merges, mergeableStates, headShas }
+  return { client, comments, merges, mergeableStates, headShas, readers }
 }

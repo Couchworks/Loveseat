@@ -19,9 +19,11 @@ Repository permissions:
 | Issues        | Read & write | labelled issues, posting Questions and Reports as comments |
 | Pull requests | Read & write | the PRs a Run opens with `gh`                              |
 | Deployments   | Read-only    | CI previews, through the Deployment status event           |
-| Metadata      | Read-only    | required by GitHub                                         |
+| Metadata      | Read-only    | required by GitHub; also used to check who may write       |
 
 Subscribe to these events: **Issues**, **Issue comment** and **Deployment status**. A successful deployment of a `loveseat/<KEY>` branch with an environment URL becomes that Work Item's CI preview, which Showcase prefers over a preview it uploads itself when it is for the latest commit. Installation events (`installation`, `installation_repositories`) come without subscribing.
+
+Loveseat acts on an issue's label, edit, close, reopen or comment only when the person behind it has write access to the repository, or when it comes from a GitHub App. Anyone else can still do these things on GitHub, but Loveseat ignores them, and the manager logs each event it ignores. When that leaves an issue and its Work Item out of step, a writer can re-save the issue's text, close or reopen the issue, or add the label again.
 
 On the App's page, then:
 

@@ -78,5 +78,21 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
         commit_title: title,
       })
     },
+
+    async canWrite({ installationId, repo }, login) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      try {
+        const { data } = await octokit.request('GET /repos/{owner}/{repo}/collaborators/{username}/permission', {
+          ...split(repo),
+          username: login,
+        })
+        // The legacy field reports maintain as write and triage as read.
+        return data.permission === 'admin' || data.permission === 'write'
+      } catch (error) {
+        // GitHub's normal answer for someone who isn't a collaborator.
+        if ((error as { status?: number }).status === 404) return false
+        throw error
+      }
+    },
   }
 }
