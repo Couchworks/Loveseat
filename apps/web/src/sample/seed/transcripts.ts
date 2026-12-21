@@ -98,6 +98,14 @@ function codexWork(run: Run, summary: string): TranscriptEntry[] {
 }
 
 /** What the Run's transcript shows: all of it when it finished, the start while it runs, nothing while queued. */
+export function numbered(run: Run, entries: TranscriptEntry[]): RunEvent[] {
+  const start = Date.parse(run.startedAt ?? run.createdAt)
+  return entries.map((entry, seq) => ({ seq, at: new Date(start + seq * 20_000).toISOString(), entry }))
+}
+
+// Storefront has a .loveseat/Dockerfile and Docs has none. A signed-out Runner fails before its image is picked.
+const usesProjectImage = (run: Run) => run.workItemKey?.startsWith('ACME-') && !run.error?.includes('signed out')
+
 export function transcriptOf(run: Run, summary: string): RunEvent[] {
   if (run.status === 'queued') return []
   const work = run.vendor === 'claude' ? claudeWork(run, summary) : codexWork(run, summary)
@@ -107,6 +115,8 @@ export function transcriptOf(run: Run, summary: string): RunEvent[] {
       : run.status === 'failed'
         ? [...work.slice(0, 3), result(run, run.error ?? 'The Run failed.', true)]
         : work.slice(0, run.vendor === 'claude' ? 9 : 4)
-  const start = Date.parse(run.startedAt ?? run.createdAt)
-  return entries.map((entry, seq) => ({ seq, at: new Date(start + seq * 20_000).toISOString(), entry }))
+  const image: TranscriptEntry[] = usesProjectImage(run)
+    ? [{ kind: 'system', text: `Using the Project's image loveseat-project-acme-${run.vendor}.` }]
+    : []
+  return numbered(run, [...image, ...entries])
 }
