@@ -12,6 +12,8 @@ import {
   runsResponseSchema,
   workItemResponseSchema,
   workItemsResponseSchema,
+  type ApiRoute,
+  type ApiRoutes,
   type InboxResponse,
 } from '@loveseat/shared'
 import { describe, expect, it } from 'vitest'
@@ -25,28 +27,53 @@ const call = async (url: string, method = 'GET', body?: unknown, store = createS
 
 const workItemKeys = createSampleStore().workItems.map((sample) => sample.workItem.key)
 
+type GetRoute = Extract<ApiRoute, `GET ${string}`>
+
+// Typed over every GET route, so a new one fails typecheck until it is listed here.
+const getAnswers: {
+  [R in GetRoute]: { urls: string[]; schema: { parse(value: unknown): ApiRoutes[R]['response'] } }
+} = {
+  'GET /api/me': { urls: ['/api/me'], schema: meResponseSchema },
+  'GET /api/config': { urls: ['/api/config'], schema: configResponseSchema },
+  'GET /api/github': { urls: ['/api/github'], schema: githubResponseSchema },
+  'GET /api/runners': { urls: ['/api/runners'], schema: runnersResponseSchema },
+  'GET /api/runs': { urls: ['/api/runs', '/api/runs?before=20'], schema: runsResponseSchema },
+  'GET /api/runs/active': { urls: ['/api/runs/active'], schema: activeRunsResponseSchema },
+  'GET /api/runs/:id': { urls: ['/api/runs/1'], schema: runResponseSchema },
+  'GET /api/projects': { urls: ['/api/projects'], schema: projectsResponseSchema },
+  'GET /api/projects/:key': { urls: ['/api/projects/ACME'], schema: projectResponseSchema },
+  'GET /api/projects/:key/work-items': { urls: ['/api/projects/ACME/work-items'], schema: workItemsResponseSchema },
+  'GET /api/work-items': { urls: ['/api/work-items'], schema: workItemsResponseSchema },
+  'GET /api/work-items/:key': {
+    urls: workItemKeys.map((key) => `/api/work-items/${key}`),
+    schema: workItemResponseSchema,
+  },
+  'GET /api/inbox': { urls: ['/api/inbox'], schema: inboxResponseSchema },
+  'GET /api/questions': { urls: ['/api/questions'], schema: questionsResponseSchema },
+}
+
 describe('every GET answer parses with its shared schema', () => {
-  it.each([
-    ['/api/me', meResponseSchema],
-    ['/api/config', configResponseSchema],
-    ['/api/github', githubResponseSchema],
-    ['/api/runners', runnersResponseSchema],
-    ['/api/runs', runsResponseSchema],
-    ['/api/runs?before=20', runsResponseSchema],
-    ['/api/runs/active', activeRunsResponseSchema],
-    ['/api/runs/1', runResponseSchema],
-    ['/api/projects', projectsResponseSchema],
-    ['/api/projects/ACME', projectResponseSchema],
-    ['/api/projects/ACME/work-items', workItemsResponseSchema],
-    ['/api/work-items', workItemsResponseSchema],
-    ...workItemKeys.map((key) => [`/api/work-items/${key}`, workItemResponseSchema] as const),
-    ['/api/inbox', inboxResponseSchema],
-    ['/api/questions', questionsResponseSchema],
-  ] as const)('%s', async (url, schema) => {
-    const { status, body } = await call(url)
-    expect(status).toBe(200)
-    expect(() => schema.parse(body)).not.toThrow()
-  })
+  it.each(Object.values(getAnswers).flatMap(({ urls, schema }) => urls.map((url) => [url, schema] as const)))(
+    '%s',
+    async (url, schema) => {
+      const { status, body } = await call(url)
+      expect(status).toBe(200)
+      expect(() => schema.parse(body)).not.toThrow()
+    },
+  )
+})
+
+it("keeps a cancelled Run's attachments", async () => {
+  const store = createSampleStore()
+  const withAttachments = store.runs.find((run) =>
+    store.workItems.some((sample) => sample.attachments.some((one) => one.runId === run.id)),
+  )!
+  withAttachments.status = 'running'
+  const { body: before } = await call(`/api/runs/${withAttachments.id}`, 'GET', undefined, store)
+  const { body: cancelled } = await call(`/api/runs/${withAttachments.id}/cancel`, 'POST', undefined, store)
+  expect(before.attachments).not.toHaveLength(0)
+  expect(cancelled.run.status).toBe('cancelled')
+  expect(cancelled.attachments).toEqual(before.attachments)
 })
 
 it('shows what a User did until the sample starts over', async () => {

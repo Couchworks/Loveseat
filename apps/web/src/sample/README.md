@@ -26,4 +26,4 @@ When your change shows in the web app, make the sample show it, so the Showcaser
 
 - Change a Work Item in `seed/workItems/`, or add one there and to `store.ts`. `seed/kit.ts` builds its Phases, Runs, Contributions, Findings, Questions and attachments.
 - Put images in `seed/images/` and import them in `seed/assets.ts` with `?no-inline`. Never link to an image elsewhere.
-- A new API route needs its answer in `handlers/`: typecheck fails until it has one, and `respond.test.ts` parses each GET answer with its shared schema.
+- A new API route needs its answer in `handlers/`: typecheck fails until it has one. A new GET route also fails typecheck until it is in `getAnswers` in `respond.test.ts`, with sample URLs and its shared schema; the test then parses each of those answers.
