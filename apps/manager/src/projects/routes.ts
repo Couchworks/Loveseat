@@ -1,5 +1,6 @@
 import {
   createProjectRequestSchema,
+  isArchived,
   updateProjectRequestSchema,
   type OkResponse,
   type ProjectResponse,
@@ -36,6 +37,9 @@ export function projectRoutes(db: Db) {
     const request = c.req.valid('json')
     const installation = installationOfRepo(db, request.repo)
     if (!installation) return c.json({ error: `The GitHub App is not installed on ${request.repo}.` }, 400)
+    if (isArchived(installation, request.repo)) {
+      return c.json({ error: `${request.repo} is archived on GitHub.` }, 400)
+    }
     if (findProjectByKey(db, request.key))
       return c.json({ error: `A Project already has the key ${request.key}.` }, 409)
     if (unknownRunnerIn(db, [request.defaultRunnerId, ...Object.values(request.phaseRunners)])) {

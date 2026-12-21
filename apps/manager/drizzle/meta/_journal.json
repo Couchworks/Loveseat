@@ -78,6 +78,13 @@
       "when": 1797859277936,
       "tag": "0010_implement_parts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797865114838,
+      "tag": "0011_installation_archived",
+      "breakpoints": true
     }
   ]
 }

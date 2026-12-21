@@ -1,4 +1,4 @@
-import type { ProjectResponse, RunsResponse, WorkItemsResponse } from '@loveseat/shared'
+import type { ProjectResponse, ProjectsResponse, RunsResponse, WorkItemsResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { contributions, questions } from '../src/db/schema.ts'
 import { connectAgent, deliver, labeled, setUpProject } from './agent.ts'
@@ -51,4 +51,24 @@ it('deletes a Project with its Work Items once no Run is active, and keeps the R
     { workItemKey: null, role: 'Builder', status: 'failed' },
     { workItemKey: null, role: 'Triager', status: 'succeeded' },
   ])
+})
+
+it('refuses a Project on a repo GitHub reports archived, until it is unarchived', async () => {
+  const installations = [
+    { id: 42, account: 'octo-org', repos: ['octo-org/old', 'octo-org/web'], archived: ['octo-org/old'] },
+  ]
+  const { app } = testApp({}, fakeDocker().client, fakeGitHub(installations).client)
+  const { send } = await signIn(app)
+  const create = () =>
+    send('POST', '/api/projects', { key: 'OLD', name: 'Old', repo: 'Octo-Org/Old', defaultRunnerId: null })
+  await send('POST', '/api/github/refresh')
+
+  const refused = await create()
+  expect(refused.status).toBe(400)
+  expect(await refused.json()).toEqual({ error: 'Octo-Org/Old is archived on GitHub.' })
+  expect(((await (await send('GET', '/api/projects')).json()) as ProjectsResponse).projects).toEqual([])
+
+  installations[0].archived = []
+  await send('POST', '/api/github/refresh')
+  expect((await create()).status).toBe(201)
 })

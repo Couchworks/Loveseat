@@ -10,8 +10,9 @@ import { createServices } from './services.ts'
 const config = loadConfig()
 const db = openDb(config.databasePath)
 const github = config.fakeGitHubRepo
-  ? fakeGitHub([{ id: 1, account: config.fakeGitHubRepo.split('/')[0], repos: [config.fakeGitHubRepo] }], (line) =>
-      console.log(`Fake GitHub: ${line}`),
+  ? fakeGitHub(
+      [{ id: 1, account: config.fakeGitHubRepo.split('/')[0], repos: [config.fakeGitHubRepo], archived: [] }],
+      (line) => console.log(`Fake GitHub: ${line}`),
     ).client
   : config.githubApp && octokitClient(config.githubApp)
 const services = createServices(config, db, dockerodeClient(), github)

@@ -123,6 +123,8 @@ export const installations = sqliteTable('installations', {
   id: integer('id').primaryKey(),
   account: text('account').notNull(),
   repos: text('repos', { mode: 'json' }).$type<string[]>().notNull(),
+  // Only the refresh from GitHub's API sets this: webhook payloads don't say whether a repo is archived.
+  archived: text('archived', { mode: 'json' }).$type<string[]>().notNull().default([]),
   updatedAt: text('updated_at').notNull().$defaultFn(now),
 })
 
