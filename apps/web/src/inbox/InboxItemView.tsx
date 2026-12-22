@@ -8,7 +8,7 @@ import { momentOf } from '@/lib/format'
 import { workItemQuery } from '@/lib/workItemQueries'
 import { AcceptOrSendBack } from '@/workItems/actions/AcceptOrSendBack'
 import { ApproveOrSendBack } from '@/workItems/actions/ApproveOrSendBack'
-import { RetryButton } from '@/workItems/actions/RetryButton'
+import { RetryOrSendBack } from '@/workItems/actions/RetryOrSendBack'
 import { AnswerForm } from './AnswerForm'
 import { GateOutput } from './GateOutput'
 import { kindNames } from './grouping'
@@ -60,7 +60,7 @@ export function InboxItemView({ item }: { item: InboxItem }) {
           </div>
         </>
       )}
-      {item.kind === 'failed' && data && <RetryButton item={data.workItem} />}
+      {item.kind === 'failed' && data && <RetryOrSendBack item={data.workItem} />}
     </section>
   )
 }
