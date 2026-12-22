@@ -2,6 +2,7 @@ import {
   defaultFlow,
   isRunActive,
   phaseAfter,
+  sendsBackToImplement,
   type PhaseKey,
   type PhaseRun,
   type WorkItemStatus,
@@ -71,12 +72,14 @@ export const decisionHandlers: Pick<
   },
   'POST /api/work-items/:key/send-back': (store, { params, body }) => {
     const sample = sampleItemOf(store, params.key)
-    const validating = sample.workItem.status === 'waiting_validation'
-    if (!validating) refuseUnless(sample, 'waiting_gate', 'a decision')
+    const { status, phase, key } = sample.workItem
+    const toImplement = status === 'waiting_validation' || (status === 'failed' && sendsBackToImplement(phase))
+    if (!toImplement) refuseUnless(sample, 'waiting_gate', 'a decision')
     const phaseRun = currentPhaseRun(sample)
     endPhaseRun(phaseRun, 'sent_back', store.user.login)
     const by = { note: body.note, noteBy: store.user.login }
-    if (validating) {
+    if (toImplement) {
+      for (const run of store.runs) if (run.workItemKey === key && isRunActive(run.status)) cancelRun(run)
       sample.workItem.reviewLoop = 0
       startPhase(store, sample, 'implement', by)
     } else {

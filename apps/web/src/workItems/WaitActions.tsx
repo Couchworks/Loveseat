@@ -3,7 +3,7 @@ import { AnswerForm } from '@/inbox/AnswerForm'
 import { Markdown } from '@/components/Markdown'
 import { AcceptOrSendBack } from './actions/AcceptOrSendBack'
 import { ApproveOrSendBack } from './actions/ApproveOrSendBack'
-import { RetryButton } from './actions/RetryButton'
+import { RetryOrSendBack } from './actions/RetryOrSendBack'
 
 export function WaitActions({ data }: { data: WorkItemResponse }) {
   const item = data.workItem
@@ -13,7 +13,7 @@ export function WaitActions({ data }: { data: WorkItemResponse }) {
     case 'waiting_validation':
       return <AcceptOrSendBack item={item} />
     case 'failed':
-      return <RetryButton item={item} />
+      return <RetryOrSendBack item={item} />
     case 'waiting_question': {
       const open = data.questions.find((question) => !question.answer && !question.closedAt)
       return open ? (

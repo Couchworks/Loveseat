@@ -1,4 +1,4 @@
-import type { PhaseKey } from '@loveseat/shared'
+import { sendsBackToImplement, type PhaseKey } from '@loveseat/shared'
 import { activeRunsOfWorkItem } from '../runs/store.ts'
 import { closeQuestionsOf } from '../workItems/questions.ts'
 import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
@@ -28,13 +28,19 @@ export async function approve(context: FlowContext, found: WorkItemWithProject, 
   return startPhase(context, found, found.item.phase, { force: true })
 }
 
-/** Sends the Phase at its Gate back to run again with the note; from Validate, it goes back to Implement. */
+/**
+ * Sends the Phase at its Gate back to run again with the note. From Validate, or from a failed Phase past Implement
+ * such as Showcase, it goes back to Implement.
+ */
 export async function sendBack(context: FlowContext, found: WorkItemWithProject, note: string, by: string) {
-  const validating = found.item.status === 'waiting_validation'
-  if (!validating) refuseUnless(found, 'waiting_gate', 'a decision')
+  const { status, phase } = found.item
+  const toImplement = status === 'waiting_validation' || (status === 'failed' && sendsBackToImplement(phase))
+  if (!toImplement) refuseUnless(found, 'waiting_gate', 'a decision')
   const phaseRun = currentPhaseRun(context, found)
   if (phaseRun) endPhaseRun(context.db, phaseRun.id, 'sent_back', by)
-  if (validating) {
+  if (toImplement) {
+    // A failed Phase may still have Runs of its panel going.
+    for (const run of activeRunsOfWorkItem(context.db, found.item.id)) await context.cancel(run.id)
     updateWorkItem(context.db, found.item.id, { reviewLoop: 0 })
     return startPhase(context, reload(context, found), 'implement', { note, noteBy: by, loop: 0 })
   }

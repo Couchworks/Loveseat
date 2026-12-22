@@ -111,6 +111,11 @@ export const phaseOf = (key: PhaseKey) => defaultFlow.find((phase) => phase.key 
 export const phaseAfter = (key: PhaseKey) =>
   defaultFlow[defaultFlow.findIndex((phase) => phase.key === key) + 1] ?? null
 
+const indexOf = (key: PhaseKey) => defaultFlow.findIndex((phase) => phase.key === key)
+
+/** A User sends a Phase past Implement, failed or waiting for validation, back to Implement. */
+export const sendsBackToImplement = (key: PhaseKey) => indexOf(key) > indexOf('implement')
+
 /** Implement split into Parts: a Builder per Part, side by side as their dependencies allow, then an Integrator. */
 export const splitImplement: Phase = {
   ...phaseOf('implement'),
