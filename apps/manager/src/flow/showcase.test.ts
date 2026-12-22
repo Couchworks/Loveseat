@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { artifactsEnv } from '../../tests/fakeArtifacts.ts'
-import { flowWithFakeExecutor } from '../../tests/fakeExecutor.ts'
+import { flowWithFakeExecutor, stubAgent, type Agent } from '../../tests/fakeExecutor.ts'
 import { findRunRow, updateRun } from '../runs/store.ts'
 import { FlowRefused } from './context.ts'
 
@@ -66,4 +66,23 @@ it('tells the Showcaser to run the declared preview build when no CI Preview of 
   expect(brief).toContain('`.loveseat/preview.json`, run its `build`')
   expect(brief).toContain('publish its `dir` with preview_upload')
   expect(brief).toContain("Without the file, build the site on the branch with the Project's own build")
+})
+
+it('sends a failed Showcase back to Implement with the note in the Builder’s brief', async () => {
+  const flow = flowWithFakeExecutor({}, artifactsEnv)
+  const showcaserBlocks: Agent = (run, workItem, shown) =>
+    run.role === 'Showcaser'
+      ? { tool: 'finish', input: { summary: 'No preview file.', outcome: 'blocked', fields: {} } }
+      : stubAgent()(run, workItem, shown)
+  await flow.label()
+  await flow.play(showcaserBlocks)
+  expect(flow.details().workItem).toMatchObject({ phase: 'showcase', status: 'failed' })
+
+  await flow.intake.sendBack(flow.found(), 'Add `.loveseat/preview.json`.', 'octo')
+
+  expect(showcaseOf(flow)).toMatchObject({ status: 'sent_back', decidedBy: 'octo' })
+  expect(flow.details().workItem).toMatchObject({ phase: 'implement', status: 'running' })
+  const [builder] = flow.queued()
+  expect(builder.role).toBe('Builder')
+  expect(builder.prompt).toContain('## Why this attempt runs\n\nAdd `.loveseat/preview.json`.')
 })
