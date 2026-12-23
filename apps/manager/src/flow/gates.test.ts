@@ -68,3 +68,47 @@ it('merges the pull request on Accept and ends the Work Item done', async () => 
     pullRequest: { number: 12, url: 'https://github.com/octo-org/web/pull/12', merged: true },
   })
 })
+
+it('answers Accept before its Report is edited', async () => {
+  const flow = flowWithFakeExecutor({ LOVESEAT_STUB_PR: '12' })
+  await flow.label()
+  await flow.play()
+  const report = flow.github.comments.find((comment) => comment.body.startsWith('### Loveseat · WEB-1'))!
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const edit = flow.github.client.updateComment
+  flow.github.client.updateComment = async (...args) => {
+    await held
+    return edit(...args)
+  }
+
+  await flow.intake.accept(flow.found(), 'octo')
+
+  expect(flow.details().workItem).toMatchObject({ status: 'done', pullRequest: { merged: true } })
+  expect(flow.details().phaseRuns.findLast((phaseRun) => phaseRun.phase === 'validate')).toMatchObject({
+    status: 'done',
+  })
+  expect(report.body).not.toContain('**Done.**')
+
+  release()
+  await flow.intake.idle()
+  expect(report.body).toContain('**Done.** Pull request #12 is merged.')
+})
+
+it('keeps the Work Item waiting when GitHub refuses the merge', async () => {
+  const flow = flowWithFakeExecutor({ LOVESEAT_STUB_PR: '12' })
+  await flow.label()
+  await flow.play()
+  flow.github.client.squashMerge = async () => {
+    throw new Error('Pull Request is not mergeable')
+  }
+
+  await expect(flow.intake.accept(flow.found(), 'octo')).rejects.toThrow(
+    'GitHub did not merge octo-org/web#12: Pull Request is not mergeable',
+  )
+
+  expect(flow.details().workItem).toMatchObject({ status: 'waiting_validation', pullRequest: { merged: false } })
+  expect(flow.details().phaseRuns.findLast((phaseRun) => phaseRun.phase === 'validate')).toMatchObject({
+    status: 'waiting_validation',
+  })
+})
