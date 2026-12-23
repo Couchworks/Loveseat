@@ -63,7 +63,8 @@ export async function accept(context: FlowContext, found: WorkItemWithProject, b
   const phaseRun = currentPhaseRun(context, found)
   if (phaseRun) endPhaseRun(context.db, phaseRun.id, 'done', by)
   setFlow(context.db, item.id, 'done')
-  await context.refresh(item.id)
+  // The Report's GitHub edit mustn't hold up the answer; idle() still waits for it.
+  void context.refresh(item.id)
 }
 
 /** Retries the failed Phase: its Runs that ended well count, the rest run again. */
