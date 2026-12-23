@@ -44,23 +44,19 @@ export function InboxItemView({ item }: { item: InboxItem }) {
         </>
       )}
       {item.kind !== 'question' && !data && <Loading lines={4} />}
-      {item.kind === 'gate' && data && (
-        <>
-          <GateOutput data={data} />
-          <div className="border-t pt-4">
-            <ApproveOrSendBack item={data.workItem} />
-          </div>
-        </>
+      {item.kind === 'gate' && data && <GateOutput data={data} />}
+      {item.kind === 'gate' && data?.workItem.status === 'waiting_gate' && (
+        <div className="border-t pt-4">
+          <ApproveOrSendBack item={data.workItem} />
+        </div>
       )}
-      {item.kind === 'validate' && data && (
-        <>
-          <ValidateOutput data={data} />
-          <div className="border-t pt-4">
-            <AcceptOrSendBack item={data.workItem} />
-          </div>
-        </>
+      {item.kind === 'validate' && data && <ValidateOutput data={data} />}
+      {item.kind === 'validate' && data?.workItem.status === 'waiting_validation' && (
+        <div className="border-t pt-4">
+          <AcceptOrSendBack item={data.workItem} />
+        </div>
       )}
-      {item.kind === 'failed' && data && <RetryOrSendBack item={data.workItem} />}
+      {item.kind === 'failed' && data?.workItem.status === 'failed' && <RetryOrSendBack item={data.workItem} />}
     </section>
   )
 }

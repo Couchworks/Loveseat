@@ -8,7 +8,13 @@ const store = createSampleStore()
 
 export type { RunEventSource } from '@/lib/transport'
 
-export const send: typeof real.send = (url, init) => respond(store, String(url), init)
+const accept = /\/api\/work-items\/[^/]+\/accept$/
+
+export const send: typeof real.send = async (url, init) => {
+  // Like GitHub's squash merge, so the Preview shows the button's Merging… state.
+  if (init?.method === 'POST' && accept.test(String(url))) await new Promise((resolve) => setTimeout(resolve, 1500))
+  return respond(store, String(url), init)
+}
 
 export const openEventSource: typeof real.openEventSource = (url) =>
   new SampleEventSource(store, Number(url.match(/\/api\/runs\/(\d+)\/events/)?.[1]))
