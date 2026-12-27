@@ -33,6 +33,19 @@ it('puts the repository Personas on top of the Built-in ones', () => {
   expect(personaCalled('ui-designer', merged)).toMatchObject({ name: 'Our UI Designer', level: null, sections: {} })
 })
 
+it('takes no `## ` line inside fenced code for a section', () => {
+  const example = '````md\n## Example\n```\n## Still the example\n````'
+  const merged = mergePersonas([
+    file('writer.md', 'name: Writer\nphases: [review]', `Write like this:\n\n${example}\n\n## Review\n\n${example}`),
+  ])
+
+  expect(merged.invalid).toEqual([])
+  expect(personaCalled('writer', merged)).toMatchObject({
+    instructions: `Write like this:\n\n${example}`,
+    sections: { review: example },
+  })
+})
+
 it.each([
   ['Bad_Slug.md', file('', 'name: A\nphases: [review]').text, 'Use lowercase letters, digits and - in the file name'],
   ['binary.md', null, "It isn't a text file"],

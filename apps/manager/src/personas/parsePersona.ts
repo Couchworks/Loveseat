@@ -29,6 +29,20 @@ function frontmatterOf(text: string): unknown {
 const phaseCalled = (heading: string): PhaseKey | undefined =>
   defaultFlow.find((phase) => phase.name.toLowerCase() === heading.toLowerCase())?.key
 
+/** The text before the first `## ` heading, then each section from its heading on; fenced code holds no headings. */
+function splitAtHeadings(body: string) {
+  const parts: string[][] = [[]]
+  let fence: string | null = null
+  for (const line of body.split('\n')) {
+    const [, mark, rest] = line.match(/^ {0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$/) ?? []
+    if (!fence && line.startsWith('## ')) parts.push([line.slice(3)])
+    else parts.at(-1)!.push(line)
+    if (!fence) fence = mark ?? null
+    else if (mark?.startsWith(fence) && !rest.trim()) fence = null
+  }
+  return parts.map((lines) => lines.join('\n'))
+}
+
 function sectionsOf(texts: string[], phases: PersonaPhase[]) {
   const sections: Persona['sections'] = {}
   for (const text of texts) {
@@ -52,7 +66,7 @@ export function parsePersona({ name: file, text }: FolderFile): Persona {
   const frontmatter = personaFileSchema.safeParse(frontmatterOf(parts[1]))
   if (!frontmatter.success) throw new InvalidPersona(problemOf(frontmatter.error))
   const { name, phases, level = null } = frontmatter.data
-  const [instructions, ...sections] = (parts[2] ?? '').split(/^## /m)
+  const [instructions, ...sections] = splitAtHeadings(parts[2] ?? '')
   return {
     slug: slug.data,
     name,
