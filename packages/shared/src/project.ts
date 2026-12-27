@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { personaSchema } from './flow/personas/persona.ts'
 import { phaseKeys } from './flow/types.ts'
 
 /**
@@ -57,6 +58,18 @@ export type UpdateProjectRequest = z.infer<typeof updateProjectRequestSchema>
 
 export const projectResponseSchema = z.object({ project: projectSchema })
 export type ProjectResponse = z.infer<typeof projectResponseSchema>
+
+export const invalidPersonaFileSchema = z.object({ file: z.string(), problem: z.string() })
+export type InvalidPersonaFile = z.infer<typeof invalidPersonaFileSchema>
+
+export const personasResponseSchema = z.object({
+  personas: z.array(personaSchema.extend({ builtIn: z.boolean() })),
+  /** The repository's Persona files that were left out, and why. */
+  invalid: z.array(invalidPersonaFileSchema),
+  /** False when GitHub couldn't be read, so only the Built-in Personas are listed. */
+  repositoryRead: z.boolean(),
+})
+export type PersonasResponse = z.infer<typeof personasResponseSchema>
 
 export const projectsResponseSchema = z.object({ projects: z.array(projectSchema) })
 export type ProjectsResponse = z.infer<typeof projectsResponseSchema>

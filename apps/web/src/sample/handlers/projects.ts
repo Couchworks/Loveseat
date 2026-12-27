@@ -1,4 +1,5 @@
 import { isArchived, type Project } from '@loveseat/shared'
+import { samplePersonas } from '../seed/personas'
 import { found, SampleProblem } from '../problem'
 import { now } from '../time'
 import type { SampleHandlers, SampleStore } from '../types'
@@ -18,6 +19,7 @@ export const projectHandlers: Pick<
   | 'PATCH /api/projects/:key'
   | 'DELETE /api/projects/:key'
   | 'GET /api/projects/:key/work-items'
+  | 'GET /api/projects/:key/personas'
 > = {
   'GET /api/projects': (store) => ({ projects: store.projects }),
   'POST /api/projects': (store, { body }) => {
@@ -76,4 +78,5 @@ export const projectHandlers: Pick<
     const workItems = store.workItems.filter((sample) => sample.workItem.projectKey === project.key)
     return { workItems: byNewestUpdate(workItems) }
   },
+  'GET /api/projects/:key/personas': (store, { params }) => samplePersonas(projectOf(store, params.key).repo),
 }

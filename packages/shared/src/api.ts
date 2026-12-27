@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type {
   CreateProjectRequest,
   GitHubResponse,
+  PersonasResponse,
   ProjectResponse,
   ProjectsResponse,
   UpdateProjectRequest,
@@ -57,6 +58,7 @@ export type ApiRoutes = {
   'GET /api/projects/:key': Route<ProjectResponse>
   'PATCH /api/projects/:key': Route<ProjectResponse, UpdateProjectRequest>
   'DELETE /api/projects/:key': Route<OkResponse>
+  'GET /api/projects/:key/personas': Route<PersonasResponse>
   'GET /api/work-items': Route<WorkItemsResponse>
   'GET /api/projects/:key/work-items': Route<WorkItemsResponse>
   'GET /api/work-items/:key': Route<WorkItemResponse>

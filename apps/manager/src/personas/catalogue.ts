@@ -1,12 +1,14 @@
-import { builtInPersonas, type Persona } from '@loveseat/shared'
+import type { InvalidPersonaFile, Persona } from '@loveseat/shared'
 import type { ProjectRow } from '../db/schema.ts'
 import type { FolderFile, GitHubClient } from '../github/client.ts'
+import { mergePersonas } from './mergePersonas.ts'
 
 export const personasFolder = '.loveseat/personas'
 export const personaReadTimeoutMs = 10_000
 
 export type Catalogue = {
   personas: Persona[]
+  invalid: InvalidPersonaFile[]
   /** Whether GitHub could be read; when it couldn't, the catalogue holds the Built-in Personas alone. */
   repositoryRead: boolean
 }
@@ -38,5 +40,5 @@ async function personaFiles(github: GitHubClient | null, project: ProjectRow): P
 /** The Personas a Project's Phases choose from. */
 export async function catalogueOf(github: GitHubClient | null, project: ProjectRow): Promise<Catalogue> {
   const files = await personaFiles(github, project)
-  return { personas: builtInPersonas, repositoryRead: files !== null }
+  return { ...mergePersonas(files ?? []), repositoryRead: files !== null }
 }

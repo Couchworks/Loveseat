@@ -1,8 +1,10 @@
 import {
+  builtInPersonas,
   createProjectRequestSchema,
   isArchived,
   updateProjectRequestSchema,
   type OkResponse,
+  type PersonasResponse,
   type ProjectResponse,
   type ProjectsResponse,
   type WorkItemsResponse,
@@ -10,7 +12,9 @@ import {
 import { Hono } from 'hono'
 import type { AuthEnv } from '../auth/requireUser.ts'
 import type { Db } from '../db/index.ts'
+import type { GitHubClient } from '../github/client.ts'
 import { installationOfRepo } from '../github/installations.ts'
+import { catalogueOf } from '../personas/catalogue.ts'
 import { findRunner } from '../runners/store.ts'
 import { jsonBody } from '../validation.ts'
 import { listWorkItems, toWorkItem } from '../workItems/store.ts'
@@ -27,7 +31,7 @@ import {
 const unknownRunnerIn = (db: Db, runnerIds: (number | null | undefined)[]) =>
   runnerIds.some((id) => typeof id === 'number' && !findRunner(db, id))
 
-export function projectRoutes(db: Db) {
+export function projectRoutes(db: Db, github: GitHubClient | null) {
   const routes = new Hono<AuthEnv>()
   const notFound = { error: 'not found' } as const
 
@@ -80,6 +84,17 @@ export function projectRoutes(db: Db) {
     const project = findProjectByKey(db, c.req.param('key'))
     if (!project) return c.json(notFound, 404)
     return c.json<WorkItemsResponse>({ workItems: listWorkItems(db, project.id).map(toWorkItem) })
+  })
+
+  routes.get('/:key/personas', async (c) => {
+    const project = findProjectByKey(db, c.req.param('key'))
+    if (!project) return c.json(notFound, 404)
+    const { personas, invalid, repositoryRead } = await catalogueOf(github, project)
+    return c.json<PersonasResponse>({
+      personas: personas.map((persona) => ({ ...persona, builtIn: builtInPersonas.includes(persona) })),
+      invalid,
+      repositoryRead,
+    })
   })
 
   return routes

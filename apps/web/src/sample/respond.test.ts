@@ -4,6 +4,7 @@ import {
   githubResponseSchema,
   inboxResponseSchema,
   meResponseSchema,
+  personasResponseSchema,
   projectResponseSchema,
   projectsResponseSchema,
   questionsResponseSchema,
@@ -43,6 +44,10 @@ const getAnswers: {
   'GET /api/projects': { urls: ['/api/projects'], schema: projectsResponseSchema },
   'GET /api/projects/:key': { urls: ['/api/projects/ACME'], schema: projectResponseSchema },
   'GET /api/projects/:key/work-items': { urls: ['/api/projects/ACME/work-items'], schema: workItemsResponseSchema },
+  'GET /api/projects/:key/personas': {
+    urls: ['/api/projects/ACME/personas', '/api/projects/DOCS/personas'],
+    schema: personasResponseSchema,
+  },
   'GET /api/work-items': { urls: ['/api/work-items'], schema: workItemsResponseSchema },
   'GET /api/work-items/:key': {
     urls: workItemKeys.map((key) => `/api/work-items/${key}`),
