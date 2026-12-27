@@ -26,7 +26,7 @@ export function apiRoutes(config: Config, db: Db, { executor, live, intake, gith
   api.route('/runners', runnerRoutes(config, db, executor, docker, signIns))
   api.route('/runs', runRoutes(db, executor, live))
   api.route('/github', githubRoutes(db, github))
-  api.route('/projects', projectRoutes(db))
+  api.route('/projects', projectRoutes(db, github))
   api.route('/work-items', workItemRoutes(db, intake))
   api.route('/questions', questionRoutes(db, intake))
   api.get('/inbox', (c) =>

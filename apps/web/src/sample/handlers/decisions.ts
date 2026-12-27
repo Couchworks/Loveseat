@@ -34,12 +34,13 @@ function setFlow(sample: SampleWorkItem, changes: Partial<SampleWorkItem['workIt
 type Start = { note?: string; noteBy?: string; loop?: number }
 
 function startPhase(store: SampleStore, sample: SampleWorkItem, phase: PhaseKey, start: Start = {}) {
-  const attempts = sample.phaseRuns.filter((phaseRun) => phaseRun.phase === phase).length
+  const attempts = sample.phaseRuns.filter((phaseRun) => phaseRun.phase === phase)
+  const latest = attempts.at(-1)
   const hasPanel = (defaultFlow.find((one) => one.key === phase)?.panel.length ?? 0) > 0
   sample.phaseRuns.push({
     id: store.nextId++,
     phase,
-    attempt: attempts + 1,
+    attempt: attempts.length + 1,
     status: 'running',
     step: hasPanel ? 'panel' : 'lead',
     loop: start.loop ?? 0,
@@ -48,6 +49,8 @@ function startPhase(store: SampleStore, sample: SampleWorkItem, phase: PhaseKey,
     skippedReason: null,
     decidedBy: null,
     parts: null,
+    persona: latest?.persona ?? null,
+    personaNote: latest?.personaNote ?? null,
     startedAt: now(),
     completedAt: null,
     endedAt: null,

@@ -4,6 +4,7 @@ import type { Db } from '../db/index.ts'
 import type { PhaseRunRow } from '../db/schema.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import { buildsOn } from './briefSections.ts'
+import { expertiseText } from './expertise.ts'
 import { finishContractText } from './finishContract.ts'
 import { partSections } from './partSections.ts'
 
@@ -67,6 +68,7 @@ export function briefOf(db: Db, config: Config, { found, phaseRun, agent, step, 
 
 Loveseat takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as a Work Item and moves it through Phases: Triage, Spec, Plan, Implement, Review, Integrate, Showcase and Validate. This Run is your part of the ${phase.name} Phase.${panelNote} The next Runs know only what earlier Runs wrote in their Contributions, so write your reasoning into yours, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first.`,
     `## Your role\n\n${agent.instructions}`,
+    expertiseText(agent, phase.key),
     `## The ${phase.name}\n\n${instructionsFor(phase, step)}`,
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
     `## The issue\n\n${item.body.trim() || '_The issue has no body._'}`,

@@ -32,6 +32,7 @@ export function queueRun(
     workItemId: item.id,
     phaseRunId: phaseRun.id,
     role: agent.name,
+    persona: agent.persona?.name ?? null,
     step,
     part: part?.number ?? null,
     partTitle: part?.title ?? null,

@@ -8,6 +8,8 @@ import {
   synthesisInstructions,
 } from './instructions.ts'
 import { planFields } from './parts.ts'
+import type { Persona } from './personas/persona.ts'
+import { withPersona } from './personas/withPersona.ts'
 import type { FinishContract, Flow, Phase, PhaseKey } from './types.ts'
 
 const contract = (outcome: string, fields: FinishContract['fields'], example: Record<string, unknown> = {}) => ({
@@ -130,6 +132,8 @@ export const splitImplement: Phase = {
   },
 }
 
-/** The Phase an attempt plays: an Implement attempt with Parts frozen on it is split. */
-export const phaseOfRun = (phaseRun: { phase: PhaseKey; parts: unknown }) =>
-  phaseRun.parts ? splitImplement : phaseOf(phaseRun.phase)
+/** The Phase an attempt plays: split when it has Parts frozen on it, and with the Persona chosen for it, if any. */
+export function phaseOfRun(phaseRun: { phase: PhaseKey; parts: unknown; persona?: Persona | null }) {
+  const phase = phaseRun.parts ? splitImplement : phaseOf(phaseRun.phase)
+  return phaseRun.persona ? withPersona(phase, phaseRun.persona) : phase
+}

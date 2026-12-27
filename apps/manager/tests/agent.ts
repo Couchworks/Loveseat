@@ -63,14 +63,20 @@ export const installationRepositories = (added: string[], removed: string[]) => 
 
 export const issue = { number: 7, title: 'Add a dark mode', body: 'The site needs a dark mode.', labels: [] }
 
-export const labeled = (label = 'loveseat') => ({
-  action: 'labeled',
-  issue,
+const labelEvent = (action: 'labeled' | 'unlabeled', label: string, all: string[], login: string) => ({
+  action,
+  issue: { ...issue, labels: all.map((name) => ({ name })) },
   label: { name: label },
   repository,
   installation,
-  sender: { login: 'octo', type: 'User' },
+  sender: { login, type: 'User' },
 })
+
+/** `all` is every label the issue has after the event. */
+export const labeled = (label = 'loveseat', all = [label], login = 'octo') => labelEvent('labeled', label, all, login)
+
+export const unlabeled = (label: string, all: string[] = [], login = 'octo') =>
+  labelEvent('unlabeled', label, all, login)
 
 const writer = { login: 'octo', type: 'User' }
 

@@ -46,6 +46,10 @@ export const phaseRunSchema = z.object({
   decidedBy: z.string().nullable(),
   /** The Parts an Implement attempt is split into, frozen when it started; null when it isn't split. */
   parts: z.array(splitPartSchema).nullable(),
+  /** The name of the Persona chosen for this attempt. */
+  persona: z.string().nullable(),
+  /** Which Personas were passed over, unknown or unread as it started, a line each. */
+  personaNote: z.string().nullable(),
   startedAt: z.string(),
   completedAt: z.string().nullable(),
   endedAt: z.string().nullable(),

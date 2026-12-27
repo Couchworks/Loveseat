@@ -3,23 +3,44 @@ import { closed, reopened } from '../flow/lifecycle.ts'
 import { startPhase } from '../flow/startPhase.ts'
 import { projectsOfRepo } from '../projects/store.ts'
 import { openQuestionOf } from '../workItems/questions.ts'
-import { createWorkItem, findWorkItem, findWorkItemOfIssue, updateWorkItem } from '../workItems/store.ts'
+import { createWorkItem, findWorkItem, findWorkItemOfIssue, setLabels, updateWorkItem } from '../workItems/store.ts'
 import { answer } from './answer.ts'
 
-type Issue = { number: number; title: string; body?: string | null }
 type Label = { name: string }
+type Issue = { number: number; title: string; body?: string | null; labels?: Label[] }
 
-/** A new Work Item starts its Flow at Triage at once. */
+const sameLabel = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+const withLabel = (labels: string[], label: string) =>
+  labels.some((one) => sameLabel(one, label)) ? labels : [...labels, label]
+const withoutLabel = (labels: string[], label: string) => labels.filter((one) => !sameLabel(one, label))
+
+/**
+ * Every Work Item of the issue gets the label, and the Project it belongs to a new Work Item, which starts its Flow at
+ * Triage at once.
+ */
 export async function issueLabeled(context: FlowContext, repo: string, label: string, issue: Issue) {
-  const project = projectsOfRepo(context.db, repo).find((one) => one.label.toLowerCase() === label.toLowerCase())
+  for (const { item } of projectItemsOfIssue(context, repo, issue.number)) {
+    setLabels(context.db, item.id, withLabel(item.labels, label))
+  }
+  const project = projectsOfRepo(context.db, repo).find((one) => sameLabel(one.label, label))
   if (!project) return null
   const item = createWorkItem(context.db, project, {
     number: issue.number,
     title: issue.title,
     body: issue.body ?? null,
+    labels: withLabel(
+      (issue.labels ?? []).map(({ name }) => name),
+      label,
+    ),
   })
   if (item) await startPhase(context, findWorkItem(context.db, item.id)!, 'triage')
   return item
+}
+
+export function issueUnlabeled(context: FlowContext, repo: string, label: string, issueNumber: number) {
+  for (const { item } of projectItemsOfIssue(context, repo, issueNumber)) {
+    setLabels(context.db, item.id, withoutLabel(item.labels, label))
+  }
 }
 
 const projectItemsOfIssue = (context: FlowContext, repo: string, issueNumber: number) =>

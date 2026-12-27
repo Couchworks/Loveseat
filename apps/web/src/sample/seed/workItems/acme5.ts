@@ -24,7 +24,9 @@ const check = (
 
 const image = (name: string, asset: { url: string; size: number; contentType: string }) => ({ name, ...asset })
 
-/** Waiting for validation, after a Review loop: Findings, a Validation guide, and a Showcase with several images. */
+const passedOver = 'UI Designer was passed over for QA Tester: at most one Persona applies to a Phase.'
+
+/** Its issue has the labels `persona:ui-designer` and `persona:qa-tester`. Waiting for validation, after a Review loop: Findings, a Validation guide, and a Showcase with several images. */
 export const acme5 = (kit: Kit, project: Project) =>
   kit.item({
     project,
@@ -64,9 +66,11 @@ export const acme5 = (kit: Kit, project: Project) =>
         status: 'done',
         ago: 60 * 6,
         endedAgo: 60 * 5,
+        persona: 'UI Designer',
         runs: [
           {
             role: 'Builder',
+            persona: 'UI Designer',
             minutes: 22,
             contribution: {
               outcome: 'implemented',
@@ -82,6 +86,8 @@ export const acme5 = (kit: Kit, project: Project) =>
         status: 'done',
         ago: 60 * 5,
         endedAgo: 60 * 4,
+        persona: 'QA Tester',
+        personaNote: passedOver,
         runs: [
           {
             role: 'Correctness Reviewer',
@@ -117,16 +123,38 @@ export const acme5 = (kit: Kit, project: Project) =>
             ],
           },
           {
+            role: 'QA Tester',
+            persona: 'QA Tester',
+            step: 'panel',
+            minutes: 5,
+            contribution: {
+              outcome: 'reviewed',
+              markdown: 'I followed each criterion, then paid twice and with a slow connection.',
+            },
+            findings: [
+              {
+                title: 'Reloading while paying shows an empty receipt',
+                body: 'Pay, then reload before the redirect: the receipt opens with no lines until the order is stored.',
+                severity: 'medium',
+                file: 'src/orders/Receipt.tsx',
+                line: 31,
+                decision: 'dismiss',
+                reason: 'The payment page already blocks a reload.',
+              },
+            ],
+          },
+          {
             role: 'Lead',
             after: 8,
             minutes: 3,
             contribution: {
               outcome: 'triaged',
-              markdown: 'One Finding must be fixed before merging; the other can wait.',
+              markdown: 'One Finding must be fixed before merging; the other two can wait.',
               fields: {
                 decisions: [
                   { finding: 1, decision: 'fix', reason: 'It leaks orders between shoppers.' },
                   { finding: 2, decision: 'dismiss', reason: 'The file is renamed in the next refactor anyway.' },
+                  { finding: 3, decision: 'dismiss', reason: 'The payment page already blocks a reload.' },
                 ],
               },
             },
@@ -141,9 +169,11 @@ export const acme5 = (kit: Kit, project: Project) =>
         ago: 60 * 4 - 15,
         endedAgo: 60 * 3,
         note: 'Review found 1 Finding to fix.',
+        persona: 'UI Designer',
         runs: [
           {
             role: 'Builder',
+            persona: 'UI Designer',
             minutes: 12,
             contribution: {
               outcome: 'implemented',
@@ -161,6 +191,8 @@ export const acme5 = (kit: Kit, project: Project) =>
         loop: 1,
         ago: 60 * 3,
         endedAgo: 60 * 2,
+        persona: 'QA Tester',
+        personaNote: passedOver,
         runs: [
           {
             role: 'Correctness Reviewer',
@@ -173,6 +205,16 @@ export const acme5 = (kit: Kit, project: Project) =>
             step: 'panel',
             minutes: 3,
             contribution: { outcome: 'reviewed', markdown: 'Nothing new.' },
+          },
+          {
+            role: 'QA Tester',
+            persona: 'QA Tester',
+            step: 'panel',
+            minutes: 4,
+            contribution: {
+              outcome: 'reviewed',
+              markdown: 'Another shopper’s receipt now answers 404; nothing else broke.',
+            },
           },
           {
             role: 'Lead',
@@ -188,9 +230,12 @@ export const acme5 = (kit: Kit, project: Project) =>
         status: 'done',
         ago: 60 * 2 - 5,
         endedAgo: 45,
+        persona: 'QA Tester',
+        personaNote: passedOver,
         runs: [
           {
             role: 'Showcaser',
+            persona: 'QA Tester',
             minutes: 14,
             attachments: [
               image('receipt.svg', assets.receipt),

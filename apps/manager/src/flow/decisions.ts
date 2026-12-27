@@ -6,7 +6,8 @@ import { FlowRefused, type FlowContext } from './context.ts'
 import { drivePhase } from './drive.ts'
 import { endPhaseRun, latestPhaseRun, updatePhaseRun } from './phaseRuns.ts'
 import { reload } from './reload.ts'
-import { advance, startPhase } from './startPhase.ts'
+import { replaceRuns } from './replaceRuns.ts'
+import { advance, beginPhase, openPhase, startPhase } from './startPhase.ts'
 
 const activeStatuses = ['running', 'waiting_question', 'waiting_gate', 'waiting_validation', 'failed']
 
@@ -17,7 +18,7 @@ function refuseUnless(found: WorkItemWithProject, status: WorkItemWithProject['i
 const currentPhaseRun = (context: FlowContext, found: WorkItemWithProject) =>
   latestPhaseRun(context.db, found.item.id, found.item.phase)
 
-/** Approves the Phase at its Gate. A Work Item reopened mid-Phase has nothing to approve yet, so its Phase starts again. */
+/** Approves the Phase at its Gate. A Work Item reopened mid-Phase has nothing to approve yet, so its Phase starts again: as it was asked to, if the close cut its start off. */
 export async function approve(context: FlowContext, found: WorkItemWithProject, by: string) {
   refuseUnless(found, 'waiting_gate', 'an approval')
   const phaseRun = currentPhaseRun(context, found)
@@ -25,7 +26,8 @@ export async function approve(context: FlowContext, found: WorkItemWithProject, 
     endPhaseRun(context.db, phaseRun.id, 'done', by)
     return advance(context, reload(context, found), phaseRun.phase)
   }
-  return startPhase(context, found, found.item.phase, { force: true })
+  const { note, noteBy, loop, starting } = phaseRun?.starting ? phaseRun : { starting: 'forced' }
+  return startPhase(context, found, found.item.phase, { note, noteBy, loop, force: starting === 'forced' })
 }
 
 /**
@@ -39,10 +41,12 @@ export async function sendBack(context: FlowContext, found: WorkItemWithProject,
   const phaseRun = currentPhaseRun(context, found)
   if (phaseRun) endPhaseRun(context.db, phaseRun.id, 'sent_back', by)
   if (toImplement) {
-    // A failed Phase may still have Runs of its panel going.
-    for (const run of activeRunsOfWorkItem(context.db, found.item.id)) await context.cancel(run.id)
     updateWorkItem(context.db, found.item.id, { reviewLoop: 0 })
-    return startPhase(context, reload(context, found), 'implement', { note, noteBy: by, loop: 0 })
+    // A failed Phase may still have Runs of its panel going. Cancelling them waits, so the new attempt comes first: it
+    // refuses a second send-back and keeps the note.
+    const replaced = activeRunsOfWorkItem(context.db, found.item.id)
+    const attempt = openPhase(context, found, 'implement', { note, noteBy: by, loop: 0 })
+    return replaceRuns(context, found, attempt, replaced)
   }
   return startPhase(context, found, found.item.phase, { note, noteBy: by, loop: phaseRun?.loop, force: true })
 }
@@ -76,6 +80,7 @@ export async function retry(context: FlowContext, found: WorkItemWithProject) {
   }
   const running = updatePhaseRun(context.db, phaseRun.id, { status: 'running' })
   setFlow(context.db, found.item.id, 'running')
+  if (running.starting) return beginPhase(context, reload(context, found), running)
   await drivePhase(context, reload(context, found), running)
 }
 
@@ -85,6 +90,6 @@ export async function runAgain(context: FlowContext, found: WorkItemWithProject,
   const phaseRun = currentPhaseRun(context, found)
   if (phaseRun && activeStatuses.includes(phaseRun.status)) endPhaseRun(context.db, phaseRun.id, 'stopped')
   closeQuestionsOf(context.db, found.item.id)
-  for (const run of activeRunsOfWorkItem(context.db, found.item.id)) await context.cancel(run.id)
-  await startPhase(context, reload(context, found), phase, { force: true })
+  const replaced = activeRunsOfWorkItem(context.db, found.item.id)
+  await replaceRuns(context, found, openPhase(context, found, phase, { force: true }), replaced)
 }

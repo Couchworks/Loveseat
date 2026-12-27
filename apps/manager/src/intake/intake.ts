@@ -2,13 +2,14 @@ import type { PhaseKey } from '@loveseat/shared'
 import type { RunRow } from '../db/schema.ts'
 import type { FlowContext } from '../flow/context.ts'
 import { accept, approve, retry, runAgain, sendBack } from '../flow/decisions.ts'
+import { recoverStarts } from '../flow/recover.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import { ask, finish, readWorkItem } from './agentTools.ts'
 import { answer } from './answer.ts'
 import { attachmentUploadUrl, previewUploadCommand } from './artifactTools.ts'
 import type { IntakeContext } from './context.ts'
 import { deploymentStatus, type DeploymentStatus } from './deployments.ts'
-import { issueClosed, issueCommented, issueEdited, issueLabeled, issueReopened } from './issues.ts'
+import { issueClosed, issueCommented, issueEdited, issueLabeled, issueReopened, issueUnlabeled } from './issues.ts'
 import { createReporter } from './report.ts'
 import { intakeRunHooks } from './runHooks.ts'
 
@@ -26,6 +27,7 @@ export function createIntake(base: IntakeContext) {
 
   return {
     hooks: intakeRunHooks(context),
+    recover: () => recoverStarts(context),
     readWorkItem: (run: RunRow) => readWorkItem(context, run),
     ask: (run: RunRow, text: string) => ask(context, run, text),
     finish: (run: RunRow, summary: string, outcome: string, fields: unknown, attachments: string[] = []) =>
@@ -42,6 +44,8 @@ export function createIntake(base: IntakeContext) {
     runAgain: (found: WorkItemWithProject, phase: PhaseKey) => runAgain(context, found, phase),
     issueLabeled: (repo: string, label: string, issue: Parameters<typeof issueLabeled>[3]) =>
       issueLabeled(context, repo, label, issue),
+    issueUnlabeled: (repo: string, label: string, issueNumber: number) =>
+      issueUnlabeled(context, repo, label, issueNumber),
     issueClosed: (repo: string, issueNumber: number) => issueClosed(context, repo, issueNumber),
     issueReopened: (repo: string, issue: Parameters<typeof issueReopened>[2]) => issueReopened(context, repo, issue),
     issueEdited: (repo: string, issueNumber: number, changed: Parameters<typeof issueEdited>[3]) =>

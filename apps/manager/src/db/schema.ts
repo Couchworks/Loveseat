@@ -2,6 +2,7 @@ import type {
   Decision,
   PhaseKey,
   Part,
+  Persona,
   Level,
   PhaseRunners,
   ProjectPreviews,
@@ -65,6 +66,8 @@ export const runs = sqliteTable(
     workItemId: integer('work_item_id').references(() => workItems.id, { onDelete: 'set null' }),
     phaseRunId: integer('phase_run_id').references(() => phaseRuns.id, { onDelete: 'set null' }),
     role: text('role'),
+    /** The name of the Persona that shaped its Agent, or that joined the Panel as it. */
+    persona: text('persona'),
     step: text('step').$type<Step>(),
     /** The Part of a split Implement it builds, and that Part's title. */
     part: integer('part'),
@@ -154,6 +157,8 @@ export const workItems = sqliteTable(
     issueNumber: integer('issue_number').notNull(),
     title: text('title').notNull(),
     body: text('body').notNull(),
+    /** The issue's labels, as far as people with write access changed them since it was created. */
+    labels: text('labels', { mode: 'json' }).$type<string[]>().notNull().default([]),
     phase: text('phase').$type<PhaseKey>().notNull().default('triage'),
     status: text('status').$type<WorkItemStatus>().notNull().default('running'),
     waitReason: text('wait_reason'),
@@ -227,6 +232,15 @@ export const phaseRuns = sqliteTable(
     decidedBy: text('decided_by'),
     /** The Parts an Implement attempt builds, frozen from the approved Plan when it started; null when it isn't split. */
     parts: text('parts', { mode: 'json' }).$type<Part[]>(),
+    /**
+     * Set until the attempt has decided whether it is skipped and chosen its Persona, which may wait on GitHub; `forced`
+     * runs it even when it would be skipped.
+     */
+    starting: text('starting').$type<'unless_skipped' | 'forced'>(),
+    /** The Persona chosen when the attempt started, frozen so that a Retry keeps it. */
+    persona: text('persona', { mode: 'json' }).$type<Persona>(),
+    /** What the Report says about Personas passed over, unknown or unread, a line each. */
+    personaNote: text('persona_note'),
     startedAt: text('started_at').notNull().$defaultFn(now),
     /** Set once its Pattern is through, before any Gate. */
     completedAt: text('completed_at'),

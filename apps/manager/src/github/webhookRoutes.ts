@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import type { Db } from '../db/index.ts'
 import type { Intake } from '../intake/intake.ts'
 import type { GitHubClient } from './client.ts'
+import { createInOrder } from './inOrder.ts'
 import { changeRepos, deleteInstallation, knownArchived, saveInstallation } from './installations.ts'
 import { writeAccess } from './writeAccess.ts'
 
@@ -15,6 +16,9 @@ type IssuePayload = {
   installation?: { id: number }
   sender?: { login: string; type?: string } | null
 }
+
+const namesOf = (labels: ({ name: string } | null)[] | undefined) =>
+  (labels ?? []).flatMap((label) => (label ? [{ name: label.name }] : []))
 
 const ignored = (event: string, repo: string, number: number, login = 'someone') =>
   console.info(`GitHub: ignored ${event} on ${repo}#${number} from ${login}: no write access`)
@@ -30,10 +34,25 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
     return false
   }
 
-  webhooks.on('issues.labeled', async ({ payload }) => {
-    if (!payload.label || !(await mayMoveIssue('issues.labeled', payload))) return
-    await intake.issueLabeled(payload.repository.full_name, payload.label.name, payload.issue)
-  })
+  // Each label event waits for its own access check, so without a queue a removal could overtake its addition.
+  const inOrder = createInOrder()
+  const issueOf = ({ repository, issue }: IssuePayload) => `${repository.full_name}#${issue.number}`
+
+  webhooks.on('issues.labeled', ({ payload }) =>
+    inOrder(issueOf(payload), async () => {
+      const { issue, label, repository } = payload
+      if (!label || !(await mayMoveIssue('issues.labeled', payload))) return
+      await intake.issueLabeled(repository.full_name, label.name, { ...issue, labels: namesOf(issue.labels) })
+    }),
+  )
+  // Only the label the event names: the payload's others may have been set by people without write access.
+  webhooks.on('issues.unlabeled', ({ payload }) =>
+    inOrder(issueOf(payload), async () => {
+      const { issue, label, repository } = payload
+      if (!label || !(await mayMoveIssue('issues.unlabeled', payload))) return
+      intake.issueUnlabeled(repository.full_name, label.name, issue.number)
+    }),
+  )
   webhooks.on('issues.closed', async ({ payload }) => {
     if (!(await mayMoveIssue('issues.closed', payload))) return
     await intake.issueClosed(payload.repository.full_name, payload.issue.number)
@@ -42,7 +61,7 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
     if (!(await mayMoveIssue('issues.reopened', payload))) return
     await intake.issueReopened(payload.repository.full_name, {
       number: payload.issue.number,
-      labels: (payload.issue.labels ?? []).flatMap((label) => (label ? [{ name: label.name }] : [])),
+      labels: namesOf(payload.issue.labels),
     })
   })
   webhooks.on('issues.edited', async ({ payload }) => {

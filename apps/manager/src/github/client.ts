@@ -6,6 +6,9 @@ export type IssueRef = RepoRef & { issueNumber: number }
 /** GitHub's `mergeable_state`: `clean` merges as is; `dirty` conflicts; `unknown` is still being computed. */
 export type PullRequestFacts = { url: string; mergeableState: string; merged: boolean; headSha: string }
 
+/** `text` is null when the file isn't text. */
+export type FolderFile = { name: string; text: string | null }
+
 export type GitHubClient = {
   listInstallations(): Promise<Installation[]>
   /** An installation token that reaches only `repo`. */
@@ -18,4 +21,6 @@ export type GitHubClient = {
   canWrite(repo: RepoRef, login: string): Promise<boolean>
   /** The file's text on the default branch, or null when GitHub answers 404. */
   defaultBranchFile(repo: RepoRef, path: string): Promise<string | null>
+  /** The files right in the folder on the default branch; none when there is no such folder. */
+  defaultBranchFolder(repo: RepoRef, path: string): Promise<FolderFile[]>
 }

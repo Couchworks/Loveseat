@@ -26,6 +26,24 @@ After milestone 6, a Level also picks a reasoning effort (`EFFORT_<VENDOR>_<LEVE
 
 A big full-Track Work Item can split its Implement into **Parts**. The Plan's Lead may finish with 2 to 5 Parts, each with a title, a scope and the earlier Parts it depends on, and the User who approves the Plan approves the split too (the Plan tab shows it). While the Work Item has no pull request, Implement then runs one Builder per Part on its own branch, `loveseat/<KEY>-plan-<id>-part-<n>`, named after the approved Plan (so Retry and Run again of Implement continue the same branches, while a new split after the Plan runs again starts fresh ones) and cut from `loveseat/<KEY>` when that is on GitHub and from the main branch otherwise. A Part starts once the Parts it depends on are done, so independent Parts run side by side, but only up to the Runner's concurrency. A Part's Builder merges its dependencies' branches first, pushes only its own branch and opens no pull request. Once every Part is done, the Integrator merges every Part branch into `loveseat/<KEY>`, runs the tests and opens the one pull request, and Review, Integrate, Showcase and Validate go on as before. Review loops and send-backs from Validate run a single Builder. A failed or blocked Part fails Implement; Retry reruns only the Parts that aren't done, then the Integrator. The Overview, the Runs page and the Report show each Part and where it stands. Parts live in Loveseat: they are not GitHub sub-issues, and their branches stay on GitHub after Accept.
 
+An issue label brings a **Persona**, a named area of expertise with its own instructions, into its Work Item's Flow: `persona:ui-designer`, for example. In Spec, Implement (each Part's Builder too), Integrate and Showcase the Persona shapes the Phase's Agent: its brief gains the Persona's instructions, and the Persona's Level, if it has one, replaces the Agent's. In Plan and Review it joins the Panel as one more Agent. The Built-in Personas are `accessibility-specialist`, `backend-engineer`, `performance-engineer`, `qa-tester`, `security-engineer`, `tech-writer`, `ui-designer` and `ux-engineer`; the Project page shows which Phases each applies to. At most one applies to a Phase, the first alphabetically by slug. Labels can change while the Work Item runs: a Phase picks its Persona when it starts, a Retry keeps it and Run again picks afresh. The Report names the Persona of each Phase, and any that were passed over or don't exist.
+
+A repository adds its own Personas, or replaces a Built-in one of the same slug, in `.loveseat/personas/<slug>.md`, read from the default branch as each Phase starts. A file is at most 8 KB. `phases` lists any of `spec`, `plan`, `implement`, `review`, `integrate` and `showcase`; `level` (`easy`, `medium` or `hard`) is optional. The text before the first `## ` heading goes into every brief that uses the Persona, and a `## <Phase name>` section only into that Phase's. An invalid file is left out, and the Project page says why. When GitHub can't be read within 10 seconds, the Phase runs with the Built-in Personas and the Report says so.
+
+```md
+---
+name: Game Designer
+phases: [plan, review]
+level: hard
+---
+
+You care whether the game stays fun: pacing, difficulty and rewards that fit the effort.
+
+## Review
+
+Raise a Finding for each change that makes a level unfair or a reward meaningless.
+```
+
 ## Layout
 
 ```

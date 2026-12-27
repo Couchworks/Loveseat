@@ -1,4 +1,10 @@
-import type { ProjectResponse, ProjectsResponse, RunsResponse, WorkItemsResponse } from '@loveseat/shared'
+import {
+  personasResponseSchema,
+  type ProjectResponse,
+  type ProjectsResponse,
+  type RunsResponse,
+  type WorkItemsResponse,
+} from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { contributions, questions } from '../src/db/schema.ts'
 import { connectAgent, deliver, labeled, setUpProject } from './agent.ts'
@@ -71,4 +77,26 @@ it('refuses a Project on a repo GitHub reports archived, until it is unarchived'
   installations[0].archived = []
   await send('POST', '/api/github/refresh')
   expect((await create()).status).toBe(201)
+})
+
+it("lists a Project's Personas and invalid files, and the Built-in ones alone when GitHub is down", async () => {
+  const github = fakeGitHub()
+  const { app } = testApp({}, fakeDocker().client, github.client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  const read = async () => personasResponseSchema.parse(await (await send('GET', '/api/projects/WEB/personas')).json())
+  const folder = 'octo-org/web:.loveseat/personas'
+  github.files
+    .set(`${folder}/game-designer.md`, '---\nname: Game Designer\nphases: [review]\n---\nYou care about play.')
+    .set(`${folder}/broken.md`, 'No frontmatter.')
+
+  const { personas, invalid, repositoryRead } = await read()
+  expect(repositoryRead).toBe(true)
+  expect(personas.filter(({ builtIn }) => !builtIn).map(({ slug }) => slug)).toEqual(['game-designer'])
+  expect(invalid.map(({ file }) => file)).toEqual(['broken.md'])
+
+  github.files.set(`${folder}/broken.md`, new Error('GitHub is down.'))
+  const down = await read()
+  expect(down).toMatchObject({ repositoryRead: false, invalid: [] })
+  expect(down.personas.every(({ builtIn }) => builtIn)).toBe(true)
 })

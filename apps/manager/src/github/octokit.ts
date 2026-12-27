@@ -5,6 +5,21 @@ import type { GitHubClient } from './client.ts'
 const mergeabilityTries = 4
 const mergeabilityWaitMs = 1500
 
+// One request for the whole folder; HEAD is the default branch.
+const folderQuery = `query ($owner: String!, $repo: String!, $folder: String!) {
+  repository(owner: $owner, name: $repo) {
+    object(expression: $folder) {
+      ... on Tree { entries { name object { __typename ... on Blob { text } } } }
+    }
+  }
+}`
+
+type FolderAnswer = {
+  repository: {
+    object: { entries?: { name: string; object: { __typename: string; text?: string | null } | null }[] } | null
+  }
+}
+
 const split = (repo: string) => {
   const [owner, name] = repo.split('/')
   return { owner, repo: name }
@@ -114,6 +129,17 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
         if ((error as { status?: number }).status === 404) return null
         throw error
       }
+    },
+
+    async defaultBranchFolder({ installationId, repo }, path) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      const { repository } = await octokit.graphql<FolderAnswer>(folderQuery, {
+        ...split(repo),
+        folder: `HEAD:${path}`,
+      })
+      return (repository.object?.entries ?? []).flatMap(({ name, object }) =>
+        object?.__typename === 'Blob' ? [{ name, text: object.text ?? null }] : [],
+      )
     },
   }
 }

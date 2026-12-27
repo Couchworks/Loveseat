@@ -41,6 +41,7 @@ export const runHandlers: Pick<
       workItemKey: null,
       phaseRunId: null,
       role: null,
+      persona: null,
       step: null,
       part: null,
       repo: body.repo,
