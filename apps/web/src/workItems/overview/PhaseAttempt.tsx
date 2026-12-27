@@ -45,6 +45,7 @@ export function PhaseAttempt({
         </p>
       )}
       <PersonaOfAttempt phaseRun={phaseRun} />
+      {phaseRun.status === 'running' && runs.length === 0 && <p className="text-muted-foreground text-sm">Starting.</p>}
       {parts && <PartsProgress data={data} runs={runs} progress={parts} />}
       {!parts &&
         steps.map((step) => (
