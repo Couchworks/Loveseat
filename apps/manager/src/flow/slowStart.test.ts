@@ -2,15 +2,18 @@ import { expect, it } from 'vitest'
 import { flowWithFakeExecutor } from '../../tests/fakeExecutor.ts'
 import { updateRun } from '../runs/store.ts'
 
-/** Makes GitHub answer for the Personas only once released. */
+/** Makes GitHub answer for the Personas only once released; `asked` resolves when a start waits for it. */
 function slowGitHub(flow: ReturnType<typeof flowWithFakeExecutor>) {
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
-  flow.github.client.defaultBranchFolder = async () => {
-    await held
-    return []
-  }
-  return release
+  const asked = new Promise<void>((resolve) => {
+    flow.github.client.defaultBranchFolder = async () => {
+      resolve()
+      await held
+      return []
+    }
+  })
+  return { asked, release }
 }
 
 async function atTheSpecGate(label = 'persona:ux-engineer') {
@@ -26,9 +29,10 @@ const attemptsAt = (flow: ReturnType<typeof flowWithFakeExecutor>, phase: string
 
 it('starts the next Phase once when a User approves twice while GitHub is slow', async () => {
   const flow = await atTheSpecGate()
-  const release = slowGitHub(flow)
+  const { asked, release } = slowGitHub(flow)
 
   const first = flow.intake.approve(flow.found(), 'octo')
+  await asked
   await expect(flow.intake.approve(flow.found(), 'octo')).rejects.toThrow("WEB-1 doesn't wait for an approval.")
   expect(flow.details().workItem).toMatchObject({ phase: 'plan', status: 'running' })
   release()
@@ -46,9 +50,10 @@ it('starts the next Phase once when a User approves twice while GitHub is slow',
 
 it('starts nothing when the issue closes while GitHub is slow', async () => {
   const flow = await atTheSpecGate()
-  const release = slowGitHub(flow)
+  const { asked, release } = slowGitHub(flow)
 
   const approved = flow.intake.approve(flow.found(), 'octo')
+  await asked
   await flow.intake.issueClosed('octo-org/web', 7)
   release()
   await approved
@@ -60,9 +65,10 @@ it('starts nothing when the issue closes while GitHub is slow', async () => {
 
 it('drops a start that another Phase overtook while GitHub was slow', async () => {
   const flow = await atTheSpecGate()
-  const release = slowGitHub(flow)
+  const { asked, release } = slowGitHub(flow)
 
   const approved = flow.intake.approve(flow.found(), 'octo')
+  await asked
   await flow.intake.runAgain(flow.found(), 'triage')
   release()
   await approved
@@ -86,9 +92,10 @@ async function atAFailedReview() {
 
 it('sends failed work back to Implement once when a User does so twice while GitHub is slow', async () => {
   const flow = await atAFailedReview()
-  const release = slowGitHub(flow)
+  const { asked, release } = slowGitHub(flow)
 
   const first = flow.intake.sendBack(flow.found(), 'Fix the bug.', 'octo')
+  await asked
   await expect(flow.intake.sendBack(flow.found(), 'Fix the bug.', 'octo')).rejects.toThrow(
     "WEB-1 doesn't wait for a decision.",
   )
@@ -101,8 +108,9 @@ it('sends failed work back to Implement once when a User does so twice while Git
 
 it('keeps a send-back note, and still chooses a Persona, when the manager restarts while GitHub is slow', async () => {
   const flow = await atTheSpecGate('persona:backend-engineer')
-  slowGitHub(flow)
+  const { asked } = slowGitHub(flow)
   void flow.intake.sendBack(flow.found(), 'Cover the mobile layout too.', 'octo')
+  await asked
 
   flow.intake.recover()
 
@@ -121,8 +129,9 @@ it('keeps a send-back note, and still chooses a Persona, when the manager restar
 
 it('keeps a send-back note when the issue closes and reopens while GitHub is slow', async () => {
   const flow = await atTheSpecGate('persona:backend-engineer')
-  const release = slowGitHub(flow)
+  const { asked, release } = slowGitHub(flow)
   const sentBack = flow.intake.sendBack(flow.found(), 'Cover the mobile layout too.', 'octo')
+  await asked
   await flow.intake.issueClosed('octo-org/web', 7)
   release()
   await sentBack
