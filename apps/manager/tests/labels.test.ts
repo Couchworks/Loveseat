@@ -20,7 +20,7 @@ async function labelledIssue(labels: string[]) {
   })
   await deliver(app, 'issues', labeled('loveseat', labels))
   await services.idle()
-  return { app, labelsOf: (key: string) => findWorkItemByKey(db, key)?.item.labels }
+  return { app, github, labelsOf: (key: string) => findWorkItemByKey(db, key)?.item.labels }
 }
 
 it('keeps every label the issue has when its Work Item is created', async () => {
@@ -53,4 +53,24 @@ it('ignores a label change from someone without write access', async () => {
   await deliver(app, 'issues', unlabeled('persona:ui-designer', [], 'reader'))
 
   expect(labelsOf('WEB-1')).toEqual(['loveseat', 'persona:ui-designer'])
+})
+
+it('applies the label events of an issue in the order they arrive, however slow each access check is', async () => {
+  const { app, github, labelsOf } = await labelledIssue(['loveseat'])
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let checks = 0
+  github.client.canWrite = async () => {
+    if (++checks === 1) await held
+    return true
+  }
+
+  const added = deliver(app, 'issues', labeled('persona:qa-tester', ['loveseat', 'persona:qa-tester']))
+  while (checks === 0) await new Promise((resolve) => setTimeout(resolve, 1))
+  const removed = deliver(app, 'issues', unlabeled('persona:qa-tester', ['loveseat']))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  release()
+  await Promise.all([added, removed])
+
+  expect(labelsOf('WEB-1')).toEqual(['loveseat'])
 })

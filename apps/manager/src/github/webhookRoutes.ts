@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import type { Db } from '../db/index.ts'
 import type { Intake } from '../intake/intake.ts'
 import type { GitHubClient } from './client.ts'
+import { createInOrder } from './inOrder.ts'
 import { changeRepos, deleteInstallation, knownArchived, saveInstallation } from './installations.ts'
 import { writeAccess } from './writeAccess.ts'
 
@@ -33,16 +34,25 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
     return false
   }
 
-  webhooks.on('issues.labeled', async ({ payload }) => {
-    if (!payload.label || !(await mayMoveIssue('issues.labeled', payload))) return
-    const { issue, label, repository } = payload
-    await intake.issueLabeled(repository.full_name, label.name, { ...issue, labels: namesOf(issue.labels) })
-  })
+  // Each label event waits for its own access check, so without a queue a removal could overtake its addition.
+  const inOrder = createInOrder()
+  const issueOf = ({ repository, issue }: IssuePayload) => `${repository.full_name}#${issue.number}`
+
+  webhooks.on('issues.labeled', ({ payload }) =>
+    inOrder(issueOf(payload), async () => {
+      const { issue, label, repository } = payload
+      if (!label || !(await mayMoveIssue('issues.labeled', payload))) return
+      await intake.issueLabeled(repository.full_name, label.name, { ...issue, labels: namesOf(issue.labels) })
+    }),
+  )
   // Only the label the event names: the payload's others may have been set by people without write access.
-  webhooks.on('issues.unlabeled', async ({ payload }) => {
-    if (!payload.label || !(await mayMoveIssue('issues.unlabeled', payload))) return
-    await intake.issueUnlabeled(payload.repository.full_name, payload.label.name, payload.issue.number)
-  })
+  webhooks.on('issues.unlabeled', ({ payload }) =>
+    inOrder(issueOf(payload), async () => {
+      const { issue, label, repository } = payload
+      if (!label || !(await mayMoveIssue('issues.unlabeled', payload))) return
+      intake.issueUnlabeled(repository.full_name, label.name, issue.number)
+    }),
+  )
   webhooks.on('issues.closed', async ({ payload }) => {
     if (!(await mayMoveIssue('issues.closed', payload))) return
     await intake.issueClosed(payload.repository.full_name, payload.issue.number)
