@@ -10,6 +10,7 @@ import { projectWorkItemsQuery } from '@/lib/workItemQueries'
 import { DeleteProjectDialog } from '@/projects/DeleteProjectDialog'
 import { EditProjectDialog } from '@/projects/EditProjectDialog'
 import { FlowView } from '@/projects/FlowView'
+import { PersonasView } from '@/projects/PersonasView'
 import { Page } from '@/shell/Page'
 import { WorkItemsTable } from '@/workItems/WorkItemsTable'
 
@@ -56,6 +57,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
         <WorkItemsTable workItems={workItems.data.workItems} showProject={false} />
       )}
       <FlowView project={project} />
+      {project && <PersonasView projectKey={project.key} repo={project.repo} />}
     </Page>
   )
 }

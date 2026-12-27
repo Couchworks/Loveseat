@@ -35,7 +35,7 @@ export function PhaseSection({ data, view }: { data: WorkItemResponse; view: Pha
         )}
       </h3>
       {skipped && <p className="text-muted-foreground text-sm">Skipped: {latest.skippedReason}</p>}
-      {!latest && <p className="text-muted-foreground text-sm">Not reached yet.</p>}
+      {!latest && <p className="text-muted-foreground text-sm">{current ? 'Starting.' : 'Not reached yet.'}</p>}
       {phase.pattern === 'human' && attempts.length > 0 && (
         <p className="text-muted-foreground text-sm">No Runs: a User accepts the work, or sends it back.</p>
       )}

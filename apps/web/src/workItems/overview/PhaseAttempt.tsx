@@ -4,6 +4,7 @@ import { phaseRunLooks } from '@/lib/flowWords'
 import { ContributionView } from '../ContributionView'
 import { attachmentsOfRun, contributionOfRun, partsOfAttempt, runsOfPhaseRun } from '../phaseView'
 import { PartsProgress } from './PartsProgress'
+import { PersonaOfAttempt } from './PersonaOfAttempt'
 import { RunRow } from './RunRow'
 
 const stepNames = { panel: 'Panel', lead: 'Lead' }
@@ -43,6 +44,7 @@ export function PhaseAttempt({
           {phaseRun.noteBy && ` — ${phaseRun.noteBy}`}
         </p>
       )}
+      <PersonaOfAttempt phaseRun={phaseRun} />
       {parts && <PartsProgress data={data} runs={runs} progress={parts} />}
       {!parts &&
         steps.map((step) => (

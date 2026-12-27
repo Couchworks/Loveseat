@@ -17,6 +17,14 @@ export const projectQuery = (key: string) =>
     queryFn: () => api('GET /api/projects/:key', { params: { key } }),
   })
 
+// The manager reads the repository's Personas from GitHub each time.
+export const projectPersonasQuery = (key: string) =>
+  queryOptions({
+    queryKey: ['projects', key, 'personas'],
+    queryFn: () => api('GET /api/projects/:key/personas', { params: { key } }),
+    refetchOnWindowFocus: false,
+  })
+
 // Reads every installation and repo from GitHub, so only the New Project form asks for it.
 export const githubReposQuery = queryOptions({
   queryKey: ['github', 'refresh'],

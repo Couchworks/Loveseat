@@ -138,7 +138,8 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
 
   function run(spec: RunSpec): Run {
     const runner = runners.find((one) => one.id === spec.runnerId)!
-    const level = levelOf(spec.role)
+    // A Persona that joins a Panel is no Agent of the Flow, and runs at medium unless it says otherwise.
+    const level = levelOf(spec.role) ?? (spec.persona ? 'medium' : null)
     const active = isRunActive(spec.status)
     const minutes = spec.minutes ?? 4
     const started = spec.status !== 'queued'
