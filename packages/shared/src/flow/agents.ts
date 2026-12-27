@@ -68,3 +68,11 @@ export const showcaser: Agent = {
   instructions:
     'You show a finished change to the Users who will validate it, never claiming more than its Preview shows.',
 }
+
+/** The role of a Persona that joins a Panel; its expertise comes on top. */
+export const joiningRoles = {
+  panel:
+    'You plan the change from your own expertise: how to build what is asked, with what that expertise makes you do differently, and why.',
+  review:
+    'You review the change from your own expertise and leave the rest to the other Reviewers. Raise what is wrong, not what you would write otherwise.',
+}
