@@ -89,8 +89,14 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
     intake,
     github,
     artifacts,
-    label: () =>
-      intake.issueLabeled(project.repo, 'loveseat', { number: 7, title: 'Add a dark mode', body: 'Dark mode.' }),
+    /** Labels the issue `loveseat`, which already has `labels`. */
+    label: (...labels: string[]) =>
+      intake.issueLabeled(project.repo, 'loveseat', {
+        number: 7,
+        title: 'Add a dark mode',
+        body: 'Dark mode.',
+        labels: labels.map((name) => ({ name })),
+      }),
     found: () => findWorkItemByKey(db, 'WEB-1')!,
     details: () => workItemDetails(db, findWorkItemByKey(db, 'WEB-1')!.item.id),
     queued: () => runsWithStatus(db, 'queued'),

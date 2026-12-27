@@ -39,6 +39,8 @@ export async function sendBack(context: FlowContext, found: WorkItemWithProject,
   const phaseRun = currentPhaseRun(context, found)
   if (phaseRun) endPhaseRun(context.db, phaseRun.id, 'sent_back', by)
   if (toImplement) {
+    // Cancelling waits, so the Work Item moves on first: a second send-back meanwhile is refused.
+    setFlow(context.db, found.item.id, 'running', { phase: 'implement' })
     // A failed Phase may still have Runs of its panel going.
     for (const run of activeRunsOfWorkItem(context.db, found.item.id)) await context.cancel(run.id)
     updateWorkItem(context.db, found.item.id, { reviewLoop: 0 })

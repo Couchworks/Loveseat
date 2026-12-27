@@ -62,9 +62,21 @@ function timeline({ item, phaseRuns }: ReportFacts) {
       const attempts = runs.filter((phaseRun) => phaseRun.status !== 'skipped').length
       const more = attempts > 1 ? ` (${attempts} attempts)` : ''
       const here = phase.key === item.phase && item.status !== 'done' ? ' ⬅️' : ''
-      return `| ${phase.name} | ${status}${why}${more}${here} |`
+      const persona = last?.persona ? ` · ${last.persona.name}` : ''
+      return `| ${phase.name}${persona} | ${status}${why}${more}${here} |`
     })
     .join('\n')
+}
+
+/** What there is to say about the Personas of each Phase's latest attempt, each line once. */
+function personaNotes({ phaseRuns }: ReportFacts) {
+  const phasesOf = new Map<string, string[]>()
+  for (const phase of defaultFlow) {
+    const note = phaseRuns.findLast((phaseRun) => phaseRun.phase === phase.key)?.personaNote
+    for (const line of note?.split('\n') ?? []) phasesOf.set(line, [...(phasesOf.get(line) ?? []), phase.name])
+  }
+  if (phasesOf.size === 0) return ''
+  return `\n\n**Personas**\n\n${[...phasesOf].map(([line, phases]) => `- ${phases.join(', ')}: ${line}`).join('\n')}`
 }
 
 function standing({ item, findings, publicUrl }: ReportFacts) {
@@ -94,7 +106,7 @@ ${standing(facts)}${pullRequest}${preview}
 
 | Phase | Status |
 | --- | --- |
-${timeline(facts)}${parts}
+${timeline(facts)}${personaNotes(facts)}${parts}
 
 ${contribution}${validation}
 

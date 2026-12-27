@@ -18,6 +18,7 @@ const github = config.fakeGitHubRepo
 const services = createServices(config, db, dockerodeClient(), github)
 const app = createApp(config, db, services)
 
+services.intake.recover()
 await services.executor.recover()
 
 serve({ fetch: app.fetch, port: config.port }, ({ port }) => {

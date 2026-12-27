@@ -2,6 +2,7 @@ import type { PhaseKey } from '@loveseat/shared'
 import type { RunRow } from '../db/schema.ts'
 import type { FlowContext } from '../flow/context.ts'
 import { accept, approve, retry, runAgain, sendBack } from '../flow/decisions.ts'
+import { recoverStarts } from '../flow/recover.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import { ask, finish, readWorkItem } from './agentTools.ts'
 import { answer } from './answer.ts'
@@ -26,6 +27,7 @@ export function createIntake(base: IntakeContext) {
 
   return {
     hooks: intakeRunHooks(context),
+    recover: () => recoverStarts(context),
     readWorkItem: (run: RunRow) => readWorkItem(context, run),
     ask: (run: RunRow, text: string) => ask(context, run, text),
     finish: (run: RunRow, summary: string, outcome: string, fields: unknown, attachments: string[] = []) =>

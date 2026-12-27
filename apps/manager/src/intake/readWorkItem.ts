@@ -8,6 +8,7 @@ import { questionsOf } from '../workItems/questions.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import { instructionsFor } from './brief.ts'
 import { findingText } from './briefSections.ts'
+import { expertiseText } from './expertise.ts'
 import { finishContractText } from './finishContract.ts'
 import { partSections } from './partSections.ts'
 
@@ -59,8 +60,9 @@ export function readWorkItem(
     `# ${item.key}: ${item.title}`,
     `Issue ${project.repo}#${item.issueNumber}.
 
-**Phase:** ${phase.key} · **Step:** ${step} · **Role:** ${agent.name}${part ? ` · **Part:** ${part.number} of ${phaseRun.parts!.length}` : ''} · **Review loop:** ${phaseRun.loop} · **Track:** ${item.track ?? 'not picked yet'}`,
+**Phase:** ${phase.key} · **Step:** ${step} · **Role:** ${agent.name}${agent.persona ? ` · **Persona:** ${agent.persona.name}` : ''}${part ? ` · **Part:** ${part.number} of ${phaseRun.parts!.length}` : ''} · **Review loop:** ${phaseRun.loop} · **Track:** ${item.track ?? 'not picked yet'}`,
     `## Your role, the ${agent.name}\n\n${agent.instructions}`,
+    expertiseText(agent, phase.key),
     `## The ${phase.name}\n\n${instructionsFor(phase, step)}`,
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
     partSections(db, phaseRun, step, part),
