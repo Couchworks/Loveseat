@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7a3aea73-e373-49c9-b8da-4d9377e31358",
+  "id": "732b39ff-3981-457c-a67d-a446af05c242",
   "prevId": "a1c72c4c-6b5b-4280-9574-498a451091ab",
   "tables": {
     "attachments": {
@@ -435,6 +435,13 @@
         },
         "parts": {
           "name": "parts",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "starting": {
+          "name": "starting",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

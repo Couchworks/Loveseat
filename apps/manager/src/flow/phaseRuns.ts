@@ -36,13 +36,7 @@ export const latestPhaseRun = (db: Db, workItemId: number, phase: PhaseKey) =>
     .orderBy(desc(phaseRuns.id))
     .get() ?? null
 
-type NewPhaseRun = Pick<PhaseRunRow, 'workItemId' | 'phase'> &
-  Partial<
-    Pick<
-      PhaseRunRow,
-      'status' | 'step' | 'loop' | 'note' | 'noteBy' | 'skippedReason' | 'endedAt' | 'parts' | 'persona' | 'personaNote'
-    >
-  >
+type NewPhaseRun = Pick<PhaseRunRow, 'workItemId' | 'phase' | 'loop' | 'note' | 'noteBy' | 'starting'>
 
 export function createPhaseRun(db: Db, fields: NewPhaseRun) {
   const attempt = (latestPhaseRun(db, fields.workItemId, fields.phase)?.attempt ?? 0) + 1

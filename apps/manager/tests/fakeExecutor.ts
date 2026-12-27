@@ -29,8 +29,10 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
   const db = openDb(':memory:')
   const github = fakeGitHub()
   const artifacts = fakeArtifacts()
-  const cancel = async (runId: number) => {
-    updateRun(db, runId, { status: 'cancelled' })
+  const executor = {
+    cancel: async (runId: number) => {
+      updateRun(db, runId, { status: 'cancelled' })
+    },
   }
   const intake = createIntake({
     db,
@@ -38,7 +40,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
     github: github.client,
     artifacts: artifacts.client,
     kick: () => {},
-    cancel,
+    cancel: (runId) => executor.cancel(runId),
   })
   const runner = createRunner(db, { name: 'Claude', authKind: 'api_key', apiKey: 'sk-ant-test', concurrency: 2 }, 'k')
   const project = { key: 'WEB', name: 'Website', repo: 'octo-org/web', label: 'loveseat', installationId: 42 }
@@ -87,6 +89,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
   return {
     db,
     intake,
+    executor,
     github,
     artifacts,
     /** Labels the issue `loveseat`, which already has `labels`. */

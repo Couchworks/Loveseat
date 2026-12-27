@@ -232,6 +232,11 @@ export const phaseRuns = sqliteTable(
     decidedBy: text('decided_by'),
     /** The Parts an Implement attempt builds, frozen from the approved Plan when it started; null when it isn't split. */
     parts: text('parts', { mode: 'json' }).$type<Part[]>(),
+    /**
+     * Set until the attempt has decided whether it is skipped and chosen its Persona, which may wait on GitHub; `forced`
+     * runs it even when it would be skipped.
+     */
+    starting: text('starting').$type<'unless_skipped' | 'forced'>(),
     /** The Persona chosen when the attempt started, frozen so that a Retry keeps it. */
     persona: text('persona', { mode: 'json' }).$type<Persona>(),
     /** What the Report says about Personas passed over, unknown or unread, a line each. */

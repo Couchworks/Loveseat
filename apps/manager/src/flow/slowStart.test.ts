@@ -13,9 +13,9 @@ function slowGitHub(flow: ReturnType<typeof flowWithFakeExecutor>) {
   return release
 }
 
-async function atTheSpecGate() {
+async function atTheSpecGate(label = 'persona:ux-engineer') {
   const flow = flowWithFakeExecutor({ LOVESEAT_STUB_TRACK: 'full' })
-  await flow.label('persona:ux-engineer')
+  await flow.label(label)
   await flow.play()
   expect(flow.details().workItem).toMatchObject({ phase: 'spec', status: 'waiting_gate' })
   return flow
@@ -54,7 +54,7 @@ it('starts nothing when the issue closes while GitHub is slow', async () => {
   await approved
 
   expect(flow.details().workItem.status).toBe('closed')
-  expect(attemptsAt(flow, 'plan')).toEqual([])
+  expect(attemptsAt(flow, 'plan')).toMatchObject([{ status: 'stopped' }])
   expect(flow.queued()).toEqual([])
 })
 
@@ -71,7 +71,8 @@ it('drops a start that another Phase overtook while GitHub was slow', async () =
   expect(flow.queued().map((run) => run.role)).toEqual(['Triager'])
 })
 
-it('sends failed work back to Implement once when a User does so twice while GitHub is slow', async () => {
+/** A Review whose first Reviewer failed while the others still wait to run. */
+async function atAFailedReview() {
   const flow = flowWithFakeExecutor()
   await flow.label('persona:ux-engineer')
   await flow.playRun(flow.queued()[0])
@@ -80,6 +81,11 @@ it('sends failed work back to Implement once when a User does so twice while Git
   updateRun(flow.db, reviewer.id, { status: 'failed' })
   await flow.intake.hooks.ended(reviewer.id)
   expect(flow.details().workItem).toMatchObject({ phase: 'review', status: 'failed' })
+  return flow
+}
+
+it('sends failed work back to Implement once when a User does so twice while GitHub is slow', async () => {
+  const flow = await atAFailedReview()
   const release = slowGitHub(flow)
 
   const first = flow.intake.sendBack(flow.found(), 'Fix the bug.', 'octo')
@@ -93,15 +99,120 @@ it('sends failed work back to Implement once when a User does so twice while Git
   expect(flow.queued().map((run) => run.role)).toEqual(['Builder'])
 })
 
-it('offers a Retry when the manager restarted while a Phase was starting', async () => {
-  const flow = await atTheSpecGate()
+it('keeps a send-back note, and still chooses a Persona, when the manager restarts while GitHub is slow', async () => {
+  const flow = await atTheSpecGate('persona:backend-engineer')
   slowGitHub(flow)
-  void flow.intake.approve(flow.found(), 'octo')
+  void flow.intake.sendBack(flow.found(), 'Cover the mobile layout too.', 'octo')
 
   flow.intake.recover()
 
-  expect(flow.details().workItem).toMatchObject({ phase: 'plan', status: 'failed' })
+  expect(flow.details().workItem).toMatchObject({
+    phase: 'spec',
+    status: 'failed',
+    waitReason: 'Loveseat restarted while the Spec was starting. Retry starts it again.',
+  })
   flow.github.client.defaultBranchFolder = async () => []
   await flow.intake.retry(flow.found())
-  expect(attemptsAt(flow, 'plan')).toMatchObject([{ status: 'running', persona: 'UX Engineer' }])
+  expect(attemptsAt(flow, 'spec')).toHaveLength(2)
+  const [lead] = flow.queued()
+  expect(lead).toMatchObject({ role: 'Lead', persona: 'Backend Engineer' })
+  expect(lead.prompt).toContain('Cover the mobile layout too.\n\n— octo')
+})
+
+it('keeps a send-back note when the issue closes and reopens while GitHub is slow', async () => {
+  const flow = await atTheSpecGate('persona:backend-engineer')
+  const release = slowGitHub(flow)
+  const sentBack = flow.intake.sendBack(flow.found(), 'Cover the mobile layout too.', 'octo')
+  await flow.intake.issueClosed('octo-org/web', 7)
+  release()
+  await sentBack
+  await flow.intake.issueReopened('octo-org/web', { number: 7, labels: [{ name: 'loveseat' }] })
+
+  await flow.intake.approve(flow.found(), 'octo')
+
+  expect(flow.queued()).toMatchObject([{ role: 'Lead', persona: 'Backend Engineer' }])
+  expect(flow.queued()[0].prompt).toContain('Cover the mobile layout too.\n\n— octo')
+})
+
+it('leaves a Work Item with a Run under way alone when the manager restarts', async () => {
+  const flow = flowWithFakeExecutor()
+  await flow.label()
+
+  flow.intake.recover()
+
+  expect(flow.details().workItem).toMatchObject({ phase: 'triage', status: 'running' })
+  expect(attemptsAt(flow, 'triage')).toMatchObject([{ status: 'running' }])
+})
+
+/** Plays up to Integrate, which waits for GitHub to say whether the pull request merges cleanly. */
+async function atASlowIntegrate() {
+  const flow = flowWithFakeExecutor()
+  let release = () => {}
+  let asked = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const asking = new Promise<void>((resolve) => (asked = resolve))
+  const read = flow.github.client.pullRequest
+  flow.github.client.pullRequest = async (...args) => {
+    if (flow.found().item.phase === 'integrate') {
+      asked()
+      await held
+    }
+    return read(...args)
+  }
+  await flow.label()
+  const played = flow.play()
+  await asking
+  return { flow, played, read, release }
+}
+
+it('checks again whether the pull request merges cleanly on Retry of an Integrate that a restart cut off', async () => {
+  const { flow, read } = await atASlowIntegrate()
+  flow.intake.recover()
+  flow.github.client.pullRequest = read
+
+  await flow.intake.retry(flow.found())
+
+  expect(attemptsAt(flow, 'integrate').map(({ status }) => status)).toEqual(['skipped'])
+  expect(flow.details().workItem).toMatchObject({ phase: 'validate', status: 'waiting_validation' })
+})
+
+it('stays closed when the issue closes while Integrate waits for GitHub', async () => {
+  const { flow, played, release } = await atASlowIntegrate()
+
+  await flow.intake.issueClosed('octo-org/web', 7)
+  release()
+  await played
+
+  expect(flow.details().workItem).toMatchObject({ phase: 'integrate', status: 'closed' })
+  expect(flow.queued()).toEqual([])
+})
+
+it("fails a send-back whose Runs can't be cancelled, and Retry starts it with its note", async () => {
+  const flow = await atAFailedReview()
+  flow.executor.cancel = async () => {
+    throw new Error('Docker answered 500')
+  }
+
+  await flow.intake.sendBack(flow.found(), 'Fix the bug.', 'octo')
+
+  const { workItem } = flow.details()
+  expect(workItem).toMatchObject({ phase: 'implement', status: 'failed' })
+  expect(workItem.waitReason).toContain("couldn't cancel Run")
+  expect(workItem.waitReason).toContain('Docker answered 500')
+  await flow.intake.retry(flow.found())
+  expect(attemptsAt(flow, 'implement').at(-1)).toMatchObject({ status: 'running', note: 'Fix the bug.' })
+  expect(flow.queued().at(-1)).toMatchObject({ role: 'Builder', status: 'queued' })
+})
+
+it('stays closed when the issue closes while a cancel fails', async () => {
+  const flow = await atAFailedReview()
+  flow.executor.cancel = async () => {
+    flow.executor.cancel = async () => {}
+    await flow.intake.issueClosed('octo-org/web', 7)
+    throw new Error('Docker answered 500')
+  }
+
+  await flow.intake.sendBack(flow.found(), 'Fix the bug.', 'octo')
+
+  expect(flow.details().workItem.status).toBe('closed')
 })
