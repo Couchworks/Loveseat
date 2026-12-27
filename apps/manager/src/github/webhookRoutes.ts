@@ -16,6 +16,9 @@ type IssuePayload = {
   sender?: { login: string; type?: string } | null
 }
 
+const namesOf = (labels: ({ name: string } | null)[] | undefined) =>
+  (labels ?? []).flatMap((label) => (label ? [{ name: label.name }] : []))
+
 const ignored = (event: string, repo: string, number: number, login = 'someone') =>
   console.info(`GitHub: ignored ${event} on ${repo}#${number} from ${login}: no write access`)
 
@@ -32,7 +35,13 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
 
   webhooks.on('issues.labeled', async ({ payload }) => {
     if (!payload.label || !(await mayMoveIssue('issues.labeled', payload))) return
-    await intake.issueLabeled(payload.repository.full_name, payload.label.name, payload.issue)
+    const { issue, label, repository } = payload
+    await intake.issueLabeled(repository.full_name, label.name, { ...issue, labels: namesOf(issue.labels) })
+  })
+  // Only the label the event names: the payload's others may have been set by people without write access.
+  webhooks.on('issues.unlabeled', async ({ payload }) => {
+    if (!payload.label || !(await mayMoveIssue('issues.unlabeled', payload))) return
+    await intake.issueUnlabeled(payload.repository.full_name, payload.label.name, payload.issue.number)
   })
   webhooks.on('issues.closed', async ({ payload }) => {
     if (!(await mayMoveIssue('issues.closed', payload))) return
@@ -42,7 +51,7 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
     if (!(await mayMoveIssue('issues.reopened', payload))) return
     await intake.issueReopened(payload.repository.full_name, {
       number: payload.issue.number,
-      labels: (payload.issue.labels ?? []).flatMap((label) => (label ? [{ name: label.name }] : [])),
+      labels: namesOf(payload.issue.labels),
     })
   })
   webhooks.on('issues.edited', async ({ payload }) => {

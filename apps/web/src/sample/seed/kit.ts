@@ -40,6 +40,7 @@ export type RunSpec = {
   workItemKey?: string | null
   phaseRunId?: number | null
   role?: string | null
+  persona?: string | null
   step?: 'panel' | 'lead' | null
   part?: Run['part']
   model?: string
@@ -65,6 +66,8 @@ export type AttachmentSpec = { name: string; url: string; contentType: string; s
 
 export type ItemRunSpec = {
   role: string
+  /** The Persona's name, when one shaped the Agent or is it. */
+  persona?: string
   step?: 'panel' | 'lead'
   /** The Part of a split Implement it builds; its branch follows. */
   part?: Run['part']
@@ -96,6 +99,8 @@ export type PhaseSpec = {
   skippedReason?: string
   decidedBy?: string
   parts?: PlannedPart[]
+  persona?: string
+  personaNote?: string
   runs?: ItemRunSpec[]
 }
 
@@ -144,6 +149,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       workItemKey: spec.workItemKey ?? null,
       phaseRunId: spec.phaseRunId ?? null,
       role: spec.role ?? null,
+      persona: spec.persona ?? null,
       step: spec.step ?? null,
       part: spec.part ?? null,
       repo: spec.repo,
@@ -222,6 +228,8 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       skippedReason: phase.skippedReason ?? null,
       decidedBy: phase.decidedBy ?? null,
       parts: phase.parts ? splitParts(made.workItem.key, approvedPlan!.id, phase.parts) : null,
+      persona: phase.persona ?? null,
+      personaNote: phase.personaNote ?? null,
       startedAt: ago(phase.ago),
       completedAt: completedStatuses.includes(phase.status) ? endedAt : null,
       endedAt: ended ? endedAt : null,
@@ -248,6 +256,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       workItemKey: workItem.key,
       phaseRunId: phaseRun.id,
       role: runSpec.role,
+      persona: runSpec.persona,
       step: runSpec.step ?? 'lead',
       part: runSpec.part ?? null,
       error: runSpec.error,

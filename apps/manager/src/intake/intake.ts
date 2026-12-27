@@ -8,7 +8,7 @@ import { answer } from './answer.ts'
 import { attachmentUploadUrl, previewUploadCommand } from './artifactTools.ts'
 import type { IntakeContext } from './context.ts'
 import { deploymentStatus, type DeploymentStatus } from './deployments.ts'
-import { issueClosed, issueCommented, issueEdited, issueLabeled, issueReopened } from './issues.ts'
+import { issueClosed, issueCommented, issueEdited, issueLabeled, issueReopened, issueUnlabeled } from './issues.ts'
 import { createReporter } from './report.ts'
 import { intakeRunHooks } from './runHooks.ts'
 
@@ -42,6 +42,8 @@ export function createIntake(base: IntakeContext) {
     runAgain: (found: WorkItemWithProject, phase: PhaseKey) => runAgain(context, found, phase),
     issueLabeled: (repo: string, label: string, issue: Parameters<typeof issueLabeled>[3]) =>
       issueLabeled(context, repo, label, issue),
+    issueUnlabeled: (repo: string, label: string, issueNumber: number) =>
+      issueUnlabeled(context, repo, label, issueNumber),
     issueClosed: (repo: string, issueNumber: number) => issueClosed(context, repo, issueNumber),
     issueReopened: (repo: string, issue: Parameters<typeof issueReopened>[2]) => issueReopened(context, repo, issue),
     issueEdited: (repo: string, issueNumber: number, changed: Parameters<typeof issueEdited>[3]) =>

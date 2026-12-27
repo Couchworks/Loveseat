@@ -17,6 +17,8 @@ export const runSchema = z.object({
   phaseRunId: z.number().int().nullable(),
   /** The Agent this Run played, such as `Lead` or `Simplest Planner`. */
   role: z.string().nullable(),
+  /** The Persona that shaped that Agent, or that joined the Panel as it; then it is the `role` too. */
+  persona: z.string().nullable(),
   step: z.enum(['panel', 'lead']).nullable(),
   /** The Part of a split Implement this Run builds. */
   part: z.object({ number: z.number().int(), title: z.string() }).nullable(),

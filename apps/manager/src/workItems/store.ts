@@ -55,7 +55,7 @@ export const findWorkItemOfIssue = (db: Db, project: ProjectRow, issueNumber: nu
     .where(and(eq(workItems.projectId, project.id), eq(workItems.issueNumber, issueNumber)))
     .get() ?? null
 
-type Issue = { number: number; title: string; body: string | null }
+type Issue = { number: number; title: string; body: string | null; labels: string[] }
 
 /** Creates the Work Item of an issue once; a second call for the same issue returns null. */
 export function createWorkItem(db: Db, project: ProjectRow, issue: Issue): WorkItemRow | null {
@@ -71,6 +71,7 @@ export function createWorkItem(db: Db, project: ProjectRow, issue: Issue): WorkI
         issueNumber: issue.number,
         title: issue.title,
         body: issue.body ?? '',
+        labels: issue.labels,
       })
       .returning()
       .get()
@@ -87,6 +88,10 @@ export const updateWorkItem = (
     .set({ ...fields, updatedAt: new Date().toISOString() })
     .where(eq(workItems.id, id))
     .run()
+
+// `updatedAt` stays: the Inbox shows it as when the wait began, which a label doesn't change.
+export const setLabels = (db: Db, id: number, labels: string[]) =>
+  db.update(workItems).set({ labels }).where(eq(workItems.id, id)).run()
 
 /** Moves the Work Item to a Phase and status; a status that waits on nothing clears the wait reason. */
 export const setFlow = (
