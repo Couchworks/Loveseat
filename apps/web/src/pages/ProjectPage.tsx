@@ -1,15 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { EmptyState } from '@/components/EmptyState'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { SquareKanban } from 'lucide-react'
 import { Loading } from '@/components/Loading'
 import { Problem } from '@/components/Problem'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 import { projectPreviewsNames } from '@/lib/flowWords'
 import { projectQuery } from '@/lib/projectQueries'
 import { projectWorkItemsQuery } from '@/lib/workItemQueries'
 import { DeleteProjectDialog } from '@/projects/DeleteProjectDialog'
 import { EditProjectDialog } from '@/projects/EditProjectDialog'
 import { FlowView } from '@/projects/FlowView'
+import { NoWorkItemsYet } from '@/projects/NoWorkItemsYet'
 import { PersonasView } from '@/projects/PersonasView'
 import { SkillsView } from '@/projects/SkillsView'
 import { Page } from '@/shell/Page'
@@ -24,12 +26,22 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
       title={projectKey}
       crumbs={[{ label: 'Projects', link: { to: '/projects' } }]}
       actions={
-        project && (
-          <>
-            <EditProjectDialog project={project} />
-            <DeleteProjectDialog project={project} onDeleted={() => navigate({ to: '/projects' })} />
-          </>
-        )
+        <>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link to="/projects/$projectKey/board" params={{ projectKey }} />}
+          >
+            <SquareKanban data-icon="inline-start" />
+            <span className="max-sm:sr-only">Board</span>
+          </Button>
+          {project && (
+            <>
+              <EditProjectDialog project={project} />
+              <DeleteProjectDialog project={project} onDeleted={() => navigate({ to: '/projects' })} />
+            </>
+          )}
+        </>
       }
     >
       {project && (
@@ -49,11 +61,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
       )}
       {workItems.isPending && <Loading />}
       <Problem error={workItems.error} />
-      {workItems.data?.workItems.length === 0 && (
-        <EmptyState title="No Work Items yet">
-          Label an issue in {project?.repo ?? 'the repository'} with “{project?.label ?? 'loveseat'}” to create one.
-        </EmptyState>
-      )}
+      {workItems.data?.workItems.length === 0 && <NoWorkItemsYet project={project} />}
       {workItems.data && workItems.data.workItems.length > 0 && (
         <WorkItemsTable workItems={workItems.data.workItems} showProject={false} />
       )}
