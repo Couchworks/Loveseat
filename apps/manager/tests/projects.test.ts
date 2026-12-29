@@ -3,6 +3,7 @@ import {
   type ProjectResponse,
   type ProjectsResponse,
   type RunsResponse,
+  skillsResponseSchema,
   type WorkItemsResponse,
 } from '@loveseat/shared'
 import { expect, it } from 'vitest'
@@ -99,4 +100,31 @@ it("lists a Project's Personas and invalid files, and the Built-in ones alone wh
   const down = await read()
   expect(down).toMatchObject({ repositoryRead: false, invalid: [] })
   expect(down.personas.every(({ builtIn }) => builtIn)).toBe(true)
+})
+
+it("lists a Project's skills", async () => {
+  const github = fakeGitHub()
+  const { app } = testApp({}, fakeDocker().client, github.client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  github.files.set(
+    'octo-org/web:.agents/skills/release-notes/SKILL.md',
+    '---\nname: Release notes\ndescription: Writes the release notes.\n---\nSteps.',
+  )
+
+  const answer = skillsResponseSchema.parse(await (await send('GET', '/api/projects/WEB/skills')).json())
+
+  expect(answer).toEqual({
+    skills: [
+      {
+        slug: 'release-notes',
+        name: 'Release notes',
+        description: 'Writes the release notes.',
+        path: '.agents/skills/release-notes/SKILL.md',
+      },
+    ],
+    invalid: [],
+    repositoryRead: true,
+  })
+  expect((await send('GET', '/api/projects/NOPE/skills')).status).toBe(404)
 })
