@@ -46,8 +46,8 @@
 
 ### Where things go
 
-- `packages/shared/src`: zod schemas and the request/response types both sides use. Add each JSON route to `ApiRoutes`. `flow/personas/` holds the Built-in Personas.
-- `apps/manager/src`: `app.ts` wires routes; `api.ts` holds `/api/*`; `services.ts` builds the executor and intake; `auth/` holds sign-in; `github/` the App client and webhooks; `intake/` what moves a Work Item (brief, Report, Questions); `mcp/` the agent's tools; `personas/` a Project's Personas, read from its repository; `db/` holds the Drizzle schema; `drizzle/` holds generated migrations.
+- `packages/shared/src`: zod schemas and the request/response types both sides use. Add each JSON route to `ApiRoutes`. `flow/personas/` holds the Built-in Personas; `flow/skills/` the skill model and the Skill Runner's Phase.
+- `apps/manager/src`: `app.ts` wires routes; `api.ts` holds `/api/*`; `services.ts` builds the executor and intake; `auth/` holds sign-in; `github/` the App client and webhooks; `intake/` what moves a Work Item (brief, Report, Questions); `mcp/` the agent's tools; `personas/` a Project's Personas, read from its repository; `skills/` a Project's skills, read from its repository; `db/` holds the Drizzle schema; `drizzle/` holds generated migrations.
 - `apps/web/src`: `pages/` one page per file, `shell/` the sidebar layout, `components/ui/` shadcn pieces (copied from Sofa; restyle there, not per page), `lib/` fetch helpers and TanStack Query options, `router.tsx` the route tree. Every request goes through `@/lib/transport`, which the sample build swaps out.
 - `apps/web/src/sample/`: the Preview build's in-browser backend and sample data (see its README). When your change shows in the web app, make the sample data show it.
 - `apps/artifacts`: the Cloudflare Worker that stores Run attachments and serves previews from R2; `wrangler.toml` holds its routes and its `dev` env.
