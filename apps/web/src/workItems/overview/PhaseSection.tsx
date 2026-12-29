@@ -1,4 +1,4 @@
-import type { WorkItemResponse } from '@loveseat/shared'
+import { skippedForSkill, type WorkItemResponse } from '@loveseat/shared'
 import { Badge } from '@/components/ui/Badge'
 import { phaseRunLooks } from '@/lib/flowWords'
 import { RunAgainButton } from '../actions/RunAgainButton'
@@ -17,7 +17,8 @@ export function PhaseSection({ data, view }: { data: WorkItemResponse; view: Pha
   const skipped = latest?.status === 'skipped'
   const dot = current ? dots.now : skipped ? dots.skipped : latest ? dots.done : dots.ahead
   const status = latest && phaseRunLooks[latest.status]
-  const canRunAgain = latest && data.workItem.status !== 'closed'
+  const noRunForSkill = data.workItem.kind === 'skill' && skippedForSkill.includes(phase.key)
+  const canRunAgain = latest && data.workItem.status !== 'closed' && !noRunForSkill
   return (
     <li aria-label={`${phase.name} Phase`} className="relative flex flex-col gap-2 pb-6 pl-6">
       <span aria-hidden className={`absolute top-1.5 -left-[5px] size-2.5 rounded-full ${dot}`} />

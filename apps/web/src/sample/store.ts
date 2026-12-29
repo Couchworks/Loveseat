@@ -16,6 +16,7 @@ import { acme9 } from './seed/workItems/acme9'
 import { docs1 } from './seed/workItems/docs1'
 import { docs2 } from './seed/workItems/docs2'
 import { docs3 } from './seed/workItems/docs3'
+import { docs4 } from './seed/workItems/docs4'
 import type { SampleStore } from './types'
 
 /** A fresh sample, signed in; the Preview makes one per page load, so nothing a User does outlives a reload. */
@@ -26,7 +27,7 @@ export function createSampleStore(): SampleStore {
   const kit = createKit(runners, config)
   const workItems = [
     ...[acme1, acme2, acme3, acme4, acme5, acme6, acme7, acme8, acme9].map((make) => make(kit, acme)),
-    ...[docs1, docs2, docs3].map((make) => make(kit, docs)),
+    ...[docs1, docs2, docs3, docs4].map((make) => make(kit, docs)),
   ]
   standaloneRuns(kit, 16)
   const { runs, events, nextId, nextRunId } = kit.done(workItems)

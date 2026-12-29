@@ -6,6 +6,7 @@ import { attachmentsOfRun, contributionOfRun, partsOfAttempt, runsOfPhaseRun } f
 import { PartsProgress } from './PartsProgress'
 import { PersonaOfAttempt } from './PersonaOfAttempt'
 import { RunRow } from './RunRow'
+import { SkillOfAttempt } from './SkillOfAttempt'
 
 const stepNames = { panel: 'Panel', lead: 'Lead' }
 
@@ -44,6 +45,7 @@ export function PhaseAttempt({
           {phaseRun.noteBy && ` — ${phaseRun.noteBy}`}
         </p>
       )}
+      <SkillOfAttempt phaseRun={phaseRun} />
       <PersonaOfAttempt phaseRun={phaseRun} />
       {phaseRun.status === 'running' && runs.length === 0 && <p className="text-muted-foreground text-sm">Starting.</p>}
       {parts && <PartsProgress data={data} runs={runs} progress={parts} />}

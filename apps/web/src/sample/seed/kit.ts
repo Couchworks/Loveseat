@@ -22,6 +22,7 @@ import {
   type TranscriptEntry,
   type WorkItem,
   type WorkItemStatus,
+  skillRunner,
 } from '@loveseat/shared'
 import { ago } from '../time'
 import type { SampleWorkItem } from '../types'
@@ -124,7 +125,8 @@ export type ItemSpec = {
 }
 
 const levelOf = (role: string | null | undefined) =>
-  defaultFlow.flatMap((phase) => [phase.lead, ...phase.panel]).find((agent) => agent?.name === role)?.level ?? null
+  [...defaultFlow.flatMap((phase) => [phase.lead, ...phase.panel]), skillRunner].find((agent) => agent?.name === role)
+    ?.level ?? null
 
 const efforts = { easy: 'low', medium: 'medium', hard: 'high' } as const
 

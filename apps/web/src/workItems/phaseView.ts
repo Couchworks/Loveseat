@@ -56,11 +56,14 @@ export function latestGuide(data: WorkItemResponse) {
 export const attachmentsOfRun = (data: WorkItemResponse, runId: number) =>
   data.attachments.filter((attachment) => attachment.runId === runId)
 
-/** Why Showcase was skipped in its latest attempt, if it was. */
-export const showcaseSkipped = (data: WorkItemResponse) => {
-  const latest = data.phaseRuns.filter((phaseRun) => phaseRun.phase === 'showcase').at(-1)
+/** Why a Phase was skipped in its latest attempt, if it was. */
+const skippedReasonOf = (data: WorkItemResponse, phaseKey: Phase['key']) => {
+  const latest = data.phaseRuns.filter((phaseRun) => phaseRun.phase === phaseKey).at(-1)
   return latest?.status === 'skipped' ? latest.skippedReason : null
 }
+
+export const showcaseSkipped = (data: WorkItemResponse) => skippedReasonOf(data, 'showcase')
+export const reviewSkipped = (data: WorkItemResponse) => skippedReasonOf(data, 'review')
 
 /** Where each Part of a split Implement attempt stands, or null when the attempt isn't split. */
 export function partsOfAttempt(data: WorkItemResponse, phaseRun: PhaseRun) {

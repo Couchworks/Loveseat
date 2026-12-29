@@ -6,10 +6,14 @@ import { leadContributions } from '../phaseView'
 export function SpecTab({ data }: { data: WorkItemResponse }) {
   const specs = leadContributions(data, 'spec')
   if (specs.length === 0) {
-    const small = data.workItem.track === 'small'
+    const { kind, track } = data.workItem
     return (
       <EmptyState title="No spec">
-        {small ? 'The small Track skips the Spec.' : 'The Lead writes it in the Spec Phase.'}
+        {kind === 'skill'
+          ? 'A skill Work Item runs its skill instead of a Spec.'
+          : track === 'small'
+            ? 'The small Track skips the Spec.'
+            : 'The Lead writes it in the Spec Phase.'}
       </EmptyState>
     )
   }

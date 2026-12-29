@@ -44,6 +44,8 @@ You care whether the game stays fun: pacing, difficulty and rewards that fit the
 Raise a Finding for each change that makes a level unfair or a reward meaningless.
 ```
 
+An issue can run one of the repository's own **skills** instead of a designed change. A skill is an Agent Skill: a folder in `.agents/skills/` or `.claude/skills/` on the main branch holding `SKILL.md`, whose frontmatter gives its `name` and `description` and whose text says what to do, plus any scripts it names. Label the issue `skill:<folder>` together with the Project's label (a `skill:` label added later doesn't turn an existing Work Item into a skill run), and its description becomes the skill's input. Triage, Spec and Plan are skipped, and Implement runs one **Skill Runner**, which follows the `SKILL.md` the brief points at, so it works the same on Claude Code and Codex; when both folders hold the slug, `.agents/skills` wins. A skill that changes the repository opens a pull request, and the Work Item goes through Review, Integrate, Showcase and Validate like any change. A skill that changes nothing puts what it produced in its Contribution: Review, Integrate and Showcase are skipped, and **Accept** ends the Work Item done without merging. The skill is read as Implement starts: a missing label, two `skill:` labels, a missing or invalid `SKILL.md` or an unreachable GitHub fails Implement with what to fix, and Retry reads it again. The Project page lists the repository's skills and any invalid ones. See `docs/specs/skills.md`.
+
 ## Layout
 
 ```
