@@ -48,6 +48,8 @@ export const phaseRunSchema = z.object({
   parts: z.array(splitPartSchema).nullable(),
   /** The name of the Persona chosen for this attempt. */
   persona: z.string().nullable(),
+  /** The name of the skill a skill Work Item's Implement attempt runs, frozen when it started. */
+  skill: z.string().nullable(),
   /** Which Personas were passed over, unknown or unread as it started, a line each. */
   personaNote: z.string().nullable(),
   startedAt: z.string(),

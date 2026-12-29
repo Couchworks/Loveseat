@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { builder, integrator, lead, planners, reviewers, showcaser, triager } from '../agents.ts'
+import { builder, integrator, lead, planners, reviewers, showcaser, skillRunner, triager } from '../agents.ts'
 import { levels, phaseKeys } from '../types.ts'
 
 /** Triage runs before any Persona would apply, and Validate has no Runs. */
@@ -10,8 +10,8 @@ export const personaSlugSchema = z
   .string()
   .regex(/^[a-z0-9-]+$/, 'Use lowercase letters, digits and - in the file name')
 
-const agentNames = [triager, lead, builder, ...planners, ...reviewers, integrator, showcaser].map((agent) =>
-  agent.name.toLowerCase(),
+const agentNames = [triager, lead, builder, skillRunner, ...planners, ...reviewers, integrator, showcaser].map(
+  (agent) => agent.name.toLowerCase(),
 )
 
 /** The frontmatter of a `.loveseat/personas/<slug>.md`. */

@@ -19,6 +19,13 @@ export const builder: Agent = {
   instructions: "You build what the plan says, with tests, in small commits, keeping to the Project's conventions.",
 }
 
+export const skillRunner: Agent = {
+  name: 'Skill Runner',
+  level: 'hard',
+  instructions:
+    "You run one of the Project's own skills on the Request, doing what the skill says and nothing more, keeping to the Project's conventions.",
+}
+
 export const planners: Agent[] = [
   {
     name: 'Simplest Planner',
