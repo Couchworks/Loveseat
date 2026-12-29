@@ -1,4 +1,4 @@
-import { sendsBackToImplement, type PhaseKey } from '@loveseat/shared'
+import { sendsBackToImplement, skippedForSkill, type PhaseKey } from '@loveseat/shared'
 import { activeRunsOfWorkItem } from '../runs/store.ts'
 import { closeQuestionsOf } from '../workItems/questions.ts'
 import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
@@ -51,10 +51,19 @@ export async function sendBack(context: FlowContext, found: WorkItemWithProject,
   return startPhase(context, found, found.item.phase, { note, noteBy: by, loop: phaseRun?.loop, force: true })
 }
 
-/** Squash-merges the pull request and ends the Work Item done. */
+function endDone(context: FlowContext, found: WorkItemWithProject, by: string) {
+  const phaseRun = currentPhaseRun(context, found)
+  if (phaseRun) endPhaseRun(context.db, phaseRun.id, 'done', by)
+  setFlow(context.db, found.item.id, 'done')
+  // The Report's GitHub edit mustn't hold up the answer; idle() still waits for it.
+  void context.refresh(found.item.id)
+}
+
+/** Squash-merges the pull request and ends the Work Item done. A skill that changed nothing has none to merge. */
 export async function accept(context: FlowContext, found: WorkItemWithProject, by: string) {
   refuseUnless(found, 'waiting_validation', 'validation')
   const { item, project } = found
+  if (!item.prNumber && item.kind === 'skill') return endDone(context, found, by)
   if (!item.prNumber) throw new FlowRefused(`${item.key} has no pull request to merge. Send it back to Implement.`)
   if (!context.github) throw new FlowRefused('Loveseat has no GitHub App, so it cannot merge the pull request.')
   try {
@@ -64,11 +73,7 @@ export async function accept(context: FlowContext, found: WorkItemWithProject, b
     throw new FlowRefused(`GitHub did not merge ${project.repo}#${item.prNumber}: ${(error as Error).message}`)
   }
   updateWorkItem(context.db, item.id, { prMerged: true })
-  const phaseRun = currentPhaseRun(context, found)
-  if (phaseRun) endPhaseRun(context.db, phaseRun.id, 'done', by)
-  setFlow(context.db, item.id, 'done')
-  // The Report's GitHub edit mustn't hold up the answer; idle() still waits for it.
-  void context.refresh(item.id)
+  endDone(context, found, by)
 }
 
 /** Retries the failed Phase: its Runs that ended well count, the rest run again. */
@@ -87,6 +92,9 @@ export async function retry(context: FlowContext, found: WorkItemWithProject) {
 /** Stops whatever the Work Item is doing and starts a Phase afresh, even one it went past. */
 export async function runAgain(context: FlowContext, found: WorkItemWithProject, phase: PhaseKey) {
   if (found.item.status === 'closed') throw new FlowRefused(`${found.item.key} is closed.`)
+  if (found.item.kind === 'skill' && skippedForSkill.includes(phase)) {
+    throw new FlowRefused(`${found.item.key} runs a skill: it has no Triage, Spec or Plan.`)
+  }
   const phaseRun = currentPhaseRun(context, found)
   if (phaseRun && activeStatuses.includes(phaseRun.status)) endPhaseRun(context.db, phaseRun.id, 'stopped')
   closeQuestionsOf(context.db, found.item.id)

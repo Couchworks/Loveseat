@@ -1,4 +1,4 @@
-import type { Phase } from '@loveseat/shared'
+import { skippedForSkill, type Phase, type PhaseKey } from '@loveseat/shared'
 import { tryGitHub } from '../intake/context.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'
@@ -26,9 +26,22 @@ function showcaseSkip(context: FlowContext, { item, project }: WorkItemWithProje
   return null
 }
 
+const withoutPullRequest: Partial<Record<PhaseKey, string>> = {
+  review: 'There is no pull request to review.',
+  integrate: 'There is no pull request to integrate.',
+  showcase: 'There is no pull request to show.',
+}
+
+/** A skill Work Item has no Triage, Spec or Plan, and a skill that changed nothing has nothing to review or show. */
+function skillSkip({ item }: WorkItemWithProject, key: PhaseKey) {
+  if (item.kind !== 'skill') return null
+  if (skippedForSkill.includes(key)) return 'A skill Work Item runs its skill instead.'
+  return item.prNumber ? null : (withoutPullRequest[key] ?? null)
+}
+
 /** Why the Phase is skipped for this Work Item, or null when it runs. `force` runs it all the same, if it can run. */
 export async function skipReason(context: FlowContext, found: WorkItemWithProject, phase: Phase, force: boolean) {
-  const cannot = phase.key === 'showcase' ? showcaseSkip(context, found) : null
+  const cannot = skillSkip(found, phase.key) ?? (phase.key === 'showcase' ? showcaseSkip(context, found) : null)
   if (cannot) return cannot
   if (force) return null
   if (phase.skippedOnSmallTrack && found.item.track === 'small') return 'Skipped on the small Track.'
