@@ -2,6 +2,9 @@
 const fieldOf = (workItem, name) =>
   workItem.match(new RegExp(`\\*\\*${name}:\\*\\* ([^·\\n]+?)(?: ·|\\n|$)`))?.[1]?.trim()
 
+/** With LOVESEAT_STUB_PR=none, Implement changes nothing, as a skill that only reports does. */
+const pullRequestOf = (env) => (env.LOVESEAT_STUB_PR === 'none' ? null : Number(env.LOVESEAT_STUB_PR ?? 1))
+
 const blockedOnce = "With LOVESEAT_STUB_BLOCK_LEAD=1, the Review's Lead blocks once."
 
 /** With LOVESEAT_STUB_PARTS=n (2 to 5), the Plan's Lead splits Implement: the last Part builds on all the others. */
@@ -74,7 +77,7 @@ export function playOf(workItem, env = {}, shown = {}) {
       return finish('planned')
     case 'implement':
       if (step === 'panel') return finish('implemented', {}, `It built Part ${fieldOf(workItem, 'Part')}.`)
-      return finish('implemented', { pullRequest: Number(env.LOVESEAT_STUB_PR ?? 1) })
+      return finish('implemented', { pullRequest: pullRequestOf(env) })
     case 'review':
       if (env.LOVESEAT_STUB_BLOCK_LEAD === '1' && step === 'lead' && loop === 0 && !workItem.includes(blockedOnce)) {
         return finish('blocked', {}, blockedOnce)
