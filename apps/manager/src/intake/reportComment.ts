@@ -28,6 +28,9 @@ const results: Record<CheckResult, string> = { pass: '✅ pass', fail: '❌ fail
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
 
+// A skill's name is free text from its SKILL.md, and a bare | would end the cell.
+const tableCell = (text: string) => oneLine(text).replaceAll('|', '\\|')
+
 /** Each check with its result and its screenshot inline: the artifacts Worker serves them publicly. */
 function guideText(guide: ValidationGuide) {
   const checks = guide.checks.map((check, at) => {
@@ -62,8 +65,9 @@ function timeline({ item, phaseRuns }: ReportFacts) {
       const attempts = runs.filter((phaseRun) => phaseRun.status !== 'skipped').length
       const more = attempts > 1 ? ` (${attempts} attempts)` : ''
       const here = phase.key === item.phase && item.status !== 'done' ? ' ⬅️' : ''
+      const skill = last?.skill ? ` · skill ${tableCell(last.skill.name)}` : ''
       const persona = last?.persona ? ` · ${last.persona.name}` : ''
-      return `| ${phase.name}${persona} | ${status}${why}${more}${here} |`
+      return `| ${phase.name}${skill}${persona} | ${status}${why}${more}${here} |`
     })
     .join('\n')
 }
