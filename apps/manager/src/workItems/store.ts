@@ -1,4 +1,4 @@
-import type { PhaseKey, Preview, WorkItem, WorkItemStatus } from '@loveseat/shared'
+import type { PhaseKey, Preview, WorkItem, WorkItemKind, WorkItemStatus } from '@loveseat/shared'
 import { and, desc, eq } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { projects, workItems, type ProjectRow, type WorkItemRow } from '../db/schema.ts'
@@ -18,6 +18,7 @@ export const toWorkItem = ({ item, project }: WorkItemWithProject): WorkItem => 
   phase: item.phase,
   status: item.status,
   waitReason: item.waitReason,
+  kind: item.kind,
   track: item.track,
   reviewLoop: item.reviewLoop,
   pullRequest: item.prNumber && item.prUrl ? { number: item.prNumber, url: item.prUrl, merged: item.prMerged } : null,
@@ -58,7 +59,12 @@ export const findWorkItemOfIssue = (db: Db, project: ProjectRow, issueNumber: nu
 type Issue = { number: number; title: string; body: string | null; labels: string[] }
 
 /** Creates the Work Item of an issue once; a second call for the same issue returns null. */
-export function createWorkItem(db: Db, project: ProjectRow, issue: Issue): WorkItemRow | null {
+export function createWorkItem(
+  db: Db,
+  project: ProjectRow,
+  issue: Issue,
+  kind: WorkItemKind = 'change',
+): WorkItemRow | null {
   // better-sqlite3 runs the transaction on the one connection, so the queries inside may use `db`.
   return db.transaction(() => {
     if (findWorkItemOfIssue(db, project, issue.number)) return null
@@ -72,6 +78,7 @@ export function createWorkItem(db: Db, project: ProjectRow, issue: Issue): WorkI
         title: issue.title,
         body: issue.body ?? '',
         labels: issue.labels,
+        kind,
       })
       .returning()
       .get()

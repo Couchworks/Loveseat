@@ -8,12 +8,14 @@ import type {
   ProjectPreviews,
   PhaseRunStatus,
   Severity,
+  Skill,
   Step,
   Track,
   TranscriptEntry,
   Preview,
   SignInState,
   Vendor,
+  WorkItemKind,
   WorkItemStatus,
 } from '@loveseat/shared'
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
@@ -162,6 +164,8 @@ export const workItems = sqliteTable(
     phase: text('phase').$type<PhaseKey>().notNull().default('triage'),
     status: text('status').$type<WorkItemStatus>().notNull().default('running'),
     waitReason: text('wait_reason'),
+    /** Whether it runs a skill, fixed when it is created because that decides whether Triage runs. */
+    kind: text('kind').$type<WorkItemKind>().notNull().default('change'),
     track: text('track').$type<Track>(),
     reviewLoop: integer('review_loop').notNull().default(0),
     prNumber: integer('pr_number'),
@@ -241,6 +245,8 @@ export const phaseRuns = sqliteTable(
     persona: text('persona', { mode: 'json' }).$type<Persona>(),
     /** What the Report says about Personas passed over, unknown or unread, a line each. */
     personaNote: text('persona_note'),
+    /** The skill a skill Work Item's Implement attempt runs, frozen when it started so that a Retry keeps it. */
+    skill: text('skill', { mode: 'json' }).$type<Skill>(),
     startedAt: text('started_at').notNull().$defaultFn(now),
     /** Set once its Pattern is through, before any Gate. */
     completedAt: text('completed_at'),
