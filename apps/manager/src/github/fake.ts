@@ -58,6 +58,16 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
         return name.includes('/') ? [] : [{ name, text }]
       })
     },
+    defaultBranchSubfolders: async ({ repo }, path) => {
+      const folder = `${repo}:${path}/`
+      const names = [...files].flatMap(([key, text]) => {
+        if (!key.startsWith(folder)) return []
+        if (text instanceof Error) throw text
+        const [name, ...deeper] = key.slice(folder.length).split('/')
+        return deeper.length > 0 ? [name] : []
+      })
+      return [...new Set(names)]
+    },
   }
   return { client, comments, merges, mergeableStates, headShas, readers, files }
 }

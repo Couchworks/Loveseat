@@ -7,6 +7,7 @@ import {
   type PersonasResponse,
   type ProjectResponse,
   type ProjectsResponse,
+  type SkillsResponse,
   type WorkItemsResponse,
 } from '@loveseat/shared'
 import { Hono } from 'hono'
@@ -16,6 +17,7 @@ import type { GitHubClient } from '../github/client.ts'
 import { installationOfRepo } from '../github/installations.ts'
 import { catalogueOf } from '../personas/catalogue.ts'
 import { findRunner } from '../runners/store.ts'
+import { skillCatalogue } from '../skills/catalogue.ts'
 import { jsonBody } from '../validation.ts'
 import { listWorkItems, toWorkItem } from '../workItems/store.ts'
 import {
@@ -95,6 +97,12 @@ export function projectRoutes(db: Db, github: GitHubClient | null) {
       invalid,
       repositoryRead,
     })
+  })
+
+  routes.get('/:key/skills', async (c) => {
+    const project = findProjectByKey(db, c.req.param('key'))
+    if (!project) return c.json(notFound, 404)
+    return c.json<SkillsResponse>(await skillCatalogue(github, project))
   })
 
   return routes
