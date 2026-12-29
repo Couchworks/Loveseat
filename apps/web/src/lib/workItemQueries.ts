@@ -1,20 +1,23 @@
-import { isRunActive } from '@loveseat/shared'
+import { isRunActive, type WorkItemsResponse } from '@loveseat/shared'
 import { queryOptions } from '@tanstack/react-query'
 import { api } from './api'
 
 const whileRunning = 3000
 
+const pollWhileRunning = (data?: WorkItemsResponse) =>
+  data?.workItems.some((item) => item.status === 'running') ? whileRunning : false
+
 export const workItemsQuery = queryOptions({
   queryKey: ['work-items'],
   queryFn: () => api('GET /api/work-items'),
-  refetchInterval: (query) =>
-    query.state.data?.workItems.some((item) => item.status === 'running') ? whileRunning : false,
+  refetchInterval: (query) => pollWhileRunning(query.state.data),
 })
 
 export const projectWorkItemsQuery = (key: string) =>
   queryOptions({
     queryKey: ['work-items', 'project', key],
     queryFn: () => api('GET /api/projects/:key/work-items', { params: { key } }),
+    refetchInterval: (query) => pollWhileRunning(query.state.data),
   })
 
 export const workItemQuery = (key: string) =>
