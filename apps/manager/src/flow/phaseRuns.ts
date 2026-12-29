@@ -16,6 +16,7 @@ export const toPhaseRun = (row: PhaseRunRow): PhaseRun => ({
   decidedBy: row.decidedBy,
   parts: row.parts,
   persona: row.persona?.name ?? null,
+  skill: row.skill?.name ?? null,
   personaNote: row.personaNote,
   startedAt: row.startedAt,
   completedAt: row.completedAt,

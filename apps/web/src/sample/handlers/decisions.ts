@@ -3,6 +3,7 @@ import {
   isRunActive,
   phaseAfter,
   sendsBackToImplement,
+  skippedForSkill,
   type PhaseKey,
   type PhaseRun,
   type WorkItemStatus,
@@ -51,6 +52,7 @@ function startPhase(store: SampleStore, sample: SampleWorkItem, phase: PhaseKey,
     parts: null,
     persona: latest?.persona ?? null,
     personaNote: latest?.personaNote ?? null,
+    skill: latest?.skill ?? null,
     startedAt: now(),
     completedAt: null,
     endedAt: null,
@@ -94,6 +96,11 @@ export const decisionHandlers: Pick<
     const sample = sampleItemOf(store, params.key)
     refuseUnless(sample, 'waiting_validation', 'validation')
     const pullRequest = sample.workItem.pullRequest
+    if (!pullRequest && sample.workItem.kind === 'skill') {
+      endPhaseRun(currentPhaseRun(sample), 'done', store.user.login)
+      setFlow(sample, { status: 'done' })
+      return detailsOf(store, sample)
+    }
     if (!pullRequest) throw refused(`${sample.workItem.key} has no pull request to merge. Send it back to Implement.`)
     endPhaseRun(currentPhaseRun(sample), 'done', store.user.login)
     setFlow(sample, { status: 'done', pullRequest: { ...pullRequest, merged: true } })
@@ -110,6 +117,8 @@ export const decisionHandlers: Pick<
   'POST /api/work-items/:key/run-again': (store, { params, body }) => {
     const sample = sampleItemOf(store, params.key)
     if (sample.workItem.status === 'closed') throw refused(`${sample.workItem.key} is closed.`)
+    if (sample.workItem.kind === 'skill' && skippedForSkill.includes(body.phase))
+      throw refused(`${sample.workItem.key} runs a skill: it has no Triage, Spec or Plan.`)
     const phaseRun = currentPhaseRun(sample)
     if (phaseRun && !phaseRun.endedAt) endPhaseRun(phaseRun, 'stopped')
     for (const question of sample.questions) if (!question.answer) question.closedAt ??= now()

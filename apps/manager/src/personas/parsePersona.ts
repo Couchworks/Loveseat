@@ -6,23 +6,20 @@ import {
   type PersonaPhase,
   type PhaseKey,
 } from '@loveseat/shared'
-import { parse } from 'yaml'
-import type { z } from 'zod'
 import type { FolderFile } from '../github/client.ts'
+import { frontmatterOf, InvalidFrontmatter, problemOf } from '../repository/frontmatter.ts'
 
 const maxBytes = 8 * 1024
 
 /** Why a file is no Persona, worded for the people who wrote it. */
 export class InvalidPersona extends Error {}
 
-const problemOf = ({ issues }: z.ZodError) =>
-  issues.map(({ path, message }) => (path.length > 0 ? `${path.join('.')}: ${message}` : message)).join('. ')
-
-function frontmatterOf(text: string): unknown {
+function splitFrontmatter(text: string) {
   try {
-    return parse(text)
+    return frontmatterOf(text)
   } catch (error) {
-    throw new InvalidPersona(`Its frontmatter isn't valid YAML: ${(error as Error).message.split('\n')[0]}`)
+    if (error instanceof InvalidFrontmatter) throw new InvalidPersona(error.message)
+    throw error
   }
 }
 
@@ -61,12 +58,11 @@ export function parsePersona({ name: file, text }: FolderFile): Persona {
   if (!slug.success) throw new InvalidPersona(problemOf(slug.error))
   if (text === null) throw new InvalidPersona("It isn't a text file")
   if (Buffer.byteLength(text) > maxBytes) throw new InvalidPersona('It is larger than 8 KB')
-  const parts = text.replaceAll('\r\n', '\n').match(/^\uFEFF?---\n([\s\S]*?)\n---[ \t]*(?:\n([\s\S]*))?$/)
-  if (!parts) throw new InvalidPersona('It has no frontmatter between two --- lines at its top')
-  const frontmatter = personaFileSchema.safeParse(frontmatterOf(parts[1]))
+  const parts = splitFrontmatter(text)
+  const frontmatter = personaFileSchema.safeParse(parts.frontmatter)
   if (!frontmatter.success) throw new InvalidPersona(problemOf(frontmatter.error))
   const { name, phases, level = null } = frontmatter.data
-  const [instructions, ...sections] = splitAtHeadings(parts[2] ?? '')
+  const [instructions, ...sections] = splitAtHeadings(parts.body)
   return {
     slug: slug.data,
     name,

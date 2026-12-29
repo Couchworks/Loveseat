@@ -141,5 +141,16 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
         object?.__typename === 'Blob' ? [{ name, text: object.text ?? null }] : [],
       )
     },
+
+    async defaultBranchSubfolders({ installationId, repo }, path) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      const { repository } = await octokit.graphql<FolderAnswer>(folderQuery, {
+        ...split(repo),
+        folder: `HEAD:${path}`,
+      })
+      return (repository.object?.entries ?? []).flatMap(({ name, object }) =>
+        object?.__typename === 'Tree' ? [name] : [],
+      )
+    },
   }
 }

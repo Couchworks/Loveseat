@@ -10,6 +10,11 @@ import {
 import { tracks } from './flow/types.ts'
 import { attachmentSchema, runSchema } from './run.ts'
 
+/** A `skill` Work Item runs one of the repository's skills instead of a designed change; fixed when it is created. */
+export const workItemKinds = ['change', 'skill'] as const
+export const workItemKindSchema = z.enum(workItemKinds)
+export type WorkItemKind = z.infer<typeof workItemKindSchema>
+
 export const previewSources = ['ci', 'upload'] as const
 
 /** Where its branch can be seen running: deployed by the Project's CI, or uploaded by a Showcaser. */
@@ -35,6 +40,7 @@ export const workItemSchema = z.object({
   status: workItemStatusSchema,
   /** What it waits for, or why its Phase failed. */
   waitReason: z.string().nullable(),
+  kind: workItemKindSchema,
   track: z.enum(tracks).nullable(),
   reviewLoop: z.number().int(),
   pullRequest: pullRequestSchema.nullable(),

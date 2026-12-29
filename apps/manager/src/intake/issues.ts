@@ -1,3 +1,4 @@
+import { skillSlugs } from '@loveseat/shared'
 import type { FlowContext } from '../flow/context.ts'
 import { closed, reopened } from '../flow/lifecycle.ts'
 import { startPhase } from '../flow/startPhase.ts'
@@ -24,15 +25,13 @@ export async function issueLabeled(context: FlowContext, repo: string, label: st
   }
   const project = projectsOfRepo(context.db, repo).find((one) => sameLabel(one.label, label))
   if (!project) return null
-  const item = createWorkItem(context.db, project, {
-    number: issue.number,
-    title: issue.title,
-    body: issue.body ?? null,
-    labels: withLabel(
-      (issue.labels ?? []).map(({ name }) => name),
-      label,
-    ),
-  })
+  const labels = withLabel(
+    (issue.labels ?? []).map(({ name }) => name),
+    label,
+  )
+  const kind = skillSlugs(labels).length > 0 ? 'skill' : 'change'
+  const issueOf = { number: issue.number, title: issue.title, body: issue.body ?? null, labels }
+  const item = createWorkItem(context.db, project, issueOf, kind)
   if (item) await startPhase(context, findWorkItem(context.db, item.id)!, 'triage')
   return item
 }

@@ -23,4 +23,6 @@ export type GitHubClient = {
   defaultBranchFile(repo: RepoRef, path: string): Promise<string | null>
   /** The files right in the folder on the default branch; none when there is no such folder. */
   defaultBranchFolder(repo: RepoRef, path: string): Promise<FolderFile[]>
+  /** The names of the folders right in the folder on the default branch; none when there is no such folder. */
+  defaultBranchSubfolders(repo: RepoRef, path: string): Promise<string[]>
 }

@@ -15,6 +15,9 @@ export const triageFields = z.object({ track: z.enum(tracks) }).strict()
 
 export const implementFields = z.object({ pullRequest: z.number().int().positive() }).strict()
 
+/** A skill may change nothing in the repository, so it may open no pull request; the key is still required. */
+export const skillFields = z.object({ pullRequest: z.number().int().positive().nullable() }).strict()
+
 export const raisedFindingSchema = z
   .object({
     title: z.string().trim().min(1).max(200),

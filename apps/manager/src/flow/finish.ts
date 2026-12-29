@@ -32,6 +32,17 @@ async function storePullRequest(context: FlowContext, { item, project }: WorkIte
   updateWorkItem(context.db, item.id, { prNumber: number, prUrl: url, prMerged: facts?.merged ?? false })
 }
 
+/**
+ * A skill that changed nothing can't finish so once there is a pull request: Review and Accept would act on an earlier
+ * attempt's pull request without a User seeing it.
+ */
+function refuseNullOverPullRequest({ item }: WorkItemWithProject, pullRequest: unknown) {
+  if (pullRequest !== null || !item.prNumber) return
+  throw new FlowRefused(
+    `${item.key} already has pull request #${item.prNumber}: push to it and finish with its number.`,
+  )
+}
+
 /** Checks the agent's `finish` against its Phase's contract, then stores its Contribution and what its fields carry. */
 export async function finish(
   context: FlowContext,
@@ -53,6 +64,8 @@ export async function finish(
   if (outcome !== blocked && phase.key === 'review' && isLead) {
     refuseUntriaged(context, phaseRun, fields.decisions as TriageDecision[])
   }
+  const pullRequest = phase.key === 'implement' && isLead && outcome !== blocked ? fields.pullRequest : undefined
+  refuseNullOverPullRequest(found, pullRequest)
 
   const screenshots =
     phase.key === 'showcase' && outcome !== blocked
@@ -65,7 +78,7 @@ export async function finish(
   if (outcome === blocked) return
   const at = { workItemId: found.item.id, phaseRunId: phaseRun.id, runId: run.id, loop: phaseRun.loop }
   if (phase.key === 'triage') updateWorkItem(context.db, found.item.id, { track: fields.track as 'small' | 'full' })
-  if (phase.key === 'implement' && isLead) await storePullRequest(context, found, fields.pullRequest as number)
+  if (typeof pullRequest === 'number') await storePullRequest(context, found, pullRequest)
   if (phase.key === 'review' && !isLead) raiseFindings(context.db, at, fields.findings as RaisedFinding[])
   if (phase.key === 'review' && isLead) decideFindings(context.db, phaseRun.id, fields.decisions as TriageDecision[])
 }

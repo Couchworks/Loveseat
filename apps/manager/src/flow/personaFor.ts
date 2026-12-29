@@ -7,12 +7,10 @@ import {
   type PersonaChoice,
   type PhaseKey,
 } from '@loveseat/shared'
+import { asCode } from '../github/asCode.ts'
 import { catalogueOf } from '../personas/catalogue.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'
-
-// A label may hold any text, and the note lands in a comment on GitHub.
-const asCode = (text: string) => `\`${text.replaceAll('`', "'")}\``
 
 function noteOf({ persona, passedOver, unknown }: PersonaChoice, repositoryRead: boolean) {
   const lines = [

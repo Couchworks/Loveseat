@@ -20,7 +20,12 @@ async function labelledIssue(labels: string[]) {
   })
   await deliver(app, 'issues', labeled('loveseat', labels))
   await services.idle()
-  return { app, github, labelsOf: (key: string) => findWorkItemByKey(db, key)?.item.labels }
+  return {
+    app,
+    github,
+    labelsOf: (key: string) => findWorkItemByKey(db, key)?.item.labels,
+    kindOf: (key: string) => findWorkItemByKey(db, key)?.item.kind,
+  }
 }
 
 it('keeps every label the issue has when its Work Item is created', async () => {
@@ -73,4 +78,13 @@ it('applies the label events of an issue in the order they arrive, however slow 
   await Promise.all([added, removed])
 
   expect(labelsOf('WEB-1')).toEqual(['loveseat'])
+})
+
+it('makes a skill Work Item only of an issue that has a skill: label when its Work Item is created', async () => {
+  const { app, kindOf } = await labelledIssue(['loveseat'])
+  await deliver(app, 'issues', labeled('Skill:Release-Notes', ['loveseat', 'Skill:Release-Notes']))
+  await deliver(app, 'issues', labeled('app', ['loveseat', 'Skill:Release-Notes', 'app']))
+
+  expect(kindOf('WEB-1')).toBe('change')
+  expect(kindOf('APP-1')).toBe('skill')
 })

@@ -1,3 +1,4 @@
+import { contract } from './contract.ts'
 import { builder, integrator, lead, planners, reviewers, showcaser, triager } from './agents.ts'
 import { implementFields, noFields, reviewFields, showcaseFields, triagedFields, triageFields } from './fields.ts'
 import {
@@ -10,13 +11,9 @@ import {
 import { planFields } from './parts.ts'
 import type { Persona } from './personas/persona.ts'
 import { withPersona } from './personas/withPersona.ts'
+import type { Skill } from './skills/skill.ts'
+import { withSkill } from './skills/withSkill.ts'
 import type { FinishContract, Flow, Phase, PhaseKey } from './types.ts'
-
-const contract = (outcome: string, fields: FinishContract['fields'], example: Record<string, unknown> = {}) => ({
-  outcomes: [outcome] as [string],
-  fields,
-  example,
-})
 
 const solo = (key: PhaseKey, name: string, agent: Phase['lead'], finish: FinishContract): Phase => ({
   key,
@@ -132,8 +129,18 @@ export const splitImplement: Phase = {
   },
 }
 
-/** The Phase an attempt plays: split when it has Parts frozen on it, and with the Persona chosen for it, if any. */
-export function phaseOfRun(phaseRun: { phase: PhaseKey; parts: unknown; persona?: Persona | null }) {
-  const phase = phaseRun.parts ? splitImplement : phaseOf(phaseRun.phase)
+type AttemptShape = { phase: PhaseKey; parts: unknown; persona?: Persona | null; skill?: Skill | null }
+
+const basePhase = ({ phase, parts, skill }: AttemptShape) => {
+  if (skill) return withSkill(phaseOf(phase))
+  return parts ? splitImplement : phaseOf(phase)
+}
+
+/**
+ * The Phase an attempt plays: run by the Skill Runner when a skill is frozen on it, else split when it has
+ * Parts frozen on it, and with the Persona chosen for it, if any.
+ */
+export function phaseOfRun(phaseRun: AttemptShape) {
+  const phase = basePhase(phaseRun)
   return phaseRun.persona ? withPersona(phase, phaseRun.persona) : phase
 }

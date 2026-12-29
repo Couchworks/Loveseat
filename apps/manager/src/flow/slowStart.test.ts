@@ -225,3 +225,26 @@ it('stays closed when the issue closes while a cancel fails', async () => {
 
   expect(flow.details().workItem.status).toBe('closed')
 })
+
+it("starts no Skill Runner when the issue closes while GitHub reads the skill's SKILL.md", async () => {
+  const flow = flowWithFakeExecutor()
+  let release = () => {}
+  let asked = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const asking = new Promise<void>((resolve) => (asked = resolve))
+  flow.github.client.defaultBranchFile = async () => {
+    asked()
+    await held
+    return '---\nname: Release notes\ndescription: Writes the release notes.\n---\n'
+  }
+  const labelled = flow.label('skill:release-notes')
+  await asking
+
+  await flow.intake.issueClosed('octo-org/web', 7)
+  release()
+  await labelled
+
+  expect(flow.details().workItem).toMatchObject({ phase: 'implement', status: 'closed' })
+  expect(attemptsAt(flow, 'implement')).toMatchObject([{ status: 'stopped', skill: null }])
+  expect(flow.queued()).toEqual([])
+})

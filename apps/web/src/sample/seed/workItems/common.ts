@@ -1,3 +1,4 @@
+import type { PhaseKey } from '@loveseat/shared'
 import type { PhaseSpec } from '../kit'
 
 export const reviewer = 'sam-sample'
@@ -16,7 +17,11 @@ export const triaged = (ago: number, track: 'small' | 'full', why: string): Phas
   ],
 })
 
-export const skipped = (phase: 'spec' | 'plan' | 'integrate', ago: number, reason: string): PhaseSpec => ({
+export const skipped = (
+  phase: Exclude<PhaseKey, 'implement' | 'validate'>,
+  ago: number,
+  reason: string,
+): PhaseSpec => ({
   phase,
   status: 'skipped',
   ago,
