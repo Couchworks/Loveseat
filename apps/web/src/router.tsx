@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, createRoute, createRouter, redirect } from '@tanstack/react-router'
 import { meQuery } from '@/lib/queries'
+import { BoardPage } from '@/pages/BoardPage'
 import { HomePage } from '@/pages/HomePage'
 import { InboxPage } from '@/pages/InboxPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -67,6 +68,15 @@ const projectRoute = createRoute({
   },
 })
 
+const boardRoute = createRoute({
+  getParentRoute,
+  path: '/projects/$projectKey/board',
+  component: function BoardRoute() {
+    const { projectKey } = boardRoute.useParams()
+    return <BoardPage projectKey={projectKey} />
+  },
+})
+
 const workItemRoute = createRoute({
   getParentRoute,
   path: '/work-items/$workItemKey',
@@ -114,6 +124,7 @@ const routeTree = rootRoute.addChildren([
     runRoute,
     createRoute({ getParentRoute, path: '/projects', component: ProjectsPage }),
     projectRoute,
+    boardRoute,
     createRoute({ getParentRoute, path: '/runners', component: RunnersPage }),
   ]),
 ])
