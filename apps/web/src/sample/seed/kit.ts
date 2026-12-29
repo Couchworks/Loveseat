@@ -101,6 +101,7 @@ export type PhaseSpec = {
   parts?: PlannedPart[]
   persona?: string
   personaNote?: string
+  skill?: string
   runs?: ItemRunSpec[]
 }
 
@@ -112,6 +113,7 @@ export type ItemSpec = {
   phase: PhaseKey
   status: WorkItemStatus
   waitReason?: string
+  kind?: WorkItem['kind']
   track: WorkItem['track']
   reviewLoop?: number
   pullRequest?: PullRequest
@@ -196,6 +198,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
         phase: spec.phase,
         status: spec.status,
         waitReason: spec.waitReason ?? null,
+        kind: spec.kind ?? 'change',
         track: spec.track,
         reviewLoop: spec.reviewLoop ?? 0,
         pullRequest: spec.pullRequest ?? null,
@@ -231,6 +234,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
       parts: phase.parts ? splitParts(made.workItem.key, approvedPlan!.id, phase.parts) : null,
       persona: phase.persona ?? null,
       personaNote: phase.personaNote ?? null,
+      skill: phase.skill ?? null,
       startedAt: ago(phase.ago),
       completedAt: completedStatuses.includes(phase.status) ? endedAt : null,
       endedAt: ended ? endedAt : null,

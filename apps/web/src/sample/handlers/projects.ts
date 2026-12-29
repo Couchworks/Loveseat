@@ -20,6 +20,7 @@ export const projectHandlers: Pick<
   | 'DELETE /api/projects/:key'
   | 'GET /api/projects/:key/work-items'
   | 'GET /api/projects/:key/personas'
+  | 'GET /api/projects/:key/skills'
 > = {
   'GET /api/projects': (store) => ({ projects: store.projects }),
   'POST /api/projects': (store, { body }) => {
@@ -79,4 +80,8 @@ export const projectHandlers: Pick<
     return { workItems: byNewestUpdate(workItems) }
   },
   'GET /api/projects/:key/personas': (store, { params }) => samplePersonas(projectOf(store, params.key).repo),
+  'GET /api/projects/:key/skills': (store, { params }) => {
+    projectOf(store, params.key)
+    return { skills: [], invalid: [], repositoryRead: true }
+  },
 }

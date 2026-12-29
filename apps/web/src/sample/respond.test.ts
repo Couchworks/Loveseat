@@ -11,6 +11,7 @@ import {
   runnersResponseSchema,
   runResponseSchema,
   runsResponseSchema,
+  skillsResponseSchema,
   workItemResponseSchema,
   workItemsResponseSchema,
   type ApiRoute,
@@ -47,6 +48,10 @@ const getAnswers: {
   'GET /api/projects/:key/personas': {
     urls: ['/api/projects/ACME/personas', '/api/projects/DOCS/personas'],
     schema: personasResponseSchema,
+  },
+  'GET /api/projects/:key/skills': {
+    urls: ['/api/projects/ACME/skills', '/api/projects/DOCS/skills'],
+    schema: skillsResponseSchema,
   },
   'GET /api/work-items': { urls: ['/api/work-items'], schema: workItemsResponseSchema },
   'GET /api/work-items/:key': {
