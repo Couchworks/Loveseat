@@ -9,7 +9,11 @@ export function RetryOrSendBack({ item }: { item: WorkItem }) {
       <RetryButton item={item} />
       <SendBackForm
         workItemKey={item.key}
-        hint="What should the Builder fix? The work goes back to Implement with your note, then through the Phases again."
+        hint={
+          item.kind === 'skill'
+            ? 'What should the Skill Runner fix? The skill runs again with your note, then through the Phases again.'
+            : 'What should the Builder fix? The work goes back to Implement with your note, then through the Phases again.'
+        }
       />
     </div>
   )

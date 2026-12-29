@@ -8,10 +8,14 @@ import { PlanParts } from './PlanParts'
 export function PlanTab({ data }: { data: WorkItemResponse }) {
   const syntheses = leadContributions(data, 'plan')
   if (syntheses.length === 0) {
-    const small = data.workItem.track === 'small'
+    const { kind, track } = data.workItem
     return (
       <EmptyState title="No plan">
-        {small ? 'The small Track skips the Plan.' : 'Three Planners write plans, and the Lead synthesises them.'}
+        {kind === 'skill'
+          ? 'A skill Work Item runs its skill instead of a Plan.'
+          : track === 'small'
+            ? 'The small Track skips the Plan.'
+            : 'Three Planners write plans, and the Lead synthesises them.'}
       </EmptyState>
     )
   }

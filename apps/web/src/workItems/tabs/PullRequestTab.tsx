@@ -8,8 +8,9 @@ import { leadContributions } from '../phaseView'
 
 export function PullRequestTab({ data }: { data: WorkItemResponse }) {
   const pull = data.workItem.pullRequest
-  if (!pull) return <EmptyState title="No pull request yet">The Builder opens one in the Implement Phase.</EmptyState>
+  const skill = data.workItem.kind === 'skill'
   const builds = leadContributions(data, 'implement')
+  if (!pull) return <NoPullRequest skill={skill} built={builds.length > 0} />
   const integrate = data.phaseRuns.filter((phaseRun) => phaseRun.phase === 'integrate').at(-1)
   return (
     <div className="flex flex-col gap-4">
@@ -28,7 +29,7 @@ export function PullRequestTab({ data }: { data: WorkItemResponse }) {
           </CardDescription>
         </CardHeader>
       </Card>
-      <h2 className="font-medium">What the Builder did</h2>
+      <h2 className="font-medium">What the {skill ? 'Skill Runner' : 'Builder'} did</h2>
       {builds.map(({ phaseRun, contribution }, position) => (
         <div key={contribution.id} className="flex flex-col gap-1">
           <p className="text-muted-foreground text-xs">
@@ -39,5 +40,21 @@ export function PullRequestTab({ data }: { data: WorkItemResponse }) {
         </div>
       ))}
     </div>
+  )
+}
+
+function NoPullRequest({ skill, built }: { skill: boolean; built: boolean }) {
+  if (!skill) return <EmptyState title="No pull request yet">The Builder opens one in the Implement Phase.</EmptyState>
+  if (!built)
+    return (
+      <EmptyState title="No pull request yet">
+        The Skill Runner opens one if the skill changes the repository.
+      </EmptyState>
+    )
+  return (
+    <EmptyState title="No pull request">
+      The skill changed nothing in the repository. What it produced is in the Skill Runner&apos;s Contribution, in the
+      Overview.
+    </EmptyState>
   )
 }

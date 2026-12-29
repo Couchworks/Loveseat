@@ -11,7 +11,7 @@ export function WorkItemHeader({ item }: { item: WorkItem }) {
       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span className="text-foreground font-medium">{phaseOf(item.phase).name}</span>
         <WorkItemStatusBadge status={item.status} />
-        {item.track && <span>{item.track} Track</span>}
+        {item.kind === 'skill' ? <span>Skill run</span> : item.track && <span>{item.track} Track</span>}
         <a className="inline-flex items-center gap-1 underline-offset-4 hover:underline" href={item.issueUrl}>
           <GitHubMark />
           {item.repo}#{item.issueNumber}

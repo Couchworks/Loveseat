@@ -11,6 +11,7 @@ import { DeleteProjectDialog } from '@/projects/DeleteProjectDialog'
 import { EditProjectDialog } from '@/projects/EditProjectDialog'
 import { FlowView } from '@/projects/FlowView'
 import { PersonasView } from '@/projects/PersonasView'
+import { SkillsView } from '@/projects/SkillsView'
 import { Page } from '@/shell/Page'
 import { WorkItemsTable } from '@/workItems/WorkItemsTable'
 
@@ -58,6 +59,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
       )}
       <FlowView project={project} />
       {project && <PersonasView projectKey={project.key} repo={project.repo} />}
+      {project && <SkillsView projectKey={project.key} repo={project.repo} />}
     </Page>
   )
 }
