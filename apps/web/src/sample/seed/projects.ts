@@ -30,4 +30,18 @@ export const sampleProjects = (): Project[] => [
     privateAttachments: false,
     createdAt: ago(60 * 24 * 25),
   },
+  {
+    id: 3,
+    key: 'LANTERN',
+    name: 'Lantern (game)',
+    repo: 'northwind/lantern',
+    label: 'loveseat',
+    installationId: 502,
+    defaultRunnerId: runnerIds.claudeSubscription,
+    phaseRunners: {},
+    // A desktop game: the repository's own command makes screenshots and videos, which stay private.
+    previews: 'captures',
+    privateAttachments: true,
+    createdAt: ago(60 * 24 * 10),
+  },
 ]

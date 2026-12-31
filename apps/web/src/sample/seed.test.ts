@@ -40,9 +40,12 @@ it('covers every state the UI distinguishes, with only bundled images', () => {
     .map((one) => showcaseFields.parse(one.fields))
   const urls = [
     ...store.workItems.flatMap((sample) => sample.attachments.map((attachment) => attachment.url)),
-    ...guides.flatMap((guide) => guide.checks.flatMap((check) => (check.screenshot ? [check.screenshot] : []))),
+    ...guides.flatMap((guide) =>
+      guide.checks.flatMap((check) => [check.screenshot, check.video].filter((url) => url !== null)),
+    ),
     ...contributions.flatMap((one) => [...one.markdown.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((found) => found[1])),
   ]
   expect(urls.length).toBeGreaterThan(5)
+  expect(guides.some((guide) => guide.preview === null && guide.checks.some((check) => check.video))).toBe(true)
   for (const url of urls) expect(url.startsWith('/') || url.startsWith(`${siteOrigin()}/`)).toBe(true)
 })
