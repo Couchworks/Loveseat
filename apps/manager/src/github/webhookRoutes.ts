@@ -4,6 +4,7 @@ import type { Db } from '../db/index.ts'
 import type { Intake } from '../intake/intake.ts'
 import type { GitHubClient } from './client.ts'
 import { createInOrder } from './inOrder.ts'
+import { linkOf } from './issueLinks.ts'
 import { changeRepos, deleteInstallation, knownArchived, saveInstallation } from './installations.ts'
 import { writeAccess } from './writeAccess.ts'
 
@@ -54,8 +55,10 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
     }),
   )
   webhooks.on('issues.closed', async ({ payload }) => {
-    if (!(await mayMoveIssue('issues.closed', payload))) return
-    await intake.issueClosed(payload.repository.full_name, payload.issue.number)
+    const repo = payload.repository.full_name
+    if (await mayMoveIssue('issues.closed', payload)) await intake.issueClosed(repo, payload.issue.number)
+    // Whoever closed it, as the check only reads what GitHub says now.
+    if (payload.installation) await intake.blockerClosed(payload.installation.id, repo, payload.issue.number)
   })
   webhooks.on('issues.reopened', async ({ payload }) => {
     if (!(await mayMoveIssue('issues.reopened', payload))) return
@@ -63,6 +66,14 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
       number: payload.issue.number,
       labels: namesOf(payload.issue.labels),
     })
+  })
+  // The same link also sends `blocking_*` for the blocking issue; the `blocked_by_*` side names the issue to check.
+  webhooks.on(['issue_dependencies.blocked_by_added', 'issue_dependencies.blocked_by_removed'], ({ payload }) => {
+    const { blocked_issue, blocking_issue } = payload
+    if (!blocked_issue) return
+    const blocked = linkOf(blocked_issue)
+    const removed = payload.action === 'blocked_by_removed' && blocking_issue ? linkOf(blocking_issue) : undefined
+    return inOrder(`${blocked.repo}#${blocked.number}`, () => intake.dependenciesChanged(blocked, removed))
   })
   webhooks.on('issues.edited', async ({ payload }) => {
     if (!(await mayMoveIssue('issues.edited', payload))) return

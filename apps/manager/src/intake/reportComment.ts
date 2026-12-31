@@ -91,7 +91,9 @@ function standing({ item, findings, publicUrl }: ReportFacts) {
     open.length > 0
       ? `\n\n⚠️ ${open.length} Finding${open.length > 1 ? 's' : ''} marked fix after the last Review loop.`
       : ''
-  const where = item.status === 'closed' ? '' : ` [Open the Inbox](${inboxUrl(publicUrl)}).`
+  // Nothing waits on a User in Loveseat.
+  const where =
+    item.status === 'closed' || item.status === 'waiting_blocker' ? '' : ` [Open the Inbox](${inboxUrl(publicUrl)}).`
   return `**Waiting:** ${item.waitReason ?? 'for a User.'}${where}${flagged}`
 }
 

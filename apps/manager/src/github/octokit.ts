@@ -1,5 +1,6 @@
 import { App } from '@octokit/app'
 import type { GitHubClient } from './client.ts'
+import { linkOf } from './issueLinks.ts'
 
 // GitHub computes mergeability in the background, so a fresh pull request says `unknown` for a moment.
 const mergeabilityTries = 4
@@ -25,10 +26,48 @@ const split = (repo: string) => {
   return { owner, repo: name }
 }
 
+const pageSize = 100
+
+async function everyPage<T>(fetchPage: (page: number) => Promise<{ data: T[] }>) {
+  const all: T[] = []
+  for (let page = 1; ; page++) {
+    const { data } = await fetchPage(page)
+    all.push(...data)
+    if (data.length < pageSize) return all
+  }
+}
+
 export function octokitClient({ appId, privateKey }: { appId: string; privateKey: string }): GitHubClient {
   const app = new App({ appId, privateKey })
 
   return {
+    async openBlockers({ installationId, repo, issueNumber }) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      const blockers = await everyPage((page) =>
+        octokit.request('GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by', {
+          ...split(repo),
+          issue_number: issueNumber,
+          per_page: pageSize,
+          page,
+        }),
+      )
+      // GitHub keeps the link after the blocker closes.
+      return blockers.filter((blocker) => blocker.state === 'open').map(linkOf)
+    },
+
+    async blockedIssues({ installationId, repo, issueNumber }) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      const blocked = await everyPage((page) =>
+        octokit.request('GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking', {
+          ...split(repo),
+          issue_number: issueNumber,
+          per_page: pageSize,
+          page,
+        }),
+      )
+      return blocked.map(linkOf)
+    },
+
     async listInstallations() {
       const all = []
       for await (const { installation } of app.eachInstallation.iterator()) all.push(installation)

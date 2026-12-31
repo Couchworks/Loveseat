@@ -6,6 +6,7 @@ import { phaseKeys } from './types.ts'
 export const phaseKeySchema = z.enum(phaseKeys)
 
 export const workItemStatuses = [
+  'waiting_blocker',
   'running',
   'waiting_question',
   'waiting_gate',

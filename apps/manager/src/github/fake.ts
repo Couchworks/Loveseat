@@ -1,5 +1,5 @@
 import type { Installation } from '@loveseat/shared'
-import type { GitHubClient, IssueRef, RepoRef } from './client.ts'
+import type { GitHubClient, IssueLink, IssueRef, RepoRef } from './client.ts'
 
 export type FakeComment = IssueRef & { id: number; body: string }
 export type FakeMerge = RepoRef & { number: number; title: string }
@@ -16,9 +16,25 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
   const readers = new Set<string>()
   /** Default-branch files by `<repo>:<path>`: an Error is thrown when read, and a missing key is no file. */
   const files = new Map<string, string | Error>()
+  /** "Blocked by" links by `<repo>#<number>` of the blocked issue: an Error is thrown when read. */
+  const blockers = new Map<string, IssueLink[] | Error>()
+  /** Issues listed here, by `<repo>#<number>`, are closed; every other issue is open. */
+  const closedIssues = new Set<string>()
   let nextId = 1000
 
   const client: GitHubClient = {
+    openBlockers: async ({ repo, issueNumber }) => {
+      const links = blockers.get(`${repo}#${issueNumber}`) ?? []
+      if (links instanceof Error) throw links
+      return links.filter((link) => !closedIssues.has(`${link.repo}#${link.number}`))
+    },
+    blockedIssues: async ({ repo, issueNumber }) =>
+      [...blockers].flatMap(([key, links]) => {
+        if (links instanceof Error || !links.some((link) => link.repo === repo && link.number === issueNumber))
+          return []
+        const at = key.lastIndexOf('#')
+        return [{ repo: key.slice(0, at), number: Number(key.slice(at + 1)) }]
+      }),
     listInstallations: async () => installations,
     repoToken: async (installationId, repo) => `ghs_fake_${installationId}_${repo.replace('/', '_')}`,
     createComment: async (issue, body) => {
@@ -69,5 +85,5 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
       return [...new Set(names)]
     },
   }
-  return { client, comments, merges, mergeableStates, headShas, readers, files }
+  return { client, comments, merges, mergeableStates, headShas, readers, files, blockers, closedIssues }
 }

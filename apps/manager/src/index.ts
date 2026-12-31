@@ -20,6 +20,8 @@ const app = createApp(config, db, services)
 
 services.intake.recover()
 await services.executor.recover()
+// Only after the executor recovered: it fails every running Run, and a Triager this starts could already be one.
+void services.intake.recheckHeld()
 
 serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   console.log(
