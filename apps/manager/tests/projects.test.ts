@@ -8,6 +8,8 @@ import {
 } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { contributions, questions } from '../src/db/schema.ts'
+import { startListing } from '../src/privateFiles/store.ts'
+import { findProjectByKey } from '../src/projects/store.ts'
 import { connectAgent, deliver, labeled, setUpProject } from './agent.ts'
 import { fakeDocker, fixtureLines } from './fakeDocker.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
@@ -193,4 +195,20 @@ it('deletes a Project’s private files only once the delete is confirmed, even 
     expect((await send('GET', '/api/projects/WEB')).status).toBe(404)
     expect(docker.removedVolumes).toEqual(failVolumeRemove ? [] : [volume])
   }
+})
+
+it('refuses to delete a Project while its private files are being listed', async () => {
+  const docker = fakeDocker()
+  const { app, db } = testApp({}, docker.client, fakeGitHub().client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  await send('PATCH', '/api/projects/WEB', { privateFiles: true })
+  startListing(db, findProjectByKey(db, 'WEB')!.id)
+
+  const refused = await send('DELETE', '/api/projects/WEB?deleteFiles=1')
+  expect(refused.status).toBe(409)
+  expect(await refused.json()).toEqual({
+    error: 'Project WEB is listing its private files. Wait for it to finish, then delete it.',
+  })
+  expect(docker.removedVolumes).toEqual([])
 })

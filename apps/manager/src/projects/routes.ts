@@ -107,6 +107,13 @@ export function projectRoutes(db: Db, github: GitHubClient | null, docker: Docke
     if (hasActiveRuns(db, project.id)) {
       return c.json({ error: `Project ${project.key} has queued or running Runs. Cancel them first.` }, 409)
     }
+    // The listing container holds the volume, so Docker wouldn't remove it.
+    if (project.filesListingSince) {
+      return c.json(
+        { error: `Project ${project.key} is listing its private files. Wait for it to finish, then delete it.` },
+        409,
+      )
+    }
     const { filesVolume } = project
     // The volume may hold the only copy of the files on this host.
     if (filesVolume && c.req.query('deleteFiles') !== '1') {

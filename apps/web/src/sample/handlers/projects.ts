@@ -77,6 +77,9 @@ export const projectHandlers: Pick<
   // Unlike the manager, it deletes a Project with active Runs too: the sample's Runs never end on their own.
   'DELETE /api/projects/:key': (store, { params, query }) => {
     const project = projectOf(store, params.key)
+    if (project.files?.listing) {
+      throw refused(`Project ${project.key} is listing its private files. Wait for it to finish, then delete it.`)
+    }
     if (project.files && query?.deleteFiles !== '1') {
       throw refused(`Project ${project.key} has private files in \`${project.files.volume}\`. Confirm deleting them.`)
     }
