@@ -41,7 +41,7 @@ export function dockerodeClient(docker = new Docker()): DockerClient {
         ...(spec.command && { Cmd: spec.command }),
         Tty: false,
         HostConfig: {
-          Binds: spec.volume ? [`${spec.volume.name}:${spec.volume.target}`] : [],
+          Binds: spec.volumes.map(({ name, target, readOnly }) => `${name}:${target}${readOnly ? ':ro' : ''}`),
           ExtraHosts: spec.extraHosts,
           ...(spec.network && { NetworkMode: spec.network }),
         },
@@ -67,7 +67,24 @@ export function dockerodeClient(docker = new Docker()): DockerClient {
       docker
         .getVolume(name)
         .remove()
-        .then(() => undefined, ignoreMissing),
+        .then(
+          () => undefined,
+          (error: { statusCode?: number }) => {
+            if (error.statusCode !== 404) throw error
+          },
+        ),
+    async createVolume(name, labels) {
+      await docker.createVolume({ Name: name, Labels: labels })
+    },
+    async inspectVolume(name) {
+      try {
+        const { Labels } = await docker.getVolume(name).inspect()
+        return { labels: Labels ?? {} }
+      } catch (error) {
+        if ((error as { statusCode?: number }).statusCode === 404) return null
+        throw error
+      }
+    },
     async inspectImage(name) {
       try {
         const { Id, Config } = await docker.getImage(name).inspect()

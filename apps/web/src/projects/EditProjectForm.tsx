@@ -13,6 +13,7 @@ import { runnersQuery } from '@/lib/runnerQueries'
 import { vendorNames } from '@/lib/vendors'
 import { PhaseRunnersFields } from './PhaseRunnersFields'
 import { PreviewsHint } from './PreviewsHint'
+import { PrivateFilesHint } from './PrivateFilesHint'
 
 const noRunner = 'none'
 const previewsHintId = 'edit-project-previews-hint'
@@ -28,6 +29,8 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
   const [privateAttachments, setPrivateAttachments] = useState(project.privateAttachments)
   const installation = useQuery(githubQuery).data?.installations.find((each) => each.id === project.installationId)
   const knownPublic = installation ? isKnownPublic(installation, project.repo) : false
+  const [privateFiles, setPrivateFiles] = useState(project.privateFiles)
+  const volume = project.files?.volume
 
   const saving = useMutation({
     mutationFn: () =>
@@ -40,6 +43,8 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
           phaseRunners,
           previews,
           privateAttachments,
+          // Sent only when changed: switching on asks Docker for the volume, which needn't hold up other edits.
+          privateFiles: privateFiles === project.privateFiles ? undefined : privateFiles,
         },
       }),
     onSuccess: async () => {
@@ -111,6 +116,28 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
               This applies to files uploaded from now on: files uploaded earlier stay public or private, as they were
               uploaded.
             </p>
+          </>
+        }
+      />
+      <CheckboxField
+        id="edit-project-private-files"
+        label="Private files"
+        checked={privateFiles}
+        onCheckedChange={setPrivateFiles}
+        hint={
+          <>
+            <PrivateFilesHint />
+            {volume && project.privateFiles && !privateFiles && (
+              <p className="text-foreground">
+                The volume <code>{volume}</code> and its files stay on the host; turn this on again to use them, or
+                delete the Project to remove them.
+              </p>
+            )}
+            {volume && !project.privateFiles && privateFiles && (
+              <p className="text-foreground">
+                Runs get the files in <code>{volume}</code> again.
+              </p>
+            )}
           </>
         }
       />

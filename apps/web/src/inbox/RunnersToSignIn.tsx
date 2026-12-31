@@ -1,6 +1,6 @@
 import type { Runner } from '@loveseat/shared'
 import { Link } from '@tanstack/react-router'
-import { SignInCommand } from '@/runners/SignInCommand'
+import { Command } from '@/components/Command'
 
 export function RunnersToSignIn({ runners }: { runners: Runner[] }) {
   return (
@@ -17,7 +17,7 @@ export function RunnersToSignIn({ runners }: { runners: Runner[] }) {
               Runners
             </Link>
           </p>
-          {runner.signInCommand && <SignInCommand command={runner.signInCommand} />}
+          {runner.signInCommand && <Command command={runner.signInCommand} copyLabel="Copy the sign-in command" />}
         </div>
       ))}
     </section>

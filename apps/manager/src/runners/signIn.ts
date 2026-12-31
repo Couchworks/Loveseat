@@ -48,7 +48,7 @@ export function createSignInChecks({ db, docker, config }: { db: Db; docker: Doc
       image: config.workerImages[runner.vendor],
       env: {},
       labels: { 'loveseat.sign-in': String(runner.id) },
-      volume: { name: runner.volumeName!, target: homeOf[runner.vendor] },
+      volumes: [{ name: runner.volumeName!, target: homeOf[runner.vendor], readOnly: false }],
       network: config.workerNetwork,
       extraHosts: [],
       command: statusCommand[runner.vendor],

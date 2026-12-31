@@ -17,6 +17,20 @@ export const runnerPhaseKeySchema = z.enum(phaseKeys).exclude(['validate'])
 export const phaseRunnersSchema = z.partialRecord(runnerPhaseKeySchema, z.number().int())
 export type PhaseRunners = z.infer<typeof phaseRunnersSchema>
 
+/** What the exact-copy check compares branches with: the volume's files as last listed. */
+export const filesListSchema = z.object({ count: z.number().int(), totalBytes: z.number().int(), listedAt: z.string() })
+
+/** A Project's private files volume; non-null while Loveseat remembers one, whether the setting is on or off. */
+export const projectFilesSchema = z.object({
+  volume: z.string(),
+  addCommand: z.string(),
+  replaceCommand: z.string(),
+  list: filesListSchema.nullable(),
+  listing: z.boolean(),
+  listProblem: z.string().nullable(),
+})
+export type ProjectFiles = z.infer<typeof projectFilesSchema>
+
 export const projectSchema = z.object({
   id: z.number().int(),
   key: z.string(),
@@ -29,6 +43,8 @@ export const projectSchema = z.object({
   previews: projectPreviewsSchema,
   /** Whether the files its Runs upload open only for signed-in Users, under a key the Worker never serves openly. */
   privateAttachments: z.boolean(),
+  privateFiles: z.boolean(),
+  files: projectFilesSchema.nullable(),
   createdAt: z.string(),
 })
 export type Project = z.infer<typeof projectSchema>
@@ -49,6 +65,7 @@ export const createProjectRequestSchema = z.object({
   previews: projectPreviewsSchema.default('build'),
   // No default: left out, the manager picks it from the repo's visibility.
   privateAttachments: z.boolean().optional(),
+  privateFiles: z.boolean().default(false),
 })
 export type CreateProjectRequest = z.input<typeof createProjectRequestSchema>
 
@@ -60,8 +77,12 @@ export const updateProjectRequestSchema = z.object({
   phaseRunners: phaseRunnersSchema.optional(),
   previews: projectPreviewsSchema.optional(),
   privateAttachments: z.boolean().optional(),
+  privateFiles: z.boolean().optional(),
 })
 export type UpdateProjectRequest = z.infer<typeof updateProjectRequestSchema>
+
+/** Deleting a Project that has a private files volume deletes the volume too, so it must be confirmed. */
+export type DeleteProjectQuery = { deleteFiles?: '1' }
 
 export const projectResponseSchema = z.object({ project: projectSchema })
 export type ProjectResponse = z.infer<typeof projectResponseSchema>

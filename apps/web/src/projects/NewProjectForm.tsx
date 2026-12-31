@@ -1,4 +1,4 @@
-import { isKnownPublic, projectPreviews, type ProjectPreviews } from '@loveseat/shared'
+import { isKnownPublic, projectPreviews, type Project, type ProjectPreviews } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { CheckboxField } from '@/components/CheckboxField'
@@ -13,6 +13,7 @@ import { privateAttachmentsHint, projectPreviewsNames } from '@/lib/flowWords'
 import { githubQuery, githubReposQuery, projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
 import { PreviewsHint } from '@/projects/PreviewsHint'
+import { PrivateFilesHint } from '@/projects/PrivateFilesHint'
 import { RepoProjectsHint } from '@/projects/RepoProjectsHint'
 import { projectsOfRepo, repoGroups } from '@/projects/repoGroups'
 
@@ -26,7 +27,7 @@ const keyFrom = (repo: string) =>
     .toUpperCase()
     .slice(0, 4)
 
-export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
+export function NewProjectForm({ onCreated }: { onCreated: (project: Project) => void }) {
   const queryClient = useQueryClient()
   // Shows the stored repos at once while GitHub is read for any the webhooks missed.
   const storedGitHub = () => queryClient.getQueryData(githubQuery.queryKey)
@@ -45,6 +46,7 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
   const [runnerId, setRunnerId] = useState('')
   const [previews, setPreviews] = useState<ProjectPreviews>('build')
   const [privateChoice, setPrivateChoice] = useState<boolean | null>(null)
+  const [privateFiles, setPrivateFiles] = useState(false)
   // The refresh can archive the repo picked from the stored list.
   const chosenRepo = repos.includes(repo) ? repo : (repos[0] ?? '')
   const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
@@ -65,11 +67,12 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
           defaultRunnerId: chosenRunner === noRunner ? null : Number(chosenRunner),
           previews,
           privateAttachments,
+          privateFiles,
         },
       }),
-    onSuccess: async () => {
+    onSuccess: async ({ project }) => {
       await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey })
-      onCreated()
+      onCreated(project)
     },
   })
 
@@ -187,6 +190,13 @@ export function NewProjectForm({ onCreated }: { onCreated: () => void }) {
             )}
           </>
         }
+      />
+      <CheckboxField
+        id="project-private-files"
+        label="Private files"
+        checked={privateFiles}
+        onCheckedChange={setPrivateFiles}
+        hint={<PrivateFilesHint />}
       />
       <Problem error={creating.error} />
       <Button type="submit" disabled={creating.isPending} className="self-end">

@@ -5,6 +5,7 @@ import { requireUser, type AuthEnv } from './auth/requireUser.ts'
 import type { Config } from './config.ts'
 import type { Db } from './db/index.ts'
 import { githubRoutes } from './github/routes.ts'
+import { fileRoutes } from './privateFiles/routes.ts'
 import { projectRoutes } from './projects/routes.ts'
 import { runnerRoutes } from './runners/routes.ts'
 import { runnersToSignIn, toRunner } from './runners/store.ts'
@@ -18,7 +19,7 @@ import { workItemRoutes } from './workItems/routes.ts'
 export function apiRoutes(
   config: Config,
   db: Db,
-  { executor, live, intake, github, docker, signIns, artifacts }: Services,
+  { executor, live, intake, github, docker, listings, signIns, artifacts }: Services,
 ) {
   const api = new Hono<AuthEnv>()
 
@@ -31,7 +32,8 @@ export function apiRoutes(
   api.route('/runners', runnerRoutes(config, db, executor, docker, signIns))
   api.route('/runs', runRoutes(config, db, executor, live))
   api.route('/github', githubRoutes(db, github))
-  api.route('/projects', projectRoutes(db, github))
+  api.route('/projects/:key/files', fileRoutes(db, listings))
+  api.route('/projects', projectRoutes(db, github, docker))
   api.route('/work-items', workItemRoutes(config, db, intake))
   api.route('/attachments', attachmentRoutes(db, artifacts))
   api.route('/questions', questionRoutes(db, intake))

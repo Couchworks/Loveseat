@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "a919977e-6d95-48de-a116-56bbd48328d2",
+  "id": "6f1b5f3d-26af-4615-933c-53add7ca95cd",
   "prevId": "072f7cf6-83b4-43d0-8c01-67ce9a0a0376",
   "tables": {
     "attachments": {
@@ -335,14 +335,6 @@
           "autoincrement": false,
           "default": "'[]'"
         },
-        "public": {
-          "name": "public",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "text",
@@ -526,6 +518,66 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "private_files": {
+      "name": "private_files",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "path": {
+          "name": "path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "blob_sha": {
+          "name": "blob_sha",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "private_files_project_id_projects_id_fk": {
+          "name": "private_files_project_id_projects_id_fk",
+          "tableFrom": "private_files",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "private_files_project_id_path_pk": {
+          "columns": [
+            "project_id",
+            "path"
+          ],
+          "name": "private_files_project_id_path_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "projects": {
       "name": "projects",
       "columns": {
@@ -595,14 +647,6 @@
           "autoincrement": false,
           "default": "'build'"
         },
-        "private_attachments": {
-          "name": "private_attachments",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
         "next_item_number": {
           "name": "next_item_number",
           "type": "integer",
@@ -610,6 +654,56 @@
           "notNull": true,
           "autoincrement": false,
           "default": 1
+        },
+        "private_files": {
+          "name": "private_files",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "files_volume": {
+          "name": "files_volume",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "files_count": {
+          "name": "files_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "files_bytes": {
+          "name": "files_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "files_listed_at": {
+          "name": "files_listed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "files_listing_since": {
+          "name": "files_listing_since",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "files_list_problem": {
+          "name": "files_list_problem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "created_at": {
           "name": "created_at",

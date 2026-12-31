@@ -1,5 +1,6 @@
 import {
   capturesShowcaseInstructions,
+  filesTarget,
   phaseOfRun,
   type Agent,
   type Part,
@@ -53,6 +54,8 @@ export const branchOf = (workItemKey: string) => `loveseat/${workItemKey}`
 
 const pushingPhases: PhaseKey[] = ['implement', 'integrate']
 
+const privateFilesText = `This Project's private files are at \`${filesTarget}\` (\`$LOVESEAT_FILES\`), read-only and private to the Project. Never commit them, copy them into the repository's tracked files, upload them as attachments or put them in a Preview: read and run them where they are. The repository's own \`AGENTS.md\` says what is in there.`
+
 export function instructionsFor(phase: Phase, step: Step, project: Previews) {
   if (step === 'lead' && phase.leadInstructions) return phase.leadInstructions
   return phase.key === 'showcase' && project.previews === 'captures' ? capturesShowcaseInstructions : phase.instructions
@@ -67,7 +70,8 @@ function repositoryText(found: WorkItemWithProject, phase: Phase, part: Part | n
   const work = pushingPhases.includes(phase.key)
     ? `Work on ${branch} only: commit and push it.`
     : `Read it, but change, commit and push nothing: the ${phase.name} only reads the code.`
-  return `Loveseat cloned https://github.com/${project.repo}.git into your working directory, with ${checkedOut}. Git and \`gh\` reach GitHub with the token Sofa gave this Run. ${work}`
+  const cloned = `Loveseat cloned https://github.com/${project.repo}.git into your working directory, with ${checkedOut}. Git and \`gh\` reach GitHub with the token Sofa gave this Run. ${work}`
+  return project.privateFiles ? `${cloned}\n\n${privateFilesText}` : cloned
 }
 
 type BriefOf = { found: WorkItemWithProject; phaseRun: PhaseRunRow; agent: Agent; step: Step; part?: Part | null }

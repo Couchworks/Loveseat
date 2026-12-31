@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { SkillsResponse } from './flow/skills/skill.ts'
 import type {
   CreateProjectRequest,
+  DeleteProjectQuery,
   GitHubResponse,
   PersonasResponse,
   ProjectResponse,
@@ -59,7 +60,8 @@ export type ApiRoutes = {
   'POST /api/projects': Route<ProjectResponse, CreateProjectRequest>
   'GET /api/projects/:key': Route<ProjectResponse>
   'PATCH /api/projects/:key': Route<ProjectResponse, UpdateProjectRequest>
-  'DELETE /api/projects/:key': Route<OkResponse>
+  'DELETE /api/projects/:key': Route<OkResponse, never, DeleteProjectQuery>
+  'POST /api/projects/:key/files/refresh': Route<ProjectResponse>
   'GET /api/projects/:key/personas': Route<PersonasResponse>
   'GET /api/projects/:key/skills': Route<SkillsResponse>
   'GET /api/work-items': Route<WorkItemsResponse>

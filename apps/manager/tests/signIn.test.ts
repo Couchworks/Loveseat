@@ -38,9 +38,8 @@ it('fails a Run on a signed-out subscription Runner before it starts, says how t
     state: 'signed_in',
     expiresAt: '2027-01-02T00:00:00.000Z',
   })
-  expect(docker.started.at(-1)?.volume).toEqual({
-    name: runner.signInCommand!.split(' ')[5].split(':')[0],
-    target: '/claude',
-  })
+  expect(docker.started.at(-1)?.volumes).toEqual([
+    { name: runner.signInCommand!.split(' ')[5].split(':')[0], target: '/claude', readOnly: false },
+  ])
   expect(((await (await send('GET', '/api/inbox')).json()) as InboxResponse).runnersToSignIn).toEqual([])
 })
