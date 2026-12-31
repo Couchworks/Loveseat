@@ -39,7 +39,13 @@ export function FlowView({ project }: { project?: Project }) {
           </TableHeader>
           <TableBody>
             {defaultFlow.map((phase) => (
-              <FlowPhaseRow key={phase.key} phase={phase} models={models} runsOn={runnerOf(phase.key)} />
+              <FlowPhaseRow
+                key={phase.key}
+                phase={phase}
+                models={models}
+                runsOn={runnerOf(phase.key)}
+                previews={project?.previews}
+              />
             ))}
           </TableBody>
         </Table>

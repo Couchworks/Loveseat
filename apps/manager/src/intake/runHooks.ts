@@ -8,7 +8,7 @@ import { findRunRow, updateRun } from '../runs/store.ts'
 import { contributionOfRun } from '../workItems/contributions.ts'
 import { questionOfRun } from '../workItems/questions.ts'
 import { findWorkItem } from '../workItems/store.ts'
-import { branchOf } from './brief.ts'
+import { branchOf, browserShowcase } from './brief.ts'
 import { hashRunToken, newRunToken } from './runToken.ts'
 
 export const endedWithoutFinish = 'The Run ended without calling finish or ask.'
@@ -54,13 +54,14 @@ export function intakeRunHooks(context: FlowContext): RunHooks {
 
       const runToken = newRunToken()
       updateRun(db, run.id, { mcpTokenHash: hashRunToken(runToken) })
-      const showcase = run.phaseRunId !== null && findPhaseRun(db, run.phaseRunId)?.phase === 'showcase'
-      const previewAccess = showcase ? previewAccessOf(config) : null
+      const phase = run.phaseRunId !== null ? findPhaseRun(db, run.phaseRunId)?.phase : undefined
+      const browser = phase !== undefined && browserShowcase(phase, found.project)
+      const previewAccess = browser ? previewAccessOf(config) : null
       const env: Record<string, string> = {
         LOVESEAT_WORK_ITEM: found.item.key,
         LOVESEAT_MCP_URL: config.workerMcpUrl,
         LOVESEAT_RUN_TOKEN: runToken,
-        ...(showcase && browserEnv(config)),
+        ...(browser && browserEnv(config)),
         ...(previewAccess && { LOVESEAT_PREVIEW_ACCESS: JSON.stringify(previewAccess) }),
         // A new Part branch starts from the Work Item's branch when that is pushed, rather than from the main branch.
         ...(run.part !== null && { LOVESEAT_BASE_BRANCH: branchOf(found.item.key) }),

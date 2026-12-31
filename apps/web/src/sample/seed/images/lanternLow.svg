@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ffc857" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffc857" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" fill="#14202e"/>
+  <rect y="450" width="960" height="90" fill="#2e4057"/>
+  <circle cx="480" cy="360" r="90" fill="url(#glow)"/>
+  <circle cx="480" cy="360" r="36" fill="#c9973f"/>
+  <rect x="24" y="24" width="200" height="16" rx="8" fill="#2e4057"/>
+  <rect x="24" y="24" width="30" height="16" rx="8" fill="#e76f51"/>
+  <text x="480" y="510" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" fill="#cbd5e1">Sample screenshot · Oil running out</text>
+</svg>

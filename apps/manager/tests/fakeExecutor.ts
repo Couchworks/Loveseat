@@ -1,4 +1,4 @@
-import { playOf, type Play, type Shown } from '../../../worker/stub/play.mjs'
+import { playOf, showsCaptures, type Play, type Shown } from '../../../worker/stub/play.mjs'
 import { loadConfig } from '../src/config.ts'
 import { openDb } from '../src/db/index.ts'
 import type { RunRow } from '../src/db/schema.ts'
@@ -19,6 +19,7 @@ export const stubAgent =
     playOf(workItem, env, shown)
 
 const fieldOf = (text: string, name: string) => text.match(new RegExp(`\\*\\*${name}:\\*\\* (\\S+)`))?.[1] ?? null
+const servedAt = (text: string) => text.match(/\*\*(?:Public|Private) URL:\*\* (\S+)/)![1]
 
 /**
  * The flow engine with an executor that plays each queued Run at once, as the stub worker would by default.
@@ -48,14 +49,28 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
 
   const stub = stubAgent(stubEnv)
 
+  async function upload(run: RunRow, name: string, contentType: string, size: number) {
+    const url = servedAt(await intake.attachmentUploadUrl(run, name, contentType))
+    artifacts.files.set(url, { contentType, size })
+    return url
+  }
+
   /** What the stub's Showcase uploads, with the upload itself faked. */
   async function showcase(run: RunRow, workItem: string): Promise<Shown> {
+<<<<<<< HEAD
     const screenshots = []
     for (const name of ['check-1.png', 'check-2.png']) {
       const url = fieldOf(await intake.attachmentUploadUrl(run, name, 'image/png'), '(?:Public|Private) URL')!
       artifacts.files.set(url, { contentType: 'image/png', size: 16360 })
       screenshots.push(url)
+=======
+    if (showsCaptures(workItem)) {
+      const screenshots = [await upload(run, 'check-1.png', 'image/png', 16360)]
+      return { screenshots, videos: [await upload(run, 'check-1.mp4', 'video/mp4', 4190)], captures: true }
+>>>>>>> origin/loveseat/LOVE-26-plan-348-part-4
     }
+    const screenshots = []
+    for (const name of ['check-1.png', 'check-2.png']) screenshots.push(await upload(run, name, 'image/png', 16360))
     let preview = fieldOf(workItem, 'Preview')
     if (!preview && stubEnv.LOVESEAT_STUB_PREVIEW === '1')
       preview = fieldOf(await intake.previewUpload(run, 'site'), 'Preview')

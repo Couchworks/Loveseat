@@ -18,17 +18,19 @@ import { docs1 } from './seed/workItems/docs1'
 import { docs2 } from './seed/workItems/docs2'
 import { docs3 } from './seed/workItems/docs3'
 import { docs4 } from './seed/workItems/docs4'
+import { lantern1 } from './seed/workItems/lantern1'
 import type { SampleStore } from './types'
 
 /** A fresh sample, signed in; the Preview makes one per page load, so nothing a User does outlives a reload. */
 export function createSampleStore(): SampleStore {
   const config = sampleConfig()
   const runners = sampleRunners()
-  const [acme, docs] = sampleProjects()
+  const [acme, docs, lantern] = sampleProjects()
   const kit = createKit(runners, config)
   const workItems = [
     ...[acme1, acme2, acme3, acme4, acme5, acme6, acme7, acme8, acme9, acme10].map((make) => make(kit, acme)),
     ...[docs1, docs2, docs3, docs4].map((make) => make(kit, docs)),
+    lantern1(kit, lantern),
   ]
   standaloneRuns(kit, 16)
   const { runs, events, nextId, nextRunId } = kit.done(workItems)
@@ -37,7 +39,7 @@ export function createSampleStore(): SampleStore {
     user: sampleUser(),
     config,
     github: sampleGitHub(),
-    projects: [acme, docs],
+    projects: [acme, docs, lantern],
     runners,
     runs,
     workItems,

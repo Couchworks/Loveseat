@@ -1,12 +1,14 @@
-import type { ValidationGuide } from '@loveseat/shared'
+import { captureCount, type ValidationGuide } from '@loveseat/shared'
 import { CircleCheck, CircleDashed, CircleX } from 'lucide-react'
 import { Screenshot } from '@/components/Screenshot'
+import { Video } from '@/components/Video'
 import { checkResultLooks } from '@/lib/flowWords'
 import { PreviewLink } from './PreviewLink'
 
 const resultIcons = { pass: CircleCheck, fail: CircleX, not_checked: CircleDashed }
 
 export function ValidationGuideView({ guide }: { guide: ValidationGuide }) {
+  const captures = captureCount(guide)
   return (
     <div role="group" aria-label="Validation guide" className="flex flex-col gap-4">
       <p className="text-sm">
@@ -14,6 +16,8 @@ export function ValidationGuideView({ guide }: { guide: ValidationGuide }) {
           <>
             Shown in the Preview at <PreviewLink url={guide.preview} />
           </>
+        ) : captures ? (
+          <>Shown in captures: {captures}.</>
         ) : (
           <span className="text-muted-foreground">No Preview was seen: the checks come from the code alone.</span>
         )}
@@ -43,10 +47,13 @@ export function ValidationGuideView({ guide }: { guide: ValidationGuide }) {
                 {check.expected}
               </p>
               {check.note && <p className="text-muted-foreground border-l-2 pl-3 text-sm">{check.note}</p>}
-              {check.screenshot ? (
-                <Screenshot url={check.screenshot} name={name} />
+              {check.screenshot || check.video ? (
+                <div className="flex flex-wrap items-start gap-3">
+                  {check.screenshot && <Screenshot url={check.screenshot} name={name} />}
+                  {check.video && <Video url={check.video} name={name} />}
+                </div>
               ) : (
-                <p className="text-muted-foreground text-xs">No screenshot.</p>
+                <p className="text-muted-foreground text-xs">No screenshot or video.</p>
               )}
             </li>
           )

@@ -15,6 +15,7 @@ import { createContribution } from '../workItems/contributions.ts'
 import { updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
 import { FlowRefused, type FlowContext } from './context.ts'
 import { decideFindings, findingsOfPhaseRun, raiseFindings } from './findings.ts'
+import { guideMediaProblem, guideMediaUrls } from './guideMedia.ts'
 
 function refuseUntriaged(context: FlowContext, phaseRun: PhaseRunRow, decisions: TriageDecision[]) {
   const raised = findingsOfPhaseRun(context.db, phaseRun.id).map((finding) => finding.id)
@@ -67,11 +68,10 @@ export async function finish(
   const pullRequest = phase.key === 'implement' && isLead && outcome !== blocked ? fields.pullRequest : undefined
   refuseNullOverPullRequest(found, pullRequest)
 
-  const screenshots =
-    phase.key === 'showcase' && outcome !== blocked
-      ? (fields as ValidationGuide).checks.flatMap((check) => (check.screenshot ? [check.screenshot] : []))
-      : []
-  const files = await confirmAttachments(context, run, [...screenshots, ...attachmentUrls])
+  const guide = phase.key === 'showcase' && outcome !== blocked ? (fields as ValidationGuide) : null
+  const files = await confirmAttachments(context, run, [...(guide ? guideMediaUrls(guide) : []), ...attachmentUrls])
+  const mediaProblem = guide && guideMediaProblem(guide, files)
+  if (mediaProblem) throw new FlowRefused(mediaProblem)
 
   createContribution(context.db, run.id, summary, outcome, fields)
   recordAttachments(context.db, run.id, files)
