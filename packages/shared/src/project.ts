@@ -3,10 +3,12 @@ import { personaSchema } from './flow/personas/persona.ts'
 import { phaseKeys } from './flow/types.ts'
 
 /**
- * How Showcase gets a Preview: `build` builds the site and uploads it, unless the Project's CI deployed the head
- * commit; `ci` waits for the Project's CI only; `none` skips Showcase.
+ * How Showcase sees the change running: `build` builds the site and uploads it as a Preview, unless the Project's CI
+ * deployed the head commit; `ci` waits for the Project's CI only; `captures` runs the command the repository
+ * declares in `.loveseat/captures.json`, which makes screenshots and videos instead of a Preview; `none` skips
+ * Showcase.
  */
-export const projectPreviews = ['build', 'ci', 'none'] as const
+export const projectPreviews = ['build', 'ci', 'captures', 'none'] as const
 export const projectPreviewsSchema = z.enum(projectPreviews)
 export type ProjectPreviews = z.infer<typeof projectPreviewsSchema>
 
@@ -25,6 +27,8 @@ export const projectSchema = z.object({
   defaultRunnerId: z.number().int().nullable(),
   phaseRunners: phaseRunnersSchema,
   previews: projectPreviewsSchema,
+  /** Whether the files its Runs upload open only for signed-in Users, under a key the Worker never serves openly. */
+  privateAttachments: z.boolean(),
   createdAt: z.string(),
 })
 export type Project = z.infer<typeof projectSchema>
@@ -43,6 +47,8 @@ export const createProjectRequestSchema = z.object({
   defaultRunnerId: z.number().int().nullable(),
   phaseRunners: phaseRunnersSchema.default({}),
   previews: projectPreviewsSchema.default('build'),
+  // No default: left out, the manager picks it from the repo's visibility.
+  privateAttachments: z.boolean().optional(),
 })
 export type CreateProjectRequest = z.input<typeof createProjectRequestSchema>
 
@@ -53,6 +59,7 @@ export const updateProjectRequestSchema = z.object({
   defaultRunnerId: z.number().int().nullable().optional(),
   phaseRunners: phaseRunnersSchema.optional(),
   previews: projectPreviewsSchema.optional(),
+  privateAttachments: z.boolean().optional(),
 })
 export type UpdateProjectRequest = z.infer<typeof updateProjectRequestSchema>
 
@@ -80,11 +87,16 @@ export const installationSchema = z.object({
   repos: z.array(z.string()),
   /** The repos GitHub reports as archived: read-only, so no Project can be made on them. */
   archived: z.array(z.string()),
+  /** The repos GitHub reports as public; any other, or one not yet listed, counts as private. */
+  public: z.array(z.string()),
 })
 export type Installation = z.infer<typeof installationSchema>
 
-export const isArchived = (installation: Installation, repo: string) =>
-  installation.archived.some((archived) => archived.toLowerCase() === repo.toLowerCase())
+const includesRepo = (repos: string[], repo: string) => repos.some((each) => each.toLowerCase() === repo.toLowerCase())
+
+export const isArchived = (installation: Installation, repo: string) => includesRepo(installation.archived, repo)
+
+export const isKnownPublic = (installation: Installation, repo: string) => includesRepo(installation.public, repo)
 
 export const openRepos = (installation: Installation) =>
   installation.repos.filter((repo) => !isArchived(installation, repo))

@@ -49,13 +49,15 @@ export const validationCheckSchema = z
     expected: z.string().trim().min(1),
     /** The public URL of a screenshot uploaded with attachment_upload_url. */
     screenshot: z.url().nullable(),
+    /** The public URL of a video uploaded with attachment_upload_url; guides from before videos have none. */
+    video: z.url().nullable().default(null),
     result: checkResultSchema,
     note: z.string().trim().default(''),
   })
   .strict()
 export type ValidationCheck = z.infer<typeof validationCheckSchema>
 
-/** The Validation guide: what the Showcaser checked in the Preview, for the User who validates. */
+/** The Validation guide: what the Showcaser checked in the Preview or captures, for the User who validates. */
 export const showcaseFields = z
   .object({ preview: z.url().nullable(), checks: z.array(validationCheckSchema).min(1) })
   .strict()

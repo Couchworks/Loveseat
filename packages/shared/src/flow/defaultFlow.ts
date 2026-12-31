@@ -88,6 +88,7 @@ export const defaultFlow: Flow = [
           steps: ['Open /settings', 'Switch Theme to Dark'],
           expected: 'The page turns dark at once.',
           screenshot: 'https://artifacts.example.com/runs/12/dark-mode.png',
+          video: null,
           result: 'pass',
           note: '',
         },
