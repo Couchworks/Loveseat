@@ -48,6 +48,7 @@ export function containerSpecOf(
       ...prepared.mounts,
     ],
     network: config.workerNetwork,
+    memory: config.workerMemory,
     // Docker Desktop knows host.docker.internal; Linux needs it mapped to the host's gateway.
     extraHosts: config.workerNetwork ? [] : ['host.docker.internal:host-gateway'],
   }

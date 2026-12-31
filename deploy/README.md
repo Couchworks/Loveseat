@@ -75,6 +75,8 @@ Leave `DEV_LOGIN` empty: the manager refuses to start with it in production. Com
 
 Compose publishes the manager on `127.0.0.1:3000`. Change it with `BIND_ADDRESS` and `HOST_PORT` in `deploy/.env`; bind to `0.0.0.0` only if the proxy reaches this host over the network, and firewall the port then.
 
+Set `WORKER_MEMORY`, e.g. `4g`, to cap the memory of each Run's container. Without it, one heavy Run can use up the host's memory and take Docker down with it. Runs may run side by side, so leave room for as many as your Runners' concurrency allows, plus the manager and Docker.
+
 `SECRET_KEY` encrypts Runner API keys in the database; keep it, since a new key makes the stored ones unreadable. `DOCKER_GID` lets the manager, which runs as `node`, use the Docker socket.
 
 ## 3. Build the worker images
