@@ -2,6 +2,7 @@ import type { Project } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { CheckboxField } from '@/components/CheckboxField'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/Button'
 import {
@@ -15,6 +16,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/Dialog'
 import { api } from '@/lib/api'
+import { countOf, sizeOf } from '@/lib/format'
 import { projectWorkItemsQuery } from '@/lib/workItemQueries'
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
@@ -30,9 +32,15 @@ export function DeleteProjectDialog({
 }) {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
+  const [deleteFiles, setDeleteFiles] = useState(false)
+  const { files } = project
   const workItemCount = useQuery({ ...projectWorkItemsQuery(project.key), enabled: open }).data?.workItems.length
   const deleting = useMutation({
-    mutationFn: () => api('DELETE /api/projects/:key', { params: { key: project.key } }),
+    mutationFn: () =>
+      api('DELETE /api/projects/:key', {
+        params: { key: project.key },
+        query: deleteFiles ? { deleteFiles: '1' } : undefined,
+      }),
     onSuccess: async () => {
       setOpen(false)
       await onDeleted?.()
@@ -52,7 +60,10 @@ export function DeleteProjectDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) deleting.reset()
+        if (next) {
+          deleting.reset()
+          setDeleteFiles(false)
+        }
         setOpen(next)
       }}
     >
@@ -81,16 +92,45 @@ export function DeleteProjectDialog({
               its {workItemCount === undefined ? 'Work Items' : plural(workItemCount, 'Work Item')}, with their
               Questions and Contributions
             </li>
+            {files && (
+              <li>
+                the private files volume <code className="text-xs">{files.volume}</code> on the Loveseat host
+                {files.list && files.list.count > 0 && (
+                  <>
+                    {' '}
+                    ({countOf(files.list.count)} {files.list.count === 1 ? 'file' : 'files'},{' '}
+                    {sizeOf(files.list.totalBytes)})
+                  </>
+                )}
+              </li>
+            )}
           </ul>
           <p className="text-muted-foreground">
             Its Runs stay on the Runs page, with their transcripts. Nothing changes on GitHub: the issues, comments and
             branches in {project.repo} stay.
           </p>
         </div>
+        {files && (
+          <CheckboxField
+            id={`delete-${project.key}-files`}
+            label={
+              <>
+                Also delete the private files in <code className="text-xs">{files.volume}</code>
+              </>
+            }
+            checked={deleteFiles}
+            onCheckedChange={setDeleteFiles}
+            hint="They may be the only copy on this host."
+          />
+        )}
         <Problem error={deleting.error} />
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Keep it</DialogClose>
-          <Button variant="destructive" disabled={deleting.isPending} onClick={() => deleting.mutate()}>
+          <Button
+            variant="destructive"
+            disabled={deleting.isPending || (files !== null && !deleteFiles)}
+            onClick={() => deleting.mutate()}
+          >
             Delete {project.key}
           </Button>
         </DialogFooter>

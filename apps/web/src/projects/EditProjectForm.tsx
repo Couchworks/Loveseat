@@ -1,6 +1,7 @@
 import { projectPreviews, type Project, type ProjectPreviews } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { CheckboxField } from '@/components/CheckboxField'
 import { Dropdown } from '@/components/Dropdown'
 import { Field } from '@/components/Field'
 import { Problem } from '@/components/Problem'
@@ -11,6 +12,7 @@ import { projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
 import { vendorNames } from '@/lib/vendors'
 import { PhaseRunnersFields } from './PhaseRunnersFields'
+import { PrivateFilesHint } from './PrivateFilesHint'
 
 const noRunner = 'none'
 
@@ -22,6 +24,8 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
   const [runnerId, setRunnerId] = useState(String(project.defaultRunnerId ?? noRunner))
   const [previews, setPreviews] = useState(project.previews)
   const [phaseRunners, setPhaseRunners] = useState(project.phaseRunners)
+  const [privateFiles, setPrivateFiles] = useState(project.privateFiles)
+  const volume = project.files?.volume
 
   const saving = useMutation({
     mutationFn: () =>
@@ -33,6 +37,8 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
           defaultRunnerId: runnerId === noRunner ? null : Number(runnerId),
           phaseRunners,
           previews,
+          // Sent only when changed: switching on asks Docker for the volume, which needn't hold up other edits.
+          privateFiles: privateFiles === project.privateFiles ? undefined : privateFiles,
         },
       }),
     onSuccess: async () => {
@@ -84,6 +90,28 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
           onValueChange={(value) => setPreviews(value as ProjectPreviews)}
         />
       </Field>
+      <CheckboxField
+        id="edit-project-private-files"
+        label="Private files"
+        checked={privateFiles}
+        onCheckedChange={setPrivateFiles}
+        hint={
+          <>
+            <PrivateFilesHint />
+            {volume && project.privateFiles && !privateFiles && (
+              <p className="text-foreground">
+                The volume <code>{volume}</code> and its files stay on the host; turn this on again to use them, or
+                delete the Project to remove them.
+              </p>
+            )}
+            {volume && !project.privateFiles && privateFiles && (
+              <p className="text-foreground">
+                Runs get the files in <code>{volume}</code> again.
+              </p>
+            )}
+          </>
+        }
+      />
       <Problem error={saving.error} />
       <Button type="submit" disabled={saving.isPending} className="self-end">
         Save

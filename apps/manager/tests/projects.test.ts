@@ -8,6 +8,8 @@ import {
 } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { contributions, questions } from '../src/db/schema.ts'
+import { startListing } from '../src/privateFiles/store.ts'
+import { findProjectByKey } from '../src/projects/store.ts'
 import { connectAgent, deliver, labeled, setUpProject } from './agent.ts'
 import { fakeDocker, fixtureLines } from './fakeDocker.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
@@ -127,4 +129,86 @@ it("lists a Project's skills", async () => {
     repositoryRead: true,
   })
   expect((await send('GET', '/api/projects/NOPE/skills')).status).toBe(404)
+})
+
+it('makes a labelled volume when private files are turned on, keeps it when they are off, and reuses it', async () => {
+  const docker = fakeDocker()
+  const { app } = testApp({}, docker.client, fakeGitHub().client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  const edit = async (body: object) =>
+    ((await (await send('PATCH', '/api/projects/WEB', body)).json()) as ProjectResponse).project
+
+  const on = await edit({ privateFiles: true })
+  const volume = on.files!.volume
+  expect(volume).toMatch(/^loveseat-files-[0-9a-f]{8}$/)
+  expect(docker.volumes.get(volume)).toEqual({ 'loveseat.project': 'WEB' })
+  expect(on).toMatchObject({ privateFiles: true, files: { list: null, listing: false } })
+  expect(on.files!.addCommand).toContain(`-v ${volume}:/files alpine`)
+
+  expect(await edit({ privateFiles: false })).toMatchObject({ privateFiles: false, files: { volume } })
+  expect(docker.removedVolumes).toEqual([])
+  expect(await edit({ privateFiles: true })).toMatchObject({ privateFiles: true, files: { volume } })
+  expect(docker.volumes.size).toBe(1)
+
+  const created = await send('POST', '/api/projects', {
+    key: 'ART',
+    name: 'Art',
+    repo: 'octo-org/web',
+    defaultRunnerId: null,
+    privateFiles: true,
+  })
+  const { project: art } = (await created.json()) as ProjectResponse
+  expect(art.privateFiles).toBe(true)
+  expect(art.files!.volume).not.toBe(volume)
+  expect(docker.volumes.get(art.files!.volume)).toEqual({ 'loveseat.project': 'ART' })
+})
+
+it('keeps private files off when Docker cannot make their volume', async () => {
+  const { app } = testApp({}, fakeDocker(undefined, { failVolumeCreate: 'no space left' }).client, fakeGitHub().client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+
+  const edited = await send('PATCH', '/api/projects/WEB', { privateFiles: true, name: 'Site' })
+  expect(edited.status).toBe(502)
+  expect(await edited.json()).toEqual({ error: "Couldn't create the private files volume: no space left" })
+  const { project } = (await (await send('GET', '/api/projects/WEB')).json()) as ProjectResponse
+  expect(project).toMatchObject({ name: 'Website', privateFiles: false, files: null })
+})
+
+it('deletes a Project’s private files only once the delete is confirmed, even when Docker fails to', async () => {
+  for (const failVolumeRemove of [undefined, 'volume is in use']) {
+    const docker = fakeDocker(undefined, { failVolumeRemove })
+    const { app } = testApp({}, docker.client, fakeGitHub().client)
+    const { send } = await signIn(app)
+    await setUpProject(app, send)
+    const edited = await send('PATCH', '/api/projects/WEB', { privateFiles: true })
+    const volume = ((await edited.json()) as ProjectResponse).project.files!.volume
+
+    const refused = await send('DELETE', '/api/projects/WEB')
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toEqual({
+      error: `Project WEB has private files in \`${volume}\`. Confirm deleting them.`,
+    })
+    expect((await send('DELETE', '/api/projects/WEB?deleteFiles=1')).status).toBe(200)
+
+    expect((await send('GET', '/api/projects/WEB')).status).toBe(404)
+    expect(docker.removedVolumes).toEqual(failVolumeRemove ? [] : [volume])
+  }
+})
+
+it('refuses to delete a Project while its private files are being listed', async () => {
+  const docker = fakeDocker()
+  const { app, db } = testApp({}, docker.client, fakeGitHub().client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  await send('PATCH', '/api/projects/WEB', { privateFiles: true })
+  startListing(db, findProjectByKey(db, 'WEB')!.id)
+
+  const refused = await send('DELETE', '/api/projects/WEB?deleteFiles=1')
+  expect(refused.status).toBe(409)
+  expect(await refused.json()).toEqual({
+    error: 'Project WEB is listing its private files. Wait for it to finish, then delete it.',
+  })
+  expect(docker.removedVolumes).toEqual([])
 })

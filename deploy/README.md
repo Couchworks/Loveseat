@@ -197,6 +197,38 @@ Showcase's headless browser can't sign in, so give it a service token:
 
 Showcase Runs, and no other Phase, get the token. Their browser adds it to requests for preview hosts only, so the sites a preview loads fonts or scripts from never see it, and it is redacted from transcripts. Access gives service tokens no cookie, which is why the token itself has to go to the Run. Give it nothing but the Service Auth policy on the previews application. A preview deployed by the Project's CI is not behind this Access application and needs nothing.
 
+## 8. Private files (optional)
+
+Some repositories can't hold everything their Runs need, such as exported art or test recordings that must never be in Git. Tick **Private files** when you create or edit the Project. Loveseat then makes a Docker volume with a random name, such as `loveseat-files-3f9c2a1b`, labelled `loveseat.project=<KEY>`. Every Work Item Run of the Project mounts it read-only at `/files`, with `LOVESEAT_FILES=/files` set, on Claude Code and Codex Runners alike. Runs started by hand don't get it. Say in the repository's own `AGENTS.md` what is in there; the brief tells the Agent where the files are and never to commit, attach or preview them.
+
+Fill the volume from the machine that holds the files, in their folder. The Project page shows both commands with the Project's volume name:
+
+```sh
+# Add or replace files
+COPYFILE_DISABLE=1 tar -cf - . | ssh <host> 'docker run -i --rm -v loveseat-files-<suffix>:/files alpine sh -c "tar -xf - -C /files && chmod -R a+rX /files"'
+
+# Replace everything: empties the volume first
+COPYFILE_DISABLE=1 tar -cf - . | ssh <host> 'docker run -i --rm -v loveseat-files-<suffix>:/files alpine sh -c "find /files -mindepth 1 -delete && tar -xf - -C /files && chmod -R a+rX /files"'
+```
+
+`<host>` is the Loveseat host's SSH name, for a user who may run `docker` there. `COPYFILE_DISABLE=1` stops macOS `tar` adding `._*` files and does nothing to GNU `tar`. The `chmod` matters: Runs read as the `worker` user, not root.
+
+If the volume has gone from Docker when a Run starts, the Run fails before any container starts and names the volume. Untick and tick **Private files** to make a new one, fill it, then Retry.
+
+Unticking **Private files** stops mounting the volume but keeps it and its files; ticking it again brings them back. Deleting the Project asks you to confirm, then removes the volume too. To find volumes left on the host:
+
+```sh
+docker volume ls --filter label=loveseat.project
+```
+
+### The exact-copy check
+
+When Implement or Integrate finishes, and again before Accept merges, Loveseat compares every commit on the Work Item's branch, and at Implement on each Part's branch, with the Git blob hashes of the files in the volume. Files that are empty, or also on the default branch, don't count. A match fails the Phase, or refuses Accept, and names each file. The branch is already on GitHub by then: delete it there, with any pull request from it, then run Implement again. If GitHub can't be read, the Phase fails too, and Retry checks again.
+
+Hashing gigabytes takes a while, so Loveseat lists the volume's files once and keeps the list. Press **Refresh file list** on the Project page after every fill; until you do, branches are compared with the old list. The first check lists them if there is no list yet.
+
+Be clear about what this does. An Agent has a push token and internet access, so nothing here stops one that means to leak the files. The check catches the likely failure, an exact copy committed by accident. It doesn't catch changed copies (a converted picture, a cut recording), screenshots, Git LFS pointers, or attachments and Previews, which go straight to the artifacts Worker.
+
 ## Update
 
 ```sh

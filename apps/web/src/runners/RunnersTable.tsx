@@ -1,10 +1,10 @@
 import type { Runner } from '@loveseat/shared'
+import { Command } from '@/components/Command'
 import { VendorBadge } from '@/components/VendorBadge'
 import { Badge } from '@/components/ui/Badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { momentOf } from '@/lib/format'
 import { DeleteRunnerButton } from './DeleteRunnerButton'
-import { SignInCommand } from './SignInCommand'
 import { SignInState } from './SignInState'
 
 const authLabels: Record<Runner['authKind'], string> = { api_key: 'API key', subscription: 'Subscription' }
@@ -37,7 +37,7 @@ export function RunnersTable({ runners }: { runners: Runner[] }) {
                       <span className="text-muted-foreground text-xs font-normal">
                         Sign it in once on the Docker host:
                       </span>
-                      <SignInCommand command={runner.signInCommand} />
+                      <Command command={runner.signInCommand} copyLabel="Copy the sign-in command" />
                       {runner.vendor === 'codex' && (
                         <span className="text-muted-foreground text-xs font-normal whitespace-normal">
                           It signs in with a device code: turn device codes on in ChatGPT&apos;s security settings

@@ -35,7 +35,7 @@ export function InboxItemView({ item }: { item: InboxItem }) {
             <span className="font-mono">{workItem.key}</span> · {workItem.title}
           </Link>
         </h2>
-        {item.kind !== 'question' && workItem.waitReason && <p className="text-sm">{workItem.waitReason}</p>}
+        {item.kind !== 'question' && workItem.waitReason && <Markdown>{workItem.waitReason}</Markdown>}
       </div>
       {item.question && (
         <>

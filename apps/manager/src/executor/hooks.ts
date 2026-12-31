@@ -1,7 +1,9 @@
 import type { Config } from '../config.ts'
 import type { RunRow } from '../db/schema.ts'
+import type { VolumeMount } from './docker.ts'
 
-export type PreparedRun = { env: Record<string, string>; secrets: string[] }
+/** `mounts` are mounted beside the Runner's sign-in volume. */
+export type PreparedRun = { env: Record<string, string>; secrets: string[]; mounts: VolumeMount[] }
 
 export type ProjectDockerfile = { projectKey: string; text: string }
 
@@ -19,8 +21,8 @@ export const adHocHooks = (config: Config): RunHooks => ({
   projectDockerfile: async () => null,
   prepare: async (): Promise<PreparedRun> =>
     config.githubToken
-      ? { env: { GH_TOKEN: config.githubToken }, secrets: [config.githubToken] }
-      : { env: {}, secrets: [] },
+      ? { env: { GH_TOKEN: config.githubToken }, secrets: [config.githubToken], mounts: [] }
+      : { env: {}, secrets: [], mounts: [] },
   problemWith: () => null,
   ended: async () => {},
 })

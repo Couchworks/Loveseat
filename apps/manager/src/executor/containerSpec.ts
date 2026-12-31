@@ -3,6 +3,7 @@ import type { Config } from '../config.ts'
 import type { RunnerRow, RunRow } from '../db/schema.ts'
 import { homeOf } from '../runners/volume.ts'
 import type { ContainerSpec } from './docker.ts'
+import type { PreparedRun } from './hooks.ts'
 
 export const runLabel = 'loveseat.run'
 
@@ -22,12 +23,12 @@ export function containerSpecOf(
   runner: RunnerRow,
   image: string,
   forwardToken: string | null,
-  runEnv: Record<string, string>,
+  prepared: Pick<PreparedRun, 'env' | 'mounts'>,
   config: Config,
 ): ContainerSpec {
   const env: Record<string, string> = {
     ...config.workerEnv,
-    ...runEnv,
+    ...prepared.env,
     LOVESEAT_RUN_ID: String(run.id),
     LOVESEAT_VENDOR: runner.vendor,
     LOVESEAT_REPO: run.repo,
@@ -42,7 +43,10 @@ export function containerSpecOf(
     image,
     env,
     labels: { [runLabel]: String(run.id) },
-    volume: runner.volumeName ? { name: runner.volumeName, target: homeOf[runner.vendor] } : null,
+    volumes: [
+      ...(runner.volumeName ? [{ name: runner.volumeName, target: homeOf[runner.vendor], readOnly: false }] : []),
+      ...prepared.mounts,
+    ],
     network: config.workerNetwork,
     // Docker Desktop knows host.docker.internal; Linux needs it mapped to the host's gateway.
     extraHosts: config.workerNetwork ? [] : ['host.docker.internal:host-gateway'],

@@ -13,6 +13,7 @@ import { EditProjectDialog } from '@/projects/EditProjectDialog'
 import { FlowView } from '@/projects/FlowView'
 import { NoWorkItemsYet } from '@/projects/NoWorkItemsYet'
 import { PersonasView } from '@/projects/PersonasView'
+import { PrivateFilesView } from '@/projects/PrivateFilesView'
 import { SkillsView } from '@/projects/SkillsView'
 import { Page } from '@/shell/Page'
 import { WorkItemsTable } from '@/workItems/WorkItemsTable'
@@ -57,6 +58,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
             label <Badge variant="outline">{project.label}</Badge>
           </span>
           <span>Previews: {projectPreviewsNames[project.previews]}</span>
+          {project.privateFiles && <Badge variant="outline">Private files</Badge>}
         </div>
       )}
       {workItems.isPending && <Loading />}
@@ -66,6 +68,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
         <WorkItemsTable workItems={workItems.data.workItems} showProject={false} />
       )}
       <FlowView project={project} />
+      {project && <PrivateFilesView project={project} />}
       {project && <PersonasView projectKey={project.key} repo={project.repo} />}
       {project && <SkillsView projectKey={project.key} repo={project.repo} />}
     </Page>

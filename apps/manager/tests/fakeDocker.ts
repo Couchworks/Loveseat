@@ -18,12 +18,19 @@ export type BuildScript = { output?: string[]; error?: string; user?: string; ho
 
 const lastUserOf = (dockerfile: string) => [...dockerfile.matchAll(/^USER\s+(\S+)/gm)].at(-1)?.[1] ?? 'root'
 
+/** `failVolumeCreate` and `failVolumeRemove` are Docker's error for creating or removing any volume. */
+type Options = { build?: (build: ImageBuild) => BuildScript; failVolumeCreate?: string; failVolumeRemove?: string }
+
 export function fakeDocker(
   script: (spec: ContainerSpec) => Script = () => ({ lines: fixtureLines }),
-  { build = () => ({}) }: { build?: (build: ImageBuild) => BuildScript } = {},
+  { build = () => ({}), failVolumeCreate, failVolumeRemove }: Options = {},
 ) {
   const started: ContainerSpec[] = []
+  /** The names of the containers removed. */
+  const removed: string[] = []
   const removedVolumes: string[] = []
+  /** Volumes made with `createVolume`, with their labels; unlike Docker, starting a container makes none. */
+  const volumes = new Map<string, Record<string, string>>()
   /** Images by tag or ID. Any other name, but a project image's, is a worker image with the ID `sha256:<name>`. */
   const images = new Map<string, ImageFacts>()
   const builds: ImageBuild[] = []
@@ -45,12 +52,24 @@ export function fakeDocker(
           killed = true
           onKill()
         },
-        remove: async () => {},
+        remove: async () => {
+          removed.push(spec.name)
+        },
       }
     },
     remove: async () => {},
     removeVolume: async (name) => {
+      if (failVolumeRemove) throw new Error(failVolumeRemove)
+      volumes.delete(name)
       removedVolumes.push(name)
+    },
+    createVolume: async (name, labels) => {
+      if (failVolumeCreate) throw new Error(failVolumeCreate)
+      volumes.set(name, volumes.get(name) ?? labels)
+    },
+    inspectVolume: async (name) => {
+      const labels = volumes.get(name)
+      return labels ? { labels } : null
     },
     inspectImage: async (name) =>
       images.get(name) ??
@@ -72,5 +91,5 @@ export function fakeDocker(
       return { id }
     },
   }
-  return { client, started, removedVolumes, images, builds }
+  return { client, started, removed, removedVolumes, volumes, images, builds }
 }

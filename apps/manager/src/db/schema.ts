@@ -145,8 +145,31 @@ export const projects = sqliteTable('projects', {
   phaseRunners: text('phase_runners', { mode: 'json' }).$type<PhaseRunners>().notNull().default({}),
   previews: text('previews').$type<ProjectPreviews>().notNull().default('build'),
   nextItemNumber: integer('next_item_number').notNull().default(1),
+  privateFiles: integer('private_files', { mode: 'boolean' }).notNull().default(false),
+  /** Kept when private files are turned off, so turning them on again brings the same files back. */
+  filesVolume: text('files_volume'),
+  filesCount: integer('files_count'),
+  filesBytes: integer('files_bytes'),
+  filesListedAt: text('files_listed_at'),
+  /** Set while the volume's files are being listed. */
+  filesListingSince: text('files_listing_since'),
+  filesListProblem: text('files_list_problem'),
   createdAt: text('created_at').notNull().$defaultFn(now),
 })
+
+/** The files in a Project's private files volume as last listed, by their Git blob hash. */
+export const privateFiles = sqliteTable(
+  'private_files',
+  {
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    size: integer('size').notNull(),
+    blobSha: text('blob_sha').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.path] })],
+)
 
 export const workItems = sqliteTable(
   'work_items',

@@ -15,6 +15,8 @@ export const projectQuery = (key: string) =>
   queryOptions({
     queryKey: ['projects', key],
     queryFn: () => api('GET /api/projects/:key', { params: { key } }),
+    // Listing a volume of several GB takes minutes, so the refresh answers at once and the page polls.
+    refetchInterval: (query) => (query.state.data?.project.files?.listing ? 3000 : false),
   })
 
 // The manager reads the repository's Personas from GitHub each time.

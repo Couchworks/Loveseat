@@ -1,9 +1,11 @@
+export type VolumeMount = { name: string; target: string; readOnly: boolean }
+
 export type ContainerSpec = {
   name: string
   image: string
   env: Record<string, string>
   labels: Record<string, string>
-  volume: { name: string; target: string } | null
+  volumes: VolumeMount[]
   network: string | null
   extraHosts: string[]
   /** Runs this instead of a Run, as the entrypoint allows: a sign-in check. */
@@ -24,7 +26,11 @@ export type WorkerContainer = {
 export type DockerClient = {
   start(spec: ContainerSpec): Promise<WorkerContainer>
   remove(containerId: string): Promise<void>
+  /** Does nothing when there is no such volume; throws while a container still uses it. */
   removeVolume(name: string): Promise<void>
+  createVolume(name: string, labels: Record<string, string>): Promise<void>
+  /** Null when there is no such volume. */
+  inspectVolume(name: string): Promise<{ labels: Record<string, string> } | null>
   /** Null when there is no such image. */
   inspectImage(name: string): Promise<ImageFacts | null>
   /** Throws ImageBuildFailed with Docker's error and the build's last lines. */

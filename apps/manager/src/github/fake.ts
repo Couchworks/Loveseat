@@ -1,5 +1,6 @@
 import type { Installation } from '@loveseat/shared'
-import type { GitHubClient, IssueLink, IssueRef, RepoRef } from './client.ts'
+import { createHash } from 'node:crypto'
+import type { BranchCommits, GitHubClient, IssueLink, IssueRef, RepoRef, TreeEntry } from './client.ts'
 
 export type FakeComment = IssueRef & { id: number; body: string }
 export type FakeMerge = RepoRef & { number: number; title: string }
@@ -20,7 +21,38 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
   const blockers = new Map<string, IssueLink[] | Error>()
   /** Issues listed here, by `<repo>#<number>`, are closed; every other issue is open. */
   const closedIssues = new Set<string>()
+  /** Branches by `<repo>:<branch>`: an Error is thrown when read, and a missing key is no branch. */
+  const branches = new Map<string, BranchCommits | Error>()
+  /** Git trees by SHA, as listed without `recursive`. */
+  const trees = new Map<string, TreeEntry[]>()
+  /** Trees whose recursive listing stops at their own entries, as GitHub's does when it is too large. */
+  const truncatedTrees = new Set<string>()
+  const reads = { branchCommits: 0, tree: 0 }
   let nextId = 1000
+
+  /** Stores the tree of the files, given by path and blob SHA, and its subtrees; returns its SHA. */
+  function putTree(files: Record<string, string>): string {
+    const entries: TreeEntry[] = []
+    const folders = new Map<string, Record<string, string>>()
+    for (const [path, sha] of Object.entries(files)) {
+      const [name, ...rest] = path.split('/')
+      if (rest.length === 0) entries.push({ path: name, type: 'blob', sha })
+      else folders.set(name, { ...folders.get(name), [rest.join('/')]: sha })
+    }
+    for (const [name, inside] of folders) entries.push({ path: name, type: 'tree', sha: putTree(inside) })
+    const sha = createHash('sha1').update(JSON.stringify(entries)).digest('hex')
+    trees.set(sha, entries)
+    return sha
+  }
+
+  function listTree(sha: string, prefix = ''): TreeEntry[] {
+    const entries = trees.get(sha)
+    if (!entries) throw new Error(`no tree ${sha}`)
+    return entries.flatMap((entry) => {
+      const path = prefix + entry.path
+      return entry.type === 'tree' ? [{ ...entry, path }, ...listTree(entry.sha, `${path}/`)] : [{ ...entry, path }]
+    })
+  }
 
   const client: GitHubClient = {
     openBlockers: async ({ repo, issueNumber }) => {
@@ -84,6 +116,34 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
       })
       return [...new Set(names)]
     },
+    branchCommits: async ({ repo }, branch) => {
+      reads.branchCommits++
+      const commits = branches.get(`${repo}:${branch}`) ?? null
+      if (commits instanceof Error) throw commits
+      return commits
+    },
+    tree: async (_repo, sha, recursive) => {
+      reads.tree++
+      const entries = trees.get(sha)
+      if (!entries) throw new Error(`no tree ${sha}`)
+      if (!recursive) return { entries, truncated: false }
+      return truncatedTrees.has(sha) ? { entries, truncated: true } : { entries: listTree(sha), truncated: false }
+    },
   }
-  return { client, comments, merges, mergeableStates, headShas, readers, files, blockers, closedIssues }
+  return {
+    client,
+    comments,
+    merges,
+    mergeableStates,
+    headShas,
+    readers,
+    files,
+    blockers,
+    closedIssues,
+    branches,
+    trees,
+    truncatedTrees,
+    reads,
+    putTree,
+  }
 }

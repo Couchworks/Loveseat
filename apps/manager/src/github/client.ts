@@ -11,6 +11,15 @@ export type FolderFile = { name: string; text: string | null }
 
 export type IssueLink = { repo: string; number: number }
 
+/** `commits` are the branch's commits that aren't on the default branch, oldest first, with their trees. */
+export type BranchCommits = { commits: { sha: string; tree: string }[]; defaultTree: string }
+
+/** `type` is `commit` for a submodule. */
+export type TreeEntry = { path: string; type: 'blob' | 'tree' | 'commit'; sha: string }
+
+/** `truncated` when GitHub cut a recursive listing short. */
+export type GitTree = { entries: TreeEntry[]; truncated: boolean }
+
 export type GitHubClient = {
   /** The issues the issue is marked "blocked by" that are still open. Throws when GitHub can't say. */
   openBlockers(issue: IssueRef): Promise<IssueLink[]>
@@ -31,4 +40,8 @@ export type GitHubClient = {
   defaultBranchFolder(repo: RepoRef, path: string): Promise<FolderFile[]>
   /** The names of the folders right in the folder on the default branch; none when there is no such folder. */
   defaultBranchSubfolders(repo: RepoRef, path: string): Promise<string[]>
+  /** Null when there is no such branch. */
+  branchCommits(repo: RepoRef, branch: string): Promise<BranchCommits | null>
+  /** With `recursive`, every entry below the tree, as far as GitHub lists them. */
+  tree(repo: RepoRef, sha: string, recursive: boolean): Promise<GitTree>
 }
