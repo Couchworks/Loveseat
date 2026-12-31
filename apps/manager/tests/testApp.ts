@@ -1,4 +1,5 @@
 import { createApp } from '../src/app.ts'
+import type { ArtifactsClient } from '../src/artifacts/client.ts'
 import { loadConfig } from '../src/config.ts'
 import { openDb } from '../src/db/index.ts'
 import type { DockerClient } from '../src/executor/docker.ts'
@@ -12,6 +13,7 @@ export function testApp(
   env: NodeJS.ProcessEnv = {},
   docker: DockerClient = fakeDocker().client,
   github: GitHubClient | null = null,
+  artifacts?: ArtifactsClient,
 ) {
   const config = loadConfig({
     NODE_ENV: 'test',
@@ -24,7 +26,7 @@ export function testApp(
     ...env,
   })
   const db = openDb(':memory:')
-  const services = createServices(config, db, docker, github)
+  const services = createServices(config, db, docker, github, artifacts)
   return { db, config, services, executor: services.executor, app: createApp(config, db, services) }
 }
 
