@@ -16,7 +16,7 @@ export const tools = {
   finish:
     'ends this Run with your Contribution in Markdown, an outcome and the fields your Phase asks for; call it once, last, and stop',
   attachment_upload_url:
-    'gives a signed URL to upload one file of this Run, such as a screenshot, with `curl`, and the public URL it is then served at, which you name in finish',
+    'gives a signed URL to upload one file of this Run, such as a screenshot, with `curl`, and the URL it is then served at, which you name in finish',
   preview_upload:
     "gives the `loveseat-upload` command that publishes a built static site as the Work Item's Preview, and the Preview's URL",
 } as const

@@ -52,7 +52,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
   async function showcase(run: RunRow, workItem: string): Promise<Shown> {
     const screenshots = []
     for (const name of ['check-1.png', 'check-2.png']) {
-      const url = fieldOf(await intake.attachmentUploadUrl(run, name, 'image/png'), 'Public URL')!
+      const url = fieldOf(await intake.attachmentUploadUrl(run, name, 'image/png'), '(?:Public|Private) URL')!
       artifacts.files.set(url, { contentType: 'image/png', size: 16360 })
       screenshots.push(url)
     }
@@ -101,7 +101,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
         labels: labels.map((name) => ({ name })),
       }),
     found: () => findWorkItemByKey(db, 'WEB-1')!,
-    details: () => workItemDetails(db, findWorkItemByKey(db, 'WEB-1')!.item.id),
+    details: () => workItemDetails(db, config, findWorkItemByKey(db, 'WEB-1')!.item.id),
     queued: () => runsWithStatus(db, 'queued'),
     playRun,
     play,
