@@ -1,8 +1,15 @@
 import { expect, it } from 'vitest'
 import { combineChecks, needing, type CheckRunFacts } from './commitChecks.ts'
 
-const run = (id: number, name: string, conclusion: string | null, status = 'completed'): CheckRunFacts => ({
+const run = (
+  id: number,
+  name: string,
+  conclusion: string | null,
+  status = 'completed',
+  suiteId = 1,
+): CheckRunFacts => ({
   id,
+  suiteId,
   name,
   status,
   conclusion,
@@ -20,6 +27,11 @@ it('passes on success, neutral and skipped check runs when there are no statuses
 it('counts only the latest run of a re-run check', () => {
   expect(combineChecks([run(5, 'test', 'success'), run(2, 'test', 'failure')], [])).toMatchObject({ state: 'passed' })
   expect(combineChecks([run(5, 'test', 'failure'), run(2, 'test', 'success')], [])).toMatchObject({ state: 'failed' })
+})
+
+it('fails on a failed check of one suite when another suite has a passing check of the same name', () => {
+  const runs = [run(2, 'build', 'failure', 'completed', 1), run(5, 'build', 'success', 'completed', 2)]
+  expect(combineChecks(runs, [])).toEqual({ state: 'failed', pending: [], failed: ['build'] })
 })
 
 it('names unfinished check runs and pending statuses as pending', () => {
@@ -50,4 +62,12 @@ it('names the App permission to grant when GitHub answers 403', async () => {
   await expect(needing('Checks', () => Promise.reject(forbidden))).rejects.toThrow(
     'the GitHub App may not read them. Grant it Checks: read-only, and accept the new permission on the installation.',
   )
+})
+
+it('keeps GitHub’s message when a 403 is a rate limit', async () => {
+  const limited = Object.assign(new Error('API rate limit exceeded for installation ID 1.'), {
+    status: 403,
+    response: { headers: { 'x-ratelimit-remaining': '0' } },
+  })
+  await expect(needing('Checks', () => Promise.reject(limited))).rejects.toBe(limited)
 })

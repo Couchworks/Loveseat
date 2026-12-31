@@ -166,12 +166,24 @@ it('refuses Accept when the checks cannot be read', async () => {
   expectStillWaiting(flow)
 })
 
-it('merges the commit whose checks it read', async () => {
+it('merges only the commit whose checks it read', async () => {
   const flow = await waitingToAccept()
   flow.github.headShas.set(12, 'abc123')
   flow.github.checks.set('abc123', { state: 'passed', pending: [], failed: [] })
+  const readChecks = flow.github.client.commitChecks
+  flow.github.client.commitChecks = async (...args) => {
+    const checks = await readChecks(...args)
+    flow.github.headShas.set(12, 'def456')
+    return checks
+  }
 
+  await expect(flow.intake.accept(flow.found(), 'octo')).rejects.toThrow(
+    'GitHub did not merge octo-org/web#12: Head branch was modified.',
+  )
+  expectStillWaiting(flow)
+
+  flow.github.client.commitChecks = readChecks
+  flow.github.checks.set('def456', { state: 'passed', pending: [], failed: [] })
   await flow.intake.accept(flow.found(), 'octo')
-
-  expect(flow.github.merges).toMatchObject([{ number: 12, sha: 'abc123' }])
+  expect(flow.github.merges).toMatchObject([{ number: 12, sha: 'def456' }])
 })

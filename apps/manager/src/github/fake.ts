@@ -90,6 +90,9 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
       headSha: headShas.get(number) ?? `head-of-${number}`,
     }),
     squashMerge: async (ref, number, title, sha) => {
+      if (sha !== (headShas.get(number) ?? `head-of-${number}`)) {
+        throw new Error('Head branch was modified. Review and try the merge again.')
+      }
       merges.push({ ...ref, number, title, sha })
       log(`squash-merged ${ref.repo}#${number}: ${title}`)
     },

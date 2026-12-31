@@ -152,8 +152,9 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
             page,
           })
           return {
-            data: data.check_runs.map(({ id, name, status, conclusion }) => ({
+            data: data.check_runs.map(({ id, check_suite, name, status, conclusion }) => ({
               id: Number(id),
+              suiteId: Number(check_suite?.id ?? 0),
               name,
               status,
               conclusion,
