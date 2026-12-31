@@ -19,6 +19,8 @@ const project = (key: string, repo: string): Project => ({
   defaultRunnerId: null,
   phaseRunners: {},
   previews: 'build',
+  privateFiles: false,
+  files: null,
   createdAt: '2026-12-01T00:00:00Z',
 })
 

@@ -19,6 +19,7 @@ export const projectHandlers: Pick<
   | 'GET /api/projects/:key'
   | 'PATCH /api/projects/:key'
   | 'DELETE /api/projects/:key'
+  | 'POST /api/projects/:key/files/refresh'
   | 'GET /api/projects/:key/work-items'
   | 'GET /api/projects/:key/personas'
   | 'GET /api/projects/:key/skills'
@@ -45,6 +46,8 @@ export const projectHandlers: Pick<
       defaultRunnerId: body.defaultRunnerId,
       phaseRunners,
       previews: body.previews ?? 'build',
+      privateFiles: false,
+      files: null,
       createdAt: now(),
     }
     store.projects.push(project)
@@ -75,6 +78,7 @@ export const projectHandlers: Pick<
     }
     return { ok: true }
   },
+  'POST /api/projects/:key/files/refresh': (store, { params }) => ({ project: projectOf(store, params.key) }),
   'GET /api/projects/:key/work-items': (store, { params }) => {
     const project = projectOf(store, params.key)
     const workItems = store.workItems.filter((sample) => sample.workItem.projectKey === project.key)
