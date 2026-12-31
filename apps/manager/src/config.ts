@@ -11,6 +11,16 @@ const flag = z
 // Both CLIs take these words; an empty value leaves the CLI's own default.
 const effort = z.enum(['', 'low', 'medium', 'high', 'xhigh', 'max'])
 
+const bytesPerUnit = { m: 1024 ** 2, g: 1024 ** 3 }
+
+const memorySize = z
+  .string()
+  .regex(/^([1-9]\d*[mg])?$/i, 'Use a whole number of megabytes or gigabytes, such as 512m or 4g')
+  .default('')
+  .transform((value) =>
+    value ? parseInt(value, 10) * bytesPerUnit[value.slice(-1).toLowerCase() as keyof typeof bytesPerUnit] : null,
+  )
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -61,6 +71,7 @@ const envSchema = z
     FORWARD_OPENAI_URL: z.url().default('https://api.openai.com'),
     WORKER_MCP_URL: z.union([z.literal(''), z.url()]).default(''),
     WORKER_NETWORK: z.string().default(''),
+    WORKER_MEMORY: memorySize,
     GITHUB_TOKEN: z.string().default(''),
     SECRET_KEY: z.string().default(''),
     ARTIFACTS_URL: z.union([z.literal(''), z.url()]).default(''),
@@ -124,6 +135,8 @@ export type Config = {
   forwardTo: Record<Vendor, string>
   workerMcpUrl: string
   workerNetwork: string | null
+  /** The most memory a Run's container may use, in bytes; null sets no limit. */
+  workerMemory: number | null
   githubToken: string | null
   secretKey: string
   workerEnv: Record<string, string>
@@ -202,6 +215,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     workerMcpUrl: e.WORKER_MCP_URL || `http://host.docker.internal:${e.PORT}/mcp`,
     workerNetwork: e.WORKER_NETWORK || null,
+    workerMemory: e.WORKER_MEMORY,
     githubToken: e.GITHUB_TOKEN || null,
     secretKey: e.SECRET_KEY || devSecretKey,
     workerEnv: e.WORKER_ENV,

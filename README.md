@@ -123,6 +123,7 @@ To try the Flow without GitHub at all, set `FAKE_GITHUB=octocat/Hello-World`: th
 | `GITHUB_TOKEN`             | empty                                   | Optional PAT for ad-hoc Runs; Work Item Runs get an installation token for their repo.                              |
 | `WORKER_MCP_URL`           | `http://host.docker.internal:$PORT/mcp` | Where worker containers reach the MCP server. Compose uses `http://manager:3000/mcp`.                               |
 | `WORKER_NETWORK`           | empty                                   | Docker network for worker containers; compose sets `loveseat`.                                                      |
+| `WORKER_MEMORY`            | empty                                   | The most memory each Run's container may use, e.g. `512m` or `4g`; empty means no limit.                            |
 | `SECRET_KEY`               | dev-only value                          | Encrypts Runner API keys (AES-256-GCM). Required in production.                                                     |
 | `WORKER_ENV`               | empty                                   | Extra `KEY=VALUE,...` env for every worker container, e.g. `LOVESEAT_STUB_DELAY=20`.                                |
 | `MODEL_CLAUDE_EASY`        | `$MODEL_EASY`, else `haiku`             | Claude Code's model for Agents of Level easy (the Triager).                                                         |

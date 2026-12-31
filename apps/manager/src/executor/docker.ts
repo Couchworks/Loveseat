@@ -8,6 +8,8 @@ export type ContainerSpec = {
   volumes: VolumeMount[]
   network: string | null
   extraHosts: string[]
+  /** In bytes, with no swap on top; without it, the container has no memory limit. */
+  memory?: number | null
   /** Runs this instead of a Run, as the entrypoint allows: a sign-in check. */
   command?: string[]
 }

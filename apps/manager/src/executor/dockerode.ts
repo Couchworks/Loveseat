@@ -44,6 +44,7 @@ export function dockerodeClient(docker = new Docker()): DockerClient {
           Binds: spec.volumes.map(({ name, target, readOnly }) => `${name}:${target}${readOnly ? ':ro' : ''}`),
           ExtraHosts: spec.extraHosts,
           ...(spec.network && { NetworkMode: spec.network }),
+          ...(spec.memory && { Memory: spec.memory, MemorySwap: spec.memory }),
         },
       })
       // Attach before starting, so no early output is missed.

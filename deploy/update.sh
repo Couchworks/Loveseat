@@ -27,6 +27,7 @@ main() {
   refuse_while_running
   docker compose up -d --wait
   docker image prune -f
+  docker builder prune -af --filter until=168h
   echo "Loveseat now runs $(git log -1 --format='%h %s')"
 }
 
