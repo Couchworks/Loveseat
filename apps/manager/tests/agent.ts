@@ -164,6 +164,7 @@ export async function setUpProject(
     repo,
     label: 'loveseat',
     defaultRunnerId: created.id,
+    privateAttachments: false,
   })
   if (project.status !== 201) throw new Error(`Project not created: ${await project.text()}`)
   return { runnerId: created.id }

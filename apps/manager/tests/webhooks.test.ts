@@ -195,24 +195,27 @@ it("records a successful deployment of a Work Item's branch by the Project's CI 
   })
 })
 
-it('keeps the archived flags of repos that stay installed, as webhooks never say', async () => {
+it('keeps the archived and public flags of repos that stay installed, as webhooks never say', async () => {
   const { app, db } = testApp()
   saveInstallation(db, {
     id: 42,
     account: 'octo-org',
     repos: ['octo-org/a', 'octo-org/b', 'octo-org/web'],
     archived: ['octo-org/a', 'octo-org/b'],
+    public: ['octo-org/b', 'octo-org/web'],
   })
 
   await deliver(app, 'installation_repositories', installationRepositories(['octo-org/new'], ['octo-org/b']))
   expect(listInstallations(db)).toMatchObject([
-    { repos: ['octo-org/a', 'octo-org/new', 'octo-org/web'], archived: ['octo-org/a'] },
+    { repos: ['octo-org/a', 'octo-org/new', 'octo-org/web'], archived: ['octo-org/a'], public: ['octo-org/web'] },
   ])
 
   const accepted = { ...installed(), action: 'new_permissions_accepted' }
   accepted.repositories = [{ id: 2, name: 'a', full_name: 'octo-org/a', private: false }, ...accepted.repositories]
   await deliver(app, 'installation', accepted)
-  expect(listInstallations(db)).toMatchObject([{ repos: ['octo-org/a', 'octo-org/web'], archived: ['octo-org/a'] }])
+  expect(listInstallations(db)).toMatchObject([
+    { repos: ['octo-org/a', 'octo-org/web'], archived: ['octo-org/a'], public: ['octo-org/web'] },
+  ])
 })
 
 it('starts a held Work Item once its blockers close, whoever closes them, or are unlinked', async () => {

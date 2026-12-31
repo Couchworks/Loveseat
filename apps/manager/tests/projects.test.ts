@@ -62,7 +62,7 @@ it('deletes a Project with its Work Items once no Run is active, and keeps the R
 
 it('refuses a Project on a repo GitHub reports archived, until it is unarchived', async () => {
   const installations = [
-    { id: 42, account: 'octo-org', repos: ['octo-org/old', 'octo-org/web'], archived: ['octo-org/old'] },
+    { id: 42, account: 'octo-org', repos: ['octo-org/old', 'octo-org/web'], archived: ['octo-org/old'], public: [] },
   ]
   const { app } = testApp({}, fakeDocker().client, fakeGitHub(installations).client)
   const { send } = await signIn(app)
@@ -78,6 +78,36 @@ it('refuses a Project on a repo GitHub reports archived, until it is unarchived'
   installations[0].archived = []
   await send('POST', '/api/github/refresh')
   expect((await create()).status).toBe(201)
+})
+
+it('makes attachments private unless GitHub reports the repo public, and lets the User choose', async () => {
+  const installations = [
+    {
+      id: 42,
+      account: 'octo-org',
+      repos: ['octo-org/open', 'octo-org/secret'],
+      archived: [],
+      public: ['octo-org/open'],
+    },
+  ]
+  const { app } = testApp({}, fakeDocker().client, fakeGitHub(installations).client)
+  const { send } = await signIn(app)
+  await send('POST', '/api/github/refresh')
+  const create = async (key: string, repo: string, chosen: { privateAttachments?: boolean } = {}) => {
+    const created = await send('POST', '/api/projects', { key, name: key, repo, defaultRunnerId: null, ...chosen })
+    return ((await created.json()) as ProjectResponse).project.privateAttachments
+  }
+
+  expect(await create('OPEN', 'Octo-Org/Open')).toBe(false)
+  expect(await create('SECRET', 'octo-org/secret')).toBe(true)
+  expect(await create('SHOWN', 'octo-org/secret', { privateAttachments: false })).toBe(false)
+  expect(await create('HIDDEN', 'octo-org/open', { privateAttachments: true })).toBe(true)
+
+  const edited = await send('PATCH', '/api/projects/OPEN', { privateAttachments: true, previews: 'captures' })
+  expect(((await edited.json()) as ProjectResponse).project).toMatchObject({
+    privateAttachments: true,
+    previews: 'captures',
+  })
 })
 
 it("lists a Project's Personas and invalid files, and the Built-in ones alone when GitHub is down", async () => {

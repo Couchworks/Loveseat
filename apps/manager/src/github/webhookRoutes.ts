@@ -5,7 +5,7 @@ import type { Intake } from '../intake/intake.ts'
 import type { GitHubClient } from './client.ts'
 import { createInOrder } from './inOrder.ts'
 import { linkOf } from './issueLinks.ts'
-import { changeRepos, deleteInstallation, knownArchived, saveInstallation } from './installations.ts'
+import { changeRepos, deleteInstallation, knownArchived, knownPublic, saveInstallation } from './installations.ts'
 import { writeAccess } from './writeAccess.ts'
 
 const accountOf = (account: unknown) =>
@@ -113,6 +113,7 @@ export function webhookRoutes(secret: string, db: Db, intake: Intake, github: Gi
         account: accountOf(payload.installation.account),
         repos,
         archived: knownArchived(db, id, repos),
+        public: knownPublic(db, id, repos),
       })
     },
   )

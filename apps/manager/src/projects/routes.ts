@@ -2,6 +2,7 @@ import {
   builtInPersonas,
   createProjectRequestSchema,
   isArchived,
+  isKnownPublic,
   updateProjectRequestSchema,
   type OkResponse,
   type PersonasResponse,
@@ -52,7 +53,9 @@ export function projectRoutes(db: Db, github: GitHubClient | null) {
       return c.json({ error: 'No such Runner.' }, 400)
     }
     const repo = installation.repos.find((known) => known.toLowerCase() === request.repo.toLowerCase())!
-    const project = createProject(db, { ...request, repo, installationId: installation.id })
+    // A repo not known to be public may be private, and a private one's pictures must not be public by default.
+    const privateAttachments = request.privateAttachments ?? !isKnownPublic(installation, repo)
+    const project = createProject(db, { ...request, repo, installationId: installation.id, privateAttachments })
     return c.json<ProjectResponse>({ project: toProject(project) }, 201)
   })
 

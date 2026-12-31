@@ -13,6 +13,7 @@ export const toProject = (row: ProjectRow): Project => ({
   defaultRunnerId: row.defaultRunnerId,
   phaseRunners: row.phaseRunners,
   previews: row.previews,
+  privateAttachments: row.privateAttachments,
   createdAt: row.createdAt,
 })
 
@@ -30,15 +31,20 @@ export const projectsOfRepo = (db: Db, repo: string) =>
     .where(sql`lower(${projects.repo}) = ${repo.toLowerCase()}`)
     .all()
 
-export type NewProject = Omit<ProjectRow, 'id' | 'nextItemNumber' | 'createdAt' | 'previews' | 'phaseRunners'> &
-  Partial<Pick<ProjectRow, 'previews' | 'phaseRunners'>>
+export type NewProject = Omit<
+  ProjectRow,
+  'id' | 'nextItemNumber' | 'createdAt' | 'previews' | 'phaseRunners' | 'privateAttachments'
+> &
+  Partial<Pick<ProjectRow, 'previews' | 'phaseRunners' | 'privateAttachments'>>
 
 export const createProject = (db: Db, project: NewProject) => db.insert(projects).values(project).returning().get()
 
 export const updateProject = (
   db: Db,
   id: number,
-  fields: Partial<Pick<ProjectRow, 'name' | 'label' | 'defaultRunnerId' | 'phaseRunners' | 'previews'>>,
+  fields: Partial<
+    Pick<ProjectRow, 'name' | 'label' | 'defaultRunnerId' | 'phaseRunners' | 'previews' | 'privateAttachments'>
+  >,
 ) => db.update(projects).set(fields).where(eq(projects.id, id)).returning().get()
 
 /** Drops a deleted Runner from every Project's Runners per Phase, so those Phases go back to the default. */
