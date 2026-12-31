@@ -3,6 +3,7 @@ import type { CheckResult, PartStatus, PhaseRunStatus, ProjectPreviews, WorkItem
 type Variant = 'default' | 'secondary' | 'destructive' | 'outline'
 
 export const statusLooks: Record<WorkItemStatus, { label: string; variant: Variant }> = {
+  waiting_blocker: { label: 'Blocked by an issue', variant: 'outline' },
   running: { label: 'Running', variant: 'default' },
   waiting_question: { label: 'Waiting on an answer', variant: 'destructive' },
   waiting_gate: { label: 'Waiting for approval', variant: 'destructive' },

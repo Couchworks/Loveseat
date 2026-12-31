@@ -13,6 +13,7 @@ import { acme6 } from './seed/workItems/acme6'
 import { acme7 } from './seed/workItems/acme7'
 import { acme8 } from './seed/workItems/acme8'
 import { acme9 } from './seed/workItems/acme9'
+import { acme10 } from './seed/workItems/acme10'
 import { docs1 } from './seed/workItems/docs1'
 import { docs2 } from './seed/workItems/docs2'
 import { docs3 } from './seed/workItems/docs3'
@@ -26,7 +27,7 @@ export function createSampleStore(): SampleStore {
   const [acme, docs] = sampleProjects()
   const kit = createKit(runners, config)
   const workItems = [
-    ...[acme1, acme2, acme3, acme4, acme5, acme6, acme7, acme8, acme9].map((make) => make(kit, acme)),
+    ...[acme1, acme2, acme3, acme4, acme5, acme6, acme7, acme8, acme9, acme10].map((make) => make(kit, acme)),
     ...[docs1, docs2, docs3, docs4].map((make) => make(kit, docs)),
   ]
   standaloneRuns(kit, 16)
