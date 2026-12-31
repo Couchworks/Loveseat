@@ -20,7 +20,7 @@ export function EditProjectDialog({ project }: { project: Project }) {
         <Pencil data-icon="inline-start" />
         Edit
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit {project.key}</DialogTitle>
           <DialogDescription>

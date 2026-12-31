@@ -1,13 +1,23 @@
-import { isArchived, type Project } from '@loveseat/shared'
+import { filesCommandsOf, isArchived, type Project, type ProjectFiles } from '@loveseat/shared'
 import { samplePersonas } from '../seed/personas'
 import { sampleSkills } from '../seed/skills'
-import { found, SampleProblem } from '../problem'
+import { found, refused, SampleProblem } from '../problem'
 import { now } from '../time'
 import type { SampleHandlers, SampleStore } from '../types'
 import { byNewestUpdate } from './workItems'
 
 export const projectOf = (store: SampleStore, key: string) =>
   found(store.projects.find((project) => project.key === key))
+
+// The manager asks Docker for a new volume, or reuses the one it remembers.
+const filesFor = (project: Pick<Project, 'files'>): ProjectFiles => {
+  if (project.files) return project.files
+  const volume = `loveseat-files-${Math.random().toString(16).slice(2, 10).padEnd(8, '0')}`
+  return { volume, ...filesCommandsOf(volume), list: null, listing: false, listProblem: null }
+}
+
+// Listing takes minutes on the host; the sample takes a few seconds, so the page's polling shows.
+const listingMs = 3000
 
 const unknownRunnerIn = (store: SampleStore, ids: (number | null | undefined)[]) =>
   ids.some((id) => typeof id === 'number' && !store.runners.some((runner) => runner.id === id))
@@ -46,8 +56,8 @@ export const projectHandlers: Pick<
       defaultRunnerId: body.defaultRunnerId,
       phaseRunners,
       previews: body.previews ?? 'build',
-      privateFiles: false,
-      files: null,
+      privateFiles: body.privateFiles ?? false,
+      files: body.privateFiles ? filesFor({ files: null }) : null,
       createdAt: now(),
     }
     store.projects.push(project)
@@ -61,11 +71,15 @@ export const projectHandlers: Pick<
     }
     const changes = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined))
     Object.assign(project, changes)
+    if (body.privateFiles) project.files = filesFor(project)
     return { project }
   },
   // Unlike the manager, it deletes a Project with active Runs too: the sample's Runs never end on their own.
-  'DELETE /api/projects/:key': (store, { params }) => {
+  'DELETE /api/projects/:key': (store, { params, query }) => {
     const project = projectOf(store, params.key)
+    if (project.files && query?.deleteFiles !== '1') {
+      throw refused(`Project ${project.key} has private files in \`${project.files.volume}\`. Confirm deleting them.`)
+    }
     store.projects = store.projects.filter((one) => one !== project)
     const removed = new Set(
       store.workItems
@@ -78,7 +92,18 @@ export const projectHandlers: Pick<
     }
     return { ok: true }
   },
-  'POST /api/projects/:key/files/refresh': (store, { params }) => ({ project: projectOf(store, params.key) }),
+  'POST /api/projects/:key/files/refresh': (store, { params }) => {
+    const project = projectOf(store, params.key)
+    const files = project.files
+    if (!project.privateFiles || !files) throw new SampleProblem(400, `Project ${project.key} has no private files.`)
+    files.listing = true
+    setTimeout(() => {
+      files.listing = false
+      files.listProblem = null
+      files.list = { count: files.list?.count ?? 0, totalBytes: files.list?.totalBytes ?? 0, listedAt: now() }
+    }, listingMs)
+    return { project }
+  },
   'GET /api/projects/:key/work-items': (store, { params }) => {
     const project = projectOf(store, params.key)
     const workItems = store.workItems.filter((sample) => sample.workItem.projectKey === project.key)
