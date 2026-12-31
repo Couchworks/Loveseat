@@ -1,5 +1,5 @@
 import { App } from '@octokit/app'
-import type { GitHubClient } from './client.ts'
+import type { GitHubClient, TreeEntry } from './client.ts'
 import { linkOf } from './issueLinks.ts'
 
 // GitHub computes mergeability in the background, so a fresh pull request says `unknown` for a moment.
@@ -190,6 +190,47 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
       return (repository.object?.entries ?? []).flatMap(({ name, object }) =>
         object?.__typename === 'Tree' ? [name] : [],
       )
+    },
+
+    async branchCommits({ installationId, repo }, branch) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      const { data: repository } = await octokit.request('GET /repos/{owner}/{repo}', split(repo))
+      const compare = (page: number) =>
+        octokit.request('GET /repos/{owner}/{repo}/compare/{basehead}', {
+          ...split(repo),
+          basehead: `${repository.default_branch}...${branch}`,
+          per_page: pageSize,
+          page,
+        })
+      type Compared = Awaited<ReturnType<typeof compare>>['data']
+      const treesOf = (data: Compared) =>
+        data.commits.map((commit) => ({ sha: commit.sha, tree: commit.commit.tree.sha }))
+      try {
+        const { data: first } = await compare(1)
+        const commits = treesOf(first)
+        for (let page = 2; commits.length < first.total_commits; page++) {
+          const { data } = await compare(page)
+          if (data.commits.length === 0) break
+          commits.push(...treesOf(data))
+        }
+        return { commits, defaultTree: first.base_commit.commit.tree.sha }
+      } catch (error) {
+        if ((error as { status?: number }).status === 404) return null
+        throw error
+      }
+    },
+
+    async tree({ installationId, repo }, sha, recursive) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      const { data } = await octokit.request('GET /repos/{owner}/{repo}/git/trees/{tree_sha}', {
+        ...split(repo),
+        tree_sha: sha,
+        ...(recursive && { recursive: '1' }),
+      })
+      const entries = data.tree.flatMap(({ path, type, sha }): TreeEntry[] =>
+        path && sha && (type === 'blob' || type === 'tree' || type === 'commit') ? [{ path, type, sha }] : [],
+      )
+      return { entries, truncated: data.truncated }
     },
   }
 }
