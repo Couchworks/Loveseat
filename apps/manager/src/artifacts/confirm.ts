@@ -1,7 +1,7 @@
 import type { RunRow } from '../db/schema.ts'
 import { FlowRefused, type FlowContext } from '../flow/context.ts'
 import type { NewAttachment } from './attachments.ts'
-import { attachmentNameProblem } from './uploads.ts'
+import { attachmentKey, attachmentNameProblem } from './uploads.ts'
 
 /** Checks that each URL is a file this Run uploaded to the Worker, and what the Worker holds there. */
 export async function confirmAttachments(context: FlowContext, run: RunRow, urls: string[]): Promise<NewAttachment[]> {
@@ -11,10 +11,11 @@ export async function confirmAttachments(context: FlowContext, run: RunRow, urls
   if (!config || !context.artifacts) {
     throw new FlowRefused('Loveseat has no artifacts Worker: finish again without screenshots or attachments.')
   }
-  const prefix = `${config.url}/runs/${run.id}/`
+  const prefixes = [false, true].map((isPrivate) => `${config.url}/${attachmentKey(run.id, '', isPrivate)}`)
   const files: NewAttachment[] = []
   for (const url of unique) {
-    const name = url.startsWith(prefix) ? url.slice(prefix.length) : ''
+    const prefix = prefixes.find((candidate) => url.startsWith(candidate))
+    const name = prefix ? url.slice(prefix.length) : ''
     if (!name || attachmentNameProblem(name)) {
       throw new FlowRefused(`${url} is no file of this Run: take its URL from attachment_upload_url.`)
     }

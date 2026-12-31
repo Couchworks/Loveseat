@@ -6,6 +6,7 @@ import {
 } from '@loveseat/shared'
 import { Hono, type Context } from 'hono'
 import type { AuthEnv } from '../auth/requireUser.ts'
+import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import { FlowRefused } from '../flow/context.ts'
 import type { Intake } from '../intake/intake.ts'
@@ -13,7 +14,7 @@ import { jsonBody } from '../validation.ts'
 import { workItemDetails } from './details.ts'
 import { findWorkItemByKey, listWorkItems, toWorkItem, type WorkItemWithProject } from './store.ts'
 
-export function workItemRoutes(db: Db, intake: Intake) {
+export function workItemRoutes(config: Config, db: Db, intake: Intake) {
   const routes = new Hono<AuthEnv>()
   const notFound = { error: 'not found' } as const
 
@@ -21,7 +22,7 @@ export function workItemRoutes(db: Db, intake: Intake) {
 
   routes.get('/:key', (c) => {
     const found = findWorkItemByKey(db, c.req.param('key'))
-    return found ? c.json<WorkItemResponse>(workItemDetails(db, found.item.id)) : c.json(notFound, 404)
+    return found ? c.json<WorkItemResponse>(workItemDetails(db, config, found.item.id)) : c.json(notFound, 404)
   })
 
   /** Runs a User's decision on the Work Item and answers with the Work Item as it stands after. */
@@ -34,7 +35,7 @@ export function workItemRoutes(db: Db, intake: Intake) {
       if (error instanceof FlowRefused) return c.json({ error: error.message }, 409)
       throw error
     }
-    return c.json<WorkItemResponse>(workItemDetails(db, found.item.id))
+    return c.json<WorkItemResponse>(workItemDetails(db, config, found.item.id))
   }
 
   routes.post('/:key/approve', (c) => decide(c, (found) => intake.approve(found, c.var.user.login)))

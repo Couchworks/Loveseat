@@ -1,7 +1,8 @@
-import { previewHost, previewPrefix, signUploadToken, type UploadGrant } from '@loveseat/shared'
+import { previewHost, previewPrefix, signReadToken, signUploadToken, type UploadGrant } from '@loveseat/shared'
 import type { ArtifactsConfig } from '../config.ts'
 
 const tokenLifetimeSeconds = 60 * 60
+const readTokenLifetimeSeconds = 5 * 60
 const megabytes = 1024 * 1024
 
 export const attachmentMaxBytes = 20 * megabytes
@@ -43,10 +44,17 @@ export const previewContentTypes = [
 
 const expiry = (now: number) => Math.floor(now / 1000) + tokenLifetimeSeconds
 
-export const attachmentKey = (runId: number, name: string) => `runs/${runId}/${name}`
+export const attachmentKey = (runId: number, name: string, isPrivate = false) =>
+  `${isPrivate ? 'private/' : ''}runs/${runId}/${name}`
 
-export const attachmentUrl = (artifacts: ArtifactsConfig, runId: number, name: string) =>
-  `${artifacts.url}/${attachmentKey(runId, name)}`
+/** Whether a stored attachment URL names a private file, which the Worker serves only with a read token. */
+export function isPrivateAttachmentUrl(url: string) {
+  try {
+    return new URL(url).pathname.startsWith('/private/')
+  } catch {
+    return false
+  }
+}
 
 /** Why a name can't be an attachment's: it must be one plain file name. */
 export function attachmentNameProblem(name: string) {
@@ -59,15 +67,22 @@ export async function mintToken(artifacts: ArtifactsConfig, grant: Omit<UploadGr
   return signUploadToken(artifacts.signingSecret, { ...grant, expiresAt: expiry(now) })
 }
 
-/** A PUT URL for one attachment of a Run, as worker containers reach the Worker, and its public URL. */
+/** A token that lets the manager read one private file for a few minutes. */
+export async function mintReadToken(artifacts: ArtifactsConfig, key: string, now = Date.now()) {
+  const expiresAt = Math.floor(now / 1000) + readTokenLifetimeSeconds
+  return signReadToken(artifacts.signingSecret, { purpose: 'read', key, expiresAt })
+}
+
+/** A PUT URL for one attachment of a Run, as worker containers reach the Worker, and the URL Loveseat keeps for it. */
 export async function attachmentUpload(
   artifacts: ArtifactsConfig,
   runId: number,
   name: string,
   contentType: string,
+  isPrivate = false,
   now = Date.now(),
 ) {
-  const key = attachmentKey(runId, name)
+  const key = attachmentKey(runId, name, isPrivate)
   const token = await mintToken(
     artifacts,
     { key, prefix: false, maxBytes: attachmentMaxBytes, contentTypes: [contentType] },
@@ -75,7 +90,7 @@ export async function attachmentUpload(
   )
   return {
     uploadUrl: `${artifacts.workerUrl}/upload/${key}?token=${token}`,
-    publicUrl: attachmentUrl(artifacts, runId, name),
+    url: `${artifacts.url}/${key}`,
   }
 }
 
@@ -108,3 +123,7 @@ export async function previewUpload(
     previewUrl: previewUrlOf(artifacts, artifacts.previewHostSuffix, projectKey, branch),
   }
 }
+
+/** Matches the Worker's URLs in Markdown, only those under `path` when given. */
+export const artifactUrlPattern = (artifactsUrl: string, path = '') =>
+  new RegExp(`${artifactsUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/${path}[^\\s)\\]>"'<]+`, 'g')

@@ -39,6 +39,7 @@ export type OkResponse = { ok: true }
 type Route<Response, Body = never, Query = never> = { response: Response; body: Body; query: Query }
 
 // `GET /api/runs/:id/events` is a Server-Sent Events stream of `RunStreamMessage`s, so it is not listed.
+// Nor is `GET /api/attachments/:id/content`: it serves a private attachment's bytes, which `<img>` and `<video>` open.
 export type ApiRoutes = {
   'GET /api/me': Route<MeResponse>
   'GET /api/config': Route<ConfigResponse>

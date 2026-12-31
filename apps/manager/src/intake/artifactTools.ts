@@ -12,24 +12,33 @@ const artifactsOf = (context: FlowContext) => {
   return context.config.artifacts
 }
 
-/** A signed PUT URL for one file of this Run, and the public URL it is served at once uploaded. */
+const servedText = {
+  public: (url: string) => `**Public URL:** ${url}
+
+Once uploaded, the public URL shows it to anyone, GitHub comments included. Name it in finish (a check's \`screenshot\` or \`video\`, or \`attachments\`) so Loveseat keeps it with your Contribution.`,
+  private: (url: string) => `**Private URL:** ${url}
+
+Once uploaded, only Users signed in to Loveseat can open it, and you can't. Name it in finish (a check's \`screenshot\` or \`video\`, or \`attachments\`) so Loveseat keeps it with your Contribution. Never put it in the pull request, the issue, a commit or anywhere public.`,
+}
+
+/** A signed PUT URL for one file of this Run, and the URL it is served at once uploaded. */
 export async function attachmentUploadUrl(context: FlowContext, run: RunRow, name: string, contentType: string) {
   const artifacts = artifactsOf(context)
+  // Fixed when the URL is made: turning the setting on later doesn't move what was uploaded before.
+  const isPrivate = flowOf(context, run).found.project.privateAttachments
   const type = mediaType(contentType)
   const problem = attachmentNameProblem(name)
   if (problem) throw new FlowRefused(problem)
   if (!attachmentContentTypes.includes(type)) {
     throw new FlowRefused(`Attach one of ${attachmentContentTypes.join(', ')}.`)
   }
-  const { uploadUrl, publicUrl } = await attachmentUpload(artifacts, run.id, name, type)
+  const { uploadUrl, url } = await attachmentUpload(artifacts, run.id, name, type, isPrivate)
   return `Upload ${name} within the hour with:
 
 curl -fsS -X PUT -H 'content-type: ${type}' --data-binary @${name} '${uploadUrl}'
 
 **Upload URL:** ${uploadUrl}
-**Public URL:** ${publicUrl}
-
-Once uploaded, the public URL shows it to anyone, GitHub comments included. Name it in finish (a check's \`screenshot\`, or \`attachments\`) so Loveseat keeps it with your Contribution.`
+${servedText[isPrivate ? 'private' : 'public'](url)}`
 }
 
 /** A token for the Work Item's preview site and the command that uploads a built folder with it. */
