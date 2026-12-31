@@ -2,6 +2,7 @@ import {
   builtInPersonas,
   createProjectRequestSchema,
   isArchived,
+  isKnownPublic,
   updateProjectRequestSchema,
   type OkResponse,
   type PersonasResponse,
@@ -57,6 +58,8 @@ export function projectRoutes(db: Db, github: GitHubClient | null, docker: Docke
       return c.json({ error: 'No such Runner.' }, 400)
     }
     const repo = installation.repos.find((known) => known.toLowerCase() === request.repo.toLowerCase())!
+    // A repo not known to be public may be private, and a private one's pictures must not be public by default.
+    const privateAttachments = request.privateAttachments ?? !isKnownPublic(installation, repo)
     let filesVolume: string | null = null
     if (request.privateFiles) {
       try {
@@ -67,7 +70,13 @@ export function projectRoutes(db: Db, github: GitHubClient | null, docker: Docke
     }
     let project
     try {
-      project = createProject(db, { ...request, repo, installationId: installation.id, filesVolume })
+      project = createProject(db, {
+        ...request,
+        repo,
+        installationId: installation.id,
+        filesVolume,
+        privateAttachments,
+      })
     } catch (error) {
       if (filesVolume) await removeFilesVolume(docker, filesVolume)
       throw error

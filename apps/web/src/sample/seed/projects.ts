@@ -14,6 +14,7 @@ export const sampleProjects = (): Project[] => [
     // A signed-out subscription Runner a Project uses shows in the Inbox.
     phaseRunners: { review: runnerIds.codexSubscription },
     previews: 'build',
+    privateAttachments: false,
     privateFiles: true,
     files: {
       volume: 'loveseat-files-3f9c2a1b',
@@ -34,8 +35,25 @@ export const sampleProjects = (): Project[] => [
     defaultRunnerId: runnerIds.claudeKey,
     phaseRunners: { triage: runnerIds.codexKey },
     previews: 'ci',
+    privateAttachments: false,
     privateFiles: false,
     files: null,
     createdAt: ago(60 * 24 * 25),
+  },
+  {
+    id: 3,
+    key: 'LANTERN',
+    name: 'Lantern (game)',
+    repo: 'northwind/lantern',
+    label: 'loveseat',
+    installationId: 502,
+    defaultRunnerId: runnerIds.claudeSubscription,
+    phaseRunners: {},
+    // A desktop game: the repository's own command makes screenshots and videos, which stay private.
+    previews: 'captures',
+    privateAttachments: true,
+    privateFiles: false,
+    files: null,
+    createdAt: ago(60 * 24 * 10),
   },
 ]

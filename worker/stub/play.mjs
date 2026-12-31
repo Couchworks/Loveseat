@@ -2,6 +2,9 @@
 const fieldOf = (workItem, name) =>
   workItem.match(new RegExp(`\\*\\*${name}:\\*\\* ([^·\\n]+?)(?: ·|\\n|$)`))?.[1]?.trim()
 
+/** read_work_item's Preview section says so when the Project shows captures rather than a Preview. */
+export const showsCaptures = (workItem) => workItem.includes('**Captures:**')
+
 /** With LOVESEAT_STUB_PR=none, Implement changes nothing, as a skill that only reports does. */
 const pullRequestOf = (env) => (env.LOVESEAT_STUB_PR === 'none' ? null : Number(env.LOVESEAT_STUB_PR ?? 1))
 
@@ -41,9 +44,31 @@ const showcaseChecks = ({ screenshots = [], preview = null }) => [
   },
 ]
 
+/** A captures Showcase: no Preview, a screenshot and a video of check 1, and nothing that shows check 2. */
+const captureChecks = ({ screenshots = [], videos = [] }) => [
+  {
+    title: 'The change shows in the captures',
+    steps: ['Start the software', 'Look at its first screen'],
+    expected: 'The screen shows what the Request asks for.',
+    screenshot: screenshots[0] ?? null,
+    video: videos[0] ?? null,
+    result: screenshots[0] ? 'pass' : 'not_checked',
+    note: screenshots[0] ? 'The stub looked at its own screenshot.' : 'The stub made no screenshot.',
+  },
+  {
+    title: 'Nothing else changed',
+    steps: ['Go through the other screens'],
+    expected: 'Every other screen looks as before.',
+    screenshot: null,
+    video: null,
+    result: 'not_checked',
+    note: 'No capture shows the other screens.',
+  },
+]
+
 /**
  * Returns `{ tool: 'ask', input }` or `{ tool: 'finish', input }` for the Run's Phase and step. In Showcase, `shown`
- * holds the screenshots and Preview the stub uploaded.
+ * holds the screenshots, videos and Preview the stub uploaded, and whether it made captures instead of a Preview.
  */
 export function playOf(workItem, env = {}, shown = {}) {
   const phase = fieldOf(workItem, 'Phase')
@@ -96,6 +121,7 @@ export function playOf(workItem, env = {}, shown = {}) {
     case 'integrate':
       return finish('integrated')
     case 'showcase':
+      if (shown.captures) return finish('showcased', { preview: null, checks: captureChecks(shown) })
       return finish('showcased', { preview: shown.preview ?? null, checks: showcaseChecks(shown) })
     default:
       return finish('blocked', {}, `The stub doesn't know the ${phase}.`)

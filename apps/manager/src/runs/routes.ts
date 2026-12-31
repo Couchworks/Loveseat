@@ -7,7 +7,9 @@ import {
 } from '@loveseat/shared'
 import { Hono } from 'hono'
 import { attachmentsOfRun } from '../artifacts/attachments.ts'
+import { browserUrls } from '../artifacts/browserUrls.ts'
 import type { AuthEnv } from '../auth/requireUser.ts'
+import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { Executor } from '../executor/executor.ts'
 import { findRunner } from '../runners/store.ts'
@@ -16,10 +18,14 @@ import type { Live } from './live.ts'
 import { activeRuns, createRun, findRun, listRuns } from './store.ts'
 import { streamRunEvents } from './stream.ts'
 
-export function runRoutes(db: Db, executor: Executor, live: Live) {
+export function runRoutes(config: Config, db: Db, executor: Executor, live: Live) {
   const routes = new Hono<AuthEnv>()
   const notFound = { error: 'not found' } as const
-  const responseOf = (id: number): RunResponse => ({ run: findRun(db, id)!, attachments: attachmentsOfRun(db, id) })
+  const responseOf = (id: number): RunResponse => {
+    const attachments = attachmentsOfRun(db, id)
+    const urls = browserUrls(config.publicUrl, config.artifacts?.url ?? null, attachments)
+    return { run: findRun(db, id)!, attachments: attachments.map(urls.attachment) }
+  }
 
   routes.get('/', queryParams(runsQuerySchema), (c) => c.json<RunsResponse>(listRuns(db, c.req.valid('query').before)))
 

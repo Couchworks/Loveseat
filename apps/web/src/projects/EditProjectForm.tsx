@@ -1,4 +1,4 @@
-import { projectPreviews, type Project, type ProjectPreviews } from '@loveseat/shared'
+import { isKnownPublic, projectPreviews, type Project, type ProjectPreviews } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { CheckboxField } from '@/components/CheckboxField'
@@ -7,14 +7,16 @@ import { Field } from '@/components/Field'
 import { Problem } from '@/components/Problem'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
-import { projectPreviewsNames } from '@/lib/flowWords'
-import { projectsQuery } from '@/lib/projectQueries'
+import { privateAttachmentsHint, projectPreviewsNames } from '@/lib/flowWords'
+import { githubQuery, projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
 import { vendorNames } from '@/lib/vendors'
 import { PhaseRunnersFields } from './PhaseRunnersFields'
+import { PreviewsHint } from './PreviewsHint'
 import { PrivateFilesHint } from './PrivateFilesHint'
 
 const noRunner = 'none'
+const previewsHintId = 'edit-project-previews-hint'
 
 export function EditProjectForm({ project, onSaved }: { project: Project; onSaved: () => void }) {
   const queryClient = useQueryClient()
@@ -24,6 +26,9 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
   const [runnerId, setRunnerId] = useState(String(project.defaultRunnerId ?? noRunner))
   const [previews, setPreviews] = useState(project.previews)
   const [phaseRunners, setPhaseRunners] = useState(project.phaseRunners)
+  const [privateAttachments, setPrivateAttachments] = useState(project.privateAttachments)
+  const installation = useQuery(githubQuery).data?.installations.find((each) => each.id === project.installationId)
+  const knownPublic = installation ? isKnownPublic(installation, project.repo) : false
   const [privateFiles, setPrivateFiles] = useState(project.privateFiles)
   const volume = project.files?.volume
 
@@ -37,6 +42,7 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
           defaultRunnerId: runnerId === noRunner ? null : Number(runnerId),
           phaseRunners,
           previews,
+          privateAttachments,
           // Sent only when changed: switching on asks Docker for the volume, which needn't hold up other edits.
           privateFiles: privateFiles === project.privateFiles ? undefined : privateFiles,
         },
@@ -82,7 +88,15 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
       <Field
         id="edit-project-previews"
         label="Previews"
-        hint={<p className="text-muted-foreground text-xs">Where the Showcaser sees the change running.</p>}
+        hintId={previewsHintId}
+        hint={
+          <PreviewsHint
+            id={previewsHintId}
+            previews={previews}
+            privateAttachments={privateAttachments}
+            knownPublic={knownPublic}
+          />
+        }
       >
         <Dropdown
           options={projectPreviews.map((value) => ({ value, label: projectPreviewsNames[value] }))}
@@ -90,6 +104,21 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
           onValueChange={(value) => setPreviews(value as ProjectPreviews)}
         />
       </Field>
+      <CheckboxField
+        id="edit-project-private-attachments"
+        label="Private attachments"
+        checked={privateAttachments}
+        onCheckedChange={setPrivateAttachments}
+        hint={
+          <>
+            <p>{privateAttachmentsHint}</p>
+            <p>
+              This applies to files uploaded from now on: files uploaded earlier stay public or private, as they were
+              uploaded.
+            </p>
+          </>
+        }
+      />
       <CheckboxField
         id="edit-project-private-files"
         label="Private files"

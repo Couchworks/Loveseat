@@ -58,6 +58,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
             label <Badge variant="outline">{project.label}</Badge>
           </span>
           <span>Previews: {projectPreviewsNames[project.previews]}</span>
+          <span>Attachments: {project.privateAttachments ? 'private, for signed-in Users' : 'public'}</span>
           {project.privateFiles && <Badge variant="outline">Private files</Badge>}
         </div>
       )}

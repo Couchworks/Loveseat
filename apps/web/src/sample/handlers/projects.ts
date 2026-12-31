@@ -1,4 +1,4 @@
-import { filesCommandsOf, isArchived, type Project, type ProjectFiles } from '@loveseat/shared'
+import { filesCommandsOf, isArchived, isKnownPublic, type Project, type ProjectFiles } from '@loveseat/shared'
 import { samplePersonas } from '../seed/personas'
 import { sampleSkills } from '../seed/skills'
 import { found, refused, SampleProblem } from '../problem'
@@ -56,6 +56,7 @@ export const projectHandlers: Pick<
       defaultRunnerId: body.defaultRunnerId,
       phaseRunners,
       previews: body.previews ?? 'build',
+      privateAttachments: body.privateAttachments ?? !isKnownPublic(installation, body.repo),
       privateFiles: body.privateFiles ?? false,
       files: body.privateFiles ? filesFor({ files: null }) : null,
       createdAt: now(),

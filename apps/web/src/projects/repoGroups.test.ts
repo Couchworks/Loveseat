@@ -7,6 +7,7 @@ const installation = (id: number, account: string, repos: string[], archived: st
   account,
   repos,
   archived,
+  public: [],
 })
 
 const project = (key: string, repo: string): Project => ({
@@ -19,6 +20,7 @@ const project = (key: string, repo: string): Project => ({
   defaultRunnerId: null,
   phaseRunners: {},
   previews: 'build',
+  privateAttachments: false,
   privateFiles: false,
   files: null,
   createdAt: '2026-12-01T00:00:00Z',

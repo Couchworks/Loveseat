@@ -1,5 +1,5 @@
-// Shared by the manager, which mints upload tokens, and the artifacts Worker, which checks them. Web Crypto only,
-// so it runs on Node and on Workers alike.
+// Shared by the manager, which mints upload and read tokens, and the artifacts Worker, which checks them. Web
+// Crypto only, so it runs on Node and on Workers alike.
 
 /** What an upload token lets its holder PUT: one key, or any key under a prefix ending in `/`. */
 export type UploadGrant = {
@@ -27,14 +27,19 @@ function fromBase64url(text: string) {
 const hmacKey = (secret: string) =>
   crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
 
-export async function signUploadToken(secret: string, grant: UploadGrant) {
+type TokenKind = 'upload' | 'read'
+
+// Read tokens sign `read:<payload>` and upload tokens the bare payload, so although both kinds share one secret,
+// neither's signature verifies as the other. A base64url payload never holds `:`.
+const signedText = (kind: TokenKind, payload: string) => encoder.encode(kind === 'read' ? `read:${payload}` : payload)
+
+async function signToken(secret: string, kind: TokenKind, grant: UploadGrant | ReadGrant) {
   const payload = base64url(encoder.encode(JSON.stringify(grant)))
-  const signature = await crypto.subtle.sign('HMAC', await hmacKey(secret), encoder.encode(payload))
+  const signature = await crypto.subtle.sign('HMAC', await hmacKey(secret), signedText(kind, payload))
   return `${payload}.${base64url(new Uint8Array(signature))}`
 }
 
-/** The grant a token carries when its signature is good, whatever its expiry; null otherwise. */
-export async function verifyUploadToken(secret: string, token: string): Promise<UploadGrant | null> {
+async function verifyToken(secret: string, kind: TokenKind, token: string): Promise<Record<string, unknown> | null> {
   const [payload, signature, ...rest] = token.split('.')
   if (!payload || !signature || rest.length > 0) return null
   try {
@@ -42,12 +47,46 @@ export async function verifyUploadToken(secret: string, token: string): Promise<
       'HMAC',
       await hmacKey(secret),
       fromBase64url(signature),
-      encoder.encode(payload),
+      signedText(kind, payload),
     )
-    return good ? (JSON.parse(new TextDecoder().decode(fromBase64url(payload))) as UploadGrant) : null
+    if (!good) return null
+    const grant: unknown = JSON.parse(new TextDecoder().decode(fromBase64url(payload)))
+    return typeof grant === 'object' && grant !== null ? (grant as Record<string, unknown>) : null
   } catch {
     return null
   }
+}
+
+export const signUploadToken = (secret: string, grant: UploadGrant) => signToken(secret, 'upload', grant)
+
+/** The grant a token carries when its signature is good, whatever its expiry; null otherwise. */
+export async function verifyUploadToken(secret: string, token: string): Promise<UploadGrant | null> {
+  const grant = await verifyToken(secret, 'upload', token)
+  if (!grant || (grant.purpose !== undefined && grant.purpose !== 'upload')) return null
+  return grant as UploadGrant
+}
+
+/** What a read token lets its holder GET: exactly one key, for a few minutes. */
+export type ReadGrant = {
+  purpose: 'read'
+  key: string
+  /** Seconds since the epoch. */
+  expiresAt: number
+}
+
+export const signReadToken = (secret: string, grant: ReadGrant) => signToken(secret, 'read', grant)
+
+/** The grant a read token carries when its signature is good, whatever its expiry; null otherwise. */
+export async function verifyReadToken(secret: string, token: string): Promise<ReadGrant | null> {
+  const grant = await verifyToken(secret, 'read', token)
+  return grant?.purpose === 'read' ? (grant as ReadGrant) : null
+}
+
+/** Why the read grant does not allow reading the key, or null when it does. */
+export function readProblem(grant: ReadGrant, key: string, now: number): string | null {
+  if (grant.expiresAt < now) return 'The token has expired.'
+  if (grant.key !== key) return `The token does not cover ${key}.`
+  return null
 }
 
 export type Upload = { key: string; contentType: string; size: number | null; now: number }
@@ -70,7 +109,7 @@ export function uploadProblem(grant: UploadGrant, { key, contentType, size, now 
 
 export const mediaType = (contentType: string) => contentType.split(';')[0].trim().toLowerCase()
 
-const isSafeKey = (key: string) =>
+export const isSafeKey = (key: string) =>
   /^[\w.-]+(\/[\w.@~+-]+)*$/.test(key) && !key.split('/').some((part) => part === '.' || part === '..')
 
 /** A branch as one DNS label part: `loveseat/WEB-1` → `loveseat-web-1`. Never holds `--`, which splits it from the project. */

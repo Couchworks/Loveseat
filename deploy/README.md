@@ -182,7 +182,7 @@ Showcase needs the artifacts Worker on Cloudflare. Deploy it as `apps/artifacts/
 
 ### Previews behind Cloudflare Access
 
-To put previews behind a Cloudflare login, add a self-hosted Access application for subdomain `*-preview` on your zone (one label, matching `PREVIEW_HOST_SUFFIX`), with an Allow policy for your people. Leave the artifacts host out: GitHub fetches the screenshots in issue comments without signing in.
+To put previews behind a Cloudflare login, add a self-hosted Access application for subdomain `*-preview` on your zone (one label, matching `PREVIEW_HOST_SUFFIX`), with an Allow policy for your people. Leave the artifacts host out: GitHub fetches the screenshots of public Projects in issue comments without signing in.
 
 Showcase's headless browser can't sign in, so give it a service token:
 
@@ -229,6 +229,10 @@ Hashing gigabytes takes a while, so Loveseat lists the volume's files once and k
 
 Be clear about what this does. An Agent has a push token and internet access, so nothing here stops one that means to leak the files. The check catches the likely failure, an exact copy committed by accident. It doesn't catch changed copies (a converted picture, a cut recording), screenshots, Git LFS pointers, or attachments and Previews, which go straight to the artifacts Worker.
 
+### Private attachments
+
+A Project with **Private attachments** on, the default for repositories GitHub doesn't report as public, stores what its Runs upload under `private/` on the Worker, which serves those files only with a short-lived read token. The manager mints one and serves the file at `/api/attachments/<id>/content` to signed-in Users, and the Report on GitHub counts the screenshots and videos and links to the Work Item instead of showing them. Files uploaded before the setting was turned on stay public.
+
 ## Update
 
 ```sh
@@ -250,3 +254,5 @@ docker images --filter label=loveseat.project
 The label `loveseat.project-image` holds a hash of the Dockerfile and the ID of the worker image it was built on. When either changes, the next Run rebuilds the image, so after `update.sh` rebuilds the worker images, each Project's next Run is slower. The replaced image loses its tag, and `update.sh`'s `docker image prune -f` removes it. A build may take 20 minutes at most. Images of deleted or archived Projects stay until you remove them with `docker rmi`.
 
 Migrations apply when the manager starts.
+
+When an update changes the artifacts Worker, deploy it first (`wrangler deploy`, as `apps/artifacts/README.md` describes), then run `update.sh`: a newer manager may ask the Worker for files an older Worker doesn't serve.

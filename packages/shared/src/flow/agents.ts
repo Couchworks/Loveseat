@@ -73,7 +73,7 @@ export const showcaser: Agent = {
   name: 'Showcaser',
   level: 'medium',
   instructions:
-    'You show a finished change to the Users who will validate it, never claiming more than its Preview shows.',
+    'You show a finished change to the Users who will validate it, never claiming more than its Preview or captures show.',
 }
 
 /** The role of a Persona that joins a Panel; its expertise comes on top. */

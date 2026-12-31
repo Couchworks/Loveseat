@@ -1,8 +1,8 @@
-import { blocked, contractOf, type Phase, type Step } from '@loveseat/shared'
+import { blocked, contractOf, type Phase, type Project, type Step } from '@loveseat/shared'
 
 /** The exact `finish` this Run must call, for its brief and for read_work_item. */
-export function finishContractText(phase: Phase, step: Step) {
-  const contract = contractOf(phase, step)
+export function finishContractText(phase: Phase, step: Step, project: Pick<Project, 'previews'>) {
+  const contract = contractOf(phase, step, project)
   if (!contract) return 'This Run has no finish.'
   const outcomes = contract.outcomes.map((outcome) => `\`${outcome}\``).join(' or ')
   const fields = JSON.stringify(contract.example)

@@ -27,6 +27,8 @@ export function createReporter(context: IntakeContext) {
       guide: latestGuide(db, item.id),
       split: implement?.parts ? partProgressOf(implement.parts, partRunsOf(db, implement.id)) : null,
       publicUrl: config.publicUrl,
+      privateAttachments: project.privateAttachments,
+      artifactsUrl: config.artifacts?.url ?? null,
     })
     const issue = { installationId: project.installationId, repo: project.repo, issueNumber: item.issueNumber }
     if (item.reportCommentId !== null) {

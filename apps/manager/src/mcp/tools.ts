@@ -48,7 +48,7 @@ export function mcpServerFor(run: RunRow, intake: Intake) {
           .array(z.string())
           .optional()
           .describe(
-            "Public URLs of files you uploaded with attachment_upload_url to keep with your Contribution; a Showcase's screenshots count already.",
+            "URLs of files you uploaded with attachment_upload_url to keep with your Contribution; a Showcase's screenshots count already.",
           ),
       },
     },

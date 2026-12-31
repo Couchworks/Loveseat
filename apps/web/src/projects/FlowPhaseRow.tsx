@@ -1,4 +1,4 @@
-import type { Agent, ConfigResponse, FinishContract, Level, Phase, Runner } from '@loveseat/shared'
+import type { Agent, ConfigResponse, FinishContract, Level, Phase, ProjectPreviews, Runner } from '@loveseat/shared'
 import { VendorBadge } from '@/components/VendorBadge'
 import { Badge } from '@/components/ui/Badge'
 import { TableCell, TableRow } from '@/components/ui/Table'
@@ -23,6 +23,12 @@ const finishOf = (contract: FinishContract) => {
 
 type RunsOn = { runner: Runner; pinned: boolean } | null
 
+const showcaseNote = (previews: ProjectPreviews | undefined) => {
+  if (previews === 'captures') return 'skipped without the artifacts Worker'
+  if (previews === 'none') return 'skipped: this Project has no Preview'
+  return 'skipped without the artifacts Worker or a Preview'
+}
+
 function RunnerCell({ phase, runsOn }: { phase: Phase; runsOn: RunsOn }) {
   if (!phase.lead) return <span className="text-muted-foreground">—</span>
   if (!runsOn) return <span className="text-muted-foreground">No Runner</span>
@@ -41,10 +47,12 @@ export function FlowPhaseRow({
   phase,
   models,
   runsOn,
+  previews,
 }: {
   phase: Phase
   models?: ConfigResponse['models']
   runsOn: RunsOn
+  previews?: ProjectPreviews
 }) {
   const levelModels = models?.[runsOn?.runner.vendor ?? 'claude']
   const notes = [
@@ -52,7 +60,7 @@ export function FlowPhaseRow({
     phase.mayAsk && 'may ask',
     phase.key === 'review' && 'a fix loops back to Implement, twice at most',
     phase.key === 'integrate' && 'skipped when the pull request merges cleanly',
-    phase.key === 'showcase' && 'skipped without the artifacts Worker or a Preview',
+    phase.key === 'showcase' && showcaseNote(previews),
   ].filter(Boolean)
   return (
     <TableRow className="align-top">

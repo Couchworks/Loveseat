@@ -47,7 +47,7 @@ export function createServices(
     } while (executor.busy() || intake.busy())
   }
 
-  return { executor, live, intake, github, docker, listings, forwards, signIns, idle }
+  return { executor, live, intake, github, docker, listings, forwards, signIns, artifacts, idle }
 }
 
 export type Services = ReturnType<typeof createServices>

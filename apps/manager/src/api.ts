@@ -1,5 +1,6 @@
 import type { ConfigResponse, InboxResponse, MeResponse } from '@loveseat/shared'
 import { Hono } from 'hono'
+import { attachmentRoutes } from './artifacts/routes.ts'
 import { requireUser, type AuthEnv } from './auth/requireUser.ts'
 import type { Config } from './config.ts'
 import type { Db } from './db/index.ts'
@@ -18,7 +19,7 @@ import { workItemRoutes } from './workItems/routes.ts'
 export function apiRoutes(
   config: Config,
   db: Db,
-  { executor, live, intake, github, docker, listings, signIns }: Services,
+  { executor, live, intake, github, docker, listings, signIns, artifacts }: Services,
 ) {
   const api = new Hono<AuthEnv>()
 
@@ -29,11 +30,12 @@ export function apiRoutes(
   api.use(requireUser(db))
   api.get('/me', (c) => c.json<MeResponse>({ user: toUser(c.var.user) }))
   api.route('/runners', runnerRoutes(config, db, executor, docker, signIns))
-  api.route('/runs', runRoutes(db, executor, live))
+  api.route('/runs', runRoutes(config, db, executor, live))
   api.route('/github', githubRoutes(db, github))
   api.route('/projects/:key/files', fileRoutes(db, listings))
   api.route('/projects', projectRoutes(db, github, docker))
-  api.route('/work-items', workItemRoutes(db, intake))
+  api.route('/work-items', workItemRoutes(config, db, intake))
+  api.route('/attachments', attachmentRoutes(db, artifacts))
   api.route('/questions', questionRoutes(db, intake))
   api.get('/inbox', (c) =>
     c.json<InboxResponse>({

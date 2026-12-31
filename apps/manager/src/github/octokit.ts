@@ -75,12 +75,14 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
         all.map(async (installation) => {
           const repos: string[] = []
           const archived: string[] = []
+          const known: string[] = []
           for await (const { repository } of app.eachRepository.iterator({ installationId: installation.id })) {
             repos.push(repository.full_name)
             if (repository.archived) archived.push(repository.full_name)
+            if (!repository.private) known.push(repository.full_name)
           }
           const account = installation.account && 'login' in installation.account ? installation.account.login : ''
-          return { id: installation.id, account, repos: repos.sort(), archived: archived.sort() }
+          return { id: installation.id, account, repos: repos.sort(), archived: archived.sort(), public: known.sort() }
         }),
       )
     },

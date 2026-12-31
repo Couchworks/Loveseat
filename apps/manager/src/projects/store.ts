@@ -27,6 +27,7 @@ export const toProject = (row: ProjectRow): Project => ({
   defaultRunnerId: row.defaultRunnerId,
   phaseRunners: row.phaseRunners,
   previews: row.previews,
+  privateAttachments: row.privateAttachments,
   privateFiles: row.privateFiles,
   files: filesOf(row),
   createdAt: row.createdAt,
@@ -49,7 +50,7 @@ export const projectsOfRepo = (db: Db, repo: string) =>
 /** The columns that describe the volume's files as last listed. */
 type FilesListColumns = 'filesCount' | 'filesBytes' | 'filesListedAt' | 'filesListingSince' | 'filesListProblem'
 
-type Defaulted = 'previews' | 'phaseRunners' | 'privateFiles' | 'filesVolume'
+type Defaulted = 'previews' | 'phaseRunners' | 'privateAttachments' | 'privateFiles' | 'filesVolume'
 
 export type NewProject = Omit<ProjectRow, 'id' | 'nextItemNumber' | 'createdAt' | Defaulted | FilesListColumns> &
   Partial<Pick<ProjectRow, Defaulted>>
@@ -67,6 +68,7 @@ export const updateProject = (
       | 'defaultRunnerId'
       | 'phaseRunners'
       | 'previews'
+      | 'privateAttachments'
       | 'privateFiles'
       | 'filesVolume'
       | FilesListColumns

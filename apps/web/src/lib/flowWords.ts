@@ -42,6 +42,7 @@ export const checkResultLooks: Record<CheckResult, { label: string; className: s
 export const projectPreviewsNames: Record<ProjectPreviews, string> = {
   build: "Built by the Showcaser, unless the Project's CI deployed one",
   ci: "Deployed by the Project's CI",
+  captures: "Captures: the Showcaser makes screenshots and videos with the repository's own command",
   none: 'None: Showcase is skipped',
 }
 
@@ -56,3 +57,6 @@ export const partLooks: Record<PartStatus, { label: string; variant: Variant }> 
   stopped: { label: 'Stopped', variant: 'outline' },
   asked: { label: 'Waiting for an answer', variant: 'outline' },
 }
+
+export const privateAttachmentsHint =
+  "Screenshots, videos and other files this Project's Runs upload open only for Users signed in to Loveseat, and the GitHub Report links here instead of showing them."

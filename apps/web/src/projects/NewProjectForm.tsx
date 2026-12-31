@@ -1,4 +1,4 @@
-import { projectPreviews, type Project, type ProjectPreviews } from '@loveseat/shared'
+import { isKnownPublic, projectPreviews, type Project, type ProjectPreviews } from '@loveseat/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { CheckboxField } from '@/components/CheckboxField'
@@ -9,15 +9,17 @@ import { Problem } from '@/components/Problem'
 import { SearchableDropdown } from '@/components/SearchableDropdown'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
-import { projectPreviewsNames } from '@/lib/flowWords'
+import { privateAttachmentsHint, projectPreviewsNames } from '@/lib/flowWords'
 import { githubQuery, githubReposQuery, projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
+import { PreviewsHint } from '@/projects/PreviewsHint'
 import { PrivateFilesHint } from '@/projects/PrivateFilesHint'
 import { RepoProjectsHint } from '@/projects/RepoProjectsHint'
 import { projectsOfRepo, repoGroups } from '@/projects/repoGroups'
 
 const noRunner = 'none'
 const repoHintId = 'project-repo-hint'
+const previewsHintId = 'project-previews-hint'
 
 const keyFrom = (repo: string) =>
   (repo.split('/')[1] ?? '')
@@ -43,11 +45,16 @@ export function NewProjectForm({ onCreated }: { onCreated: (project: Project) =>
   const [label, setLabel] = useState('loveseat')
   const [runnerId, setRunnerId] = useState('')
   const [previews, setPreviews] = useState<ProjectPreviews>('build')
+  const [privateChoice, setPrivateChoice] = useState<boolean | null>(null)
   const [privateFiles, setPrivateFiles] = useState(false)
   // The refresh can archive the repo picked from the stored list.
   const chosenRepo = repos.includes(repo) ? repo : (repos[0] ?? '')
   const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
   const chosenRepoProjects = projectsOfRepo(projects, chosenRepo)
+  const installation = installations.find((each) => each.repos.includes(chosenRepo))
+  const knownPublic = installation ? isKnownPublic(installation, chosenRepo) : false
+  // Follows the repo until the User picks, as the manager would without a choice.
+  const privateAttachments = privateChoice ?? !knownPublic
 
   const creating = useMutation({
     mutationFn: () =>
@@ -59,6 +66,7 @@ export function NewProjectForm({ onCreated }: { onCreated: (project: Project) =>
           label,
           defaultRunnerId: chosenRunner === noRunner ? null : Number(chosenRunner),
           previews,
+          privateAttachments,
           privateFiles,
         },
       }),
@@ -149,7 +157,15 @@ export function NewProjectForm({ onCreated }: { onCreated: (project: Project) =>
       <Field
         id="project-previews"
         label="Previews"
-        hint={<p className="text-muted-foreground text-xs">Where the Showcaser sees the change running.</p>}
+        hintId={previewsHintId}
+        hint={
+          <PreviewsHint
+            id={previewsHintId}
+            previews={previews}
+            privateAttachments={privateAttachments}
+            knownPublic={knownPublic}
+          />
+        }
       >
         <Dropdown
           options={projectPreviews.map((value) => ({ value, label: projectPreviewsNames[value] }))}
@@ -157,6 +173,24 @@ export function NewProjectForm({ onCreated }: { onCreated: (project: Project) =>
           onValueChange={(value) => setPreviews(value as ProjectPreviews)}
         />
       </Field>
+      <CheckboxField
+        id="project-private-attachments"
+        label="Private attachments"
+        checked={privateAttachments}
+        onCheckedChange={setPrivateChoice}
+        hint={
+          <>
+            <p>{privateAttachmentsHint}</p>
+            {privateChoice === null && (
+              <p>
+                {knownPublic
+                  ? `Off because ${chosenRepo} is public on GitHub.`
+                  : `On because ${chosenRepo} isn't known to be public on GitHub.`}
+              </p>
+            )}
+          </>
+        }
+      />
       <CheckboxField
         id="project-private-files"
         label="Private files"

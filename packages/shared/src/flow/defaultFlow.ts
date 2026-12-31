@@ -9,6 +9,7 @@ import {
   synthesisInstructions,
 } from './instructions.ts'
 import { planFields } from './parts.ts'
+import { previewShowcaseExample } from './showcaseExamples.ts'
 import type { Persona } from './personas/persona.ts'
 import { withPersona } from './personas/withPersona.ts'
 import type { Skill } from './skills/skill.ts'
@@ -76,24 +77,7 @@ export const defaultFlow: Flow = [
     },
   },
   solo('integrate', 'Integrate', integrator, contract('integrated', noFields)),
-  solo(
-    'showcase',
-    'Showcase',
-    showcaser,
-    contract('showcased', showcaseFields, {
-      preview: 'https://loveseat-web-1--web.preview.example.com/',
-      checks: [
-        {
-          title: 'The settings page offers dark mode',
-          steps: ['Open /settings', 'Switch Theme to Dark'],
-          expected: 'The page turns dark at once.',
-          screenshot: 'https://artifacts.example.com/runs/12/dark-mode.png',
-          result: 'pass',
-          note: '',
-        },
-      ],
-    }),
-  ),
+  solo('showcase', 'Showcase', showcaser, contract('showcased', showcaseFields, previewShowcaseExample)),
   {
     ...solo('validate', 'Validate', null, contract('accepted', noFields)),
     pattern: 'human',

@@ -130,6 +130,8 @@ export const installations = sqliteTable('installations', {
   repos: text('repos', { mode: 'json' }).$type<string[]>().notNull(),
   // Only the refresh from GitHub's API sets this: webhook payloads don't say whether a repo is archived.
   archived: text('archived', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  // Only the refresh from GitHub's API sets this either; a repo missing from it counts as private.
+  public: text('public', { mode: 'json' }).$type<string[]>().notNull().default([]),
   updatedAt: text('updated_at').notNull().$defaultFn(now),
 })
 
@@ -144,6 +146,7 @@ export const projects = sqliteTable('projects', {
   /** Runners pinned to Phases, overriding the default; deleting a Runner removes it from here. */
   phaseRunners: text('phase_runners', { mode: 'json' }).$type<PhaseRunners>().notNull().default({}),
   previews: text('previews').$type<ProjectPreviews>().notNull().default('build'),
+  privateAttachments: integer('private_attachments', { mode: 'boolean' }).notNull().default(false),
   nextItemNumber: integer('next_item_number').notNull().default(1),
   privateFiles: integer('private_files', { mode: 'boolean' }).notNull().default(false),
   /** Kept when private files are turned off, so turning them on again brings the same files back. */

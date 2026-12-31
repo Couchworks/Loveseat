@@ -62,7 +62,7 @@ export const attachmentSchema = z.object({
   id: z.number().int(),
   runId: z.number().int(),
   name: z.string(),
-  /** Public: it may be embedded anywhere, GitHub comments included. */
+  /** Where the browser opens it: the Worker's public URL, or the manager's own route for a private file. */
   url: z.string(),
   contentType: z.string(),
   size: z.number().int(),

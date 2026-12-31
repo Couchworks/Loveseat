@@ -1,4 +1,5 @@
 import {
+  captureCount,
   defaultFlow,
   reviewLoopCap,
   type CheckResult,
@@ -7,6 +8,7 @@ import {
   type SplitProgress,
   type ValidationGuide,
 } from '@loveseat/shared'
+import { artifactUrlPattern, isPrivateAttachmentUrl } from '../artifacts/uploads.ts'
 import type { PhaseRunRow, WorkItemRow } from '../db/schema.ts'
 import type { ContributionOfRun } from '../workItems/contributions.ts'
 import { inboxUrl, workItemUrl } from './comments.ts'
@@ -22,6 +24,9 @@ export type ReportFacts = {
   /** The Parts of the latest Implement attempt, when it is split. */
   split: SplitProgress | null
   publicUrl: string
+  /** The Project keeps its attachments private, so GitHub must not see their URLs. */
+  privateAttachments: boolean
+  artifactsUrl: string | null
 }
 
 const results: Record<CheckResult, string> = { pass: '✅ pass', fail: '❌ fail', not_checked: '◻️ not checked' }
@@ -31,15 +36,31 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
 // A skill's name is free text from its SKILL.md, and a bare | would end the cell.
 const tableCell = (text: string) => oneLine(text).replaceAll('|', '\\|')
 
-/** Each check with its result and its screenshot inline: the artifacts Worker serves them publicly. */
-function guideText(guide: ValidationGuide) {
+/**
+ * Each check with its result, its screenshot inline and its video linked, as far as GitHub may see them: a private
+ * Project shows none, and a private file never shows, since GitHub can't open it. The rest are counted instead.
+ */
+function guideText(guide: ValidationGuide, { item, publicUrl, privateAttachments }: ReportFacts) {
+  const shown = (url: string | null) => (url && !privateAttachments && !isPrivateAttachmentUrl(url) ? url : null)
+  const hidden = (url: string | null) => (url && !shown(url) ? url : null)
   const checks = guide.checks.map((check, at) => {
+    const title = `Check ${at + 1}: ${oneLine(check.title)}`
     const note = check.note ? ` ${oneLine(check.note)}` : ''
-    const screenshot = check.screenshot ? `\n\n![Check ${at + 1}: ${oneLine(check.title)}](${check.screenshot})` : ''
-    return `**${at + 1}. ${oneLine(check.title)}**: ${results[check.result]}.${note}\n\n_Expected:_ ${oneLine(check.expected)}${screenshot}`
+    const screenshot = shown(check.screenshot) ? `\n\n![${title}](${check.screenshot})` : ''
+    const video = shown(check.video) ? `\n\n[▶️ Video: ${title}](${check.video})` : ''
+    return `**${at + 1}. ${oneLine(check.title)}**: ${results[check.result]}.${note}\n\n_Expected:_ ${oneLine(check.expected)}${screenshot}${video}`
   })
-  const preview = guide.preview ? `Checked in the [Preview](${guide.preview}).` : 'Checked without a Preview.'
-  return `#### Validation guide\n\n${preview}\n\n${checks.join('\n\n')}`
+  const unshown = captureCount({
+    checks: guide.checks.map((check) => ({
+      ...check,
+      screenshot: hidden(check.screenshot),
+      video: hidden(check.video),
+    })),
+  })
+  const counted = unshown ? `\n\n🔒 ${unshown}, only [in Loveseat](${workItemUrl(publicUrl, item.key)}).` : ''
+  const captured = captureCount(guide) ? 'Checked in captures.' : 'Checked without a Preview.'
+  const preview = guide.preview ? `Checked in the [Preview](${guide.preview}).` : captured
+  return `#### Validation guide\n\n${preview}\n\n${checks.join('\n\n')}${counted}`
 }
 
 const marks: Record<PhaseRunStatus | 'ahead', string> = {
@@ -98,15 +119,15 @@ function standing({ item, findings, publicUrl }: ReportFacts) {
 }
 
 export function reportComment(facts: ReportFacts) {
-  const { item, latest, guide, split, publicUrl } = facts
+  const { item, latest, guide, split, publicUrl, privateAttachments, artifactsUrl } = facts
   const contribution = latest
     ? `#### Latest Contribution: the ${latest.run.role}${latest.run.part !== null ? ` of Part ${latest.run.part}` : ''} (${latest.contribution.outcome})\n\n${latest.contribution.markdown.trim()}`
     : '_No Contribution yet._'
   const pullRequest = item.prNumber ? `\n\n**Pull request:** [#${item.prNumber}](${item.prUrl})` : ''
   const preview = item.previewUrl ? `\n\n**Preview:** ${item.previewUrl}` : ''
-  const validation = guide ? `\n\n${guideText(guide)}` : ''
+  const validation = guide ? `\n\n${guideText(guide, facts)}` : ''
   const parts = split ? `\n\n${partsTable(item.key, split)}` : ''
-  return `### Loveseat · ${item.key}
+  const body = `### Loveseat · ${item.key}
 
 ${standing(facts)}${pullRequest}${preview}
 
@@ -117,4 +138,7 @@ ${timeline(facts)}${personaNotes(facts)}${parts}
 ${contribution}${validation}
 
 [See ${item.key} in Loveseat](${workItemUrl(publicUrl, item.key)})`
+  // An Agent may have written a URL into its Contribution, which is pasted as it is.
+  const hiddenUrls = artifactsUrl && artifactUrlPattern(artifactsUrl, privateAttachments ? '' : 'private/')
+  return hiddenUrls ? body.replace(hiddenUrls, '(an attachment, in Loveseat)') : body
 }

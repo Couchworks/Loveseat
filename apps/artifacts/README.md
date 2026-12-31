@@ -2,13 +2,14 @@
 
 A Cloudflare Worker over one R2 bucket. It keeps what Runs upload and serves branch previews:
 
-| Request                                                      | What it does                                                                                                                                                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PUT /upload/<key>?token=…` (or `Authorization: Bearer …`)   | Stores the body under `<key>` if the token allows it: the key or prefix, the expiry, the size (`Content-Length` required) and the content type.                                                                          |
-| `GET /runs/<runId>/<name>`                                   | Serves a Run attachment, cached for a year (`immutable`).                                                                                                                                                                |
-| `GET https://<branchSlug>--<project><PREVIEW_HOST_SUFFIX>/…` | Serves `previews/<project>/<branchSlug>/…`: `index.html` for directories, and for paths without a file the SPA's `index.html`. HTML is cached for 30 seconds, hashed assets for a year, and every response is `noindex`. |
+| Request                                                                      | What it does                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /upload/<key>?token=…` (or `Authorization: Bearer …`)                   | Stores the body under `<key>` if the token allows it: the key or prefix, the expiry, the size (`Content-Length` required) and the content type.                                                                                     |
+| `GET /runs/<runId>/<name>`                                                   | Serves a Run attachment to anyone, cached for a year (`immutable`). Takes one `Range` (`206`, or `416` outside the file) and `If-None-Match`.                                                                                       |
+| `GET /private/runs/<runId>/<name>` with `Authorization: Bearer <read token>` | Serves a private Project's attachment, only with a read token for exactly that key: `401` without one, `403` for any other token, `cache-control: private, no-store`. Ranges as above. The manager reads these for signed-in Users. |
+| `GET https://<branchSlug>--<project><PREVIEW_HOST_SUFFIX>/…`                 | Serves `previews/<project>/<branchSlug>/…`: `index.html` for directories, and for paths without a file the SPA's `index.html`. HTML is cached for 30 seconds, hashed assets for a year, and every response is `noindex`.            |
 
-The manager mints the tokens: HMAC-SHA256 over a JSON grant, keyed with `ARTIFACTS_SIGNING_SECRET`, which both sides share (`packages/shared/src/artifacts.ts`). The Worker holds no other state.
+The manager mints the tokens: HMAC-SHA256 over a JSON grant, keyed with `ARTIFACTS_SIGNING_SECRET`, which both sides share (`packages/shared/src/artifacts.ts`). Upload and read tokens are signed over different text, so neither works as the other. The Worker holds no other state.
 
 ## Local dev
 
@@ -32,6 +33,8 @@ PREVIEW_HOST_SUFFIX=.localhost
 `pnpm test` runs the Worker's tests in workerd with `@cloudflare/vitest-plugin`.
 
 ## Deploy
+
+On an upgrade, deploy the Worker before the manager: a newer manager may hand out `private/` keys and read tokens that an older Worker answers with 404.
 
 `wrangler.toml` deploys to the `christiaanbloemendaal.nl` zone (Cloudflare Free plan). Universal SSL covers one level of subdomain, so previews sit at `https://<branchSlug>--<project>-preview.christiaanbloemendaal.nl/`. A host on that suffix only ever serves a preview, and one without `--` gets a 404. From `apps/artifacts`:
 
