@@ -1,4 +1,4 @@
-import { type PhaseKey, type Preview, previewBuildPath } from '@loveseat/shared'
+import { capturesPath, type PhaseKey, type Preview, previewBuildPath } from '@loveseat/shared'
 import type { FlowContext } from '../flow/context.ts'
 import { previewOf, type WorkItemWithProject } from '../workItems/store.ts'
 import { tryGitHub } from './context.ts'
@@ -23,6 +23,9 @@ async function headOf(context: FlowContext, { item, project }: WorkItemWithProje
 export async function previewText(context: FlowContext, found: WorkItemWithProject, phase: PhaseKey) {
   const preview = previewOf(found.item)
   if (phase !== 'showcase') return preview ? `${preview.url} (${sourceOf(preview)})` : '_None yet._'
+  if (found.project.previews === 'captures') {
+    return `**Captures:** this Project has no Preview. Its repository declares a command in \`${capturesPath}\` that makes screenshots and videos: run it as your instructions say.`
+  }
 
   // A CI Preview of the pull request's head wins; when GitHub can't say what the head is, the latest one counts.
   const head = await headOf(context, found)

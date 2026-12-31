@@ -1,4 +1,13 @@
-import { phaseOfRun, type Agent, type Part, type Phase, type PhaseKey, type Step } from '@loveseat/shared'
+import {
+  capturesShowcaseInstructions,
+  phaseOfRun,
+  type Agent,
+  type Part,
+  type Phase,
+  type PhaseKey,
+  type Project,
+  type Step,
+} from '@loveseat/shared'
 import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import type { PhaseRunRow } from '../db/schema.ts'
@@ -23,14 +32,20 @@ export const tools = {
 
 type ToolName = keyof typeof tools
 
-/** The tools a Run may use: attachments need the artifacts Worker, and only Showcase uploads a Preview. */
-export function toolsOf(config: Config, phase: PhaseKey): ToolName[] {
+type Previews = Pick<Project, 'previews'>
+
+/** A Showcase that opens a Preview with the browser tools, rather than running the repository's capture command. */
+export const browserShowcase = (phase: PhaseKey, project: Previews) =>
+  phase === 'showcase' && project.previews !== 'captures'
+
+/** The tools a Run may use: attachments need the artifacts Worker, and only a Showcase with a Preview uploads one. */
+export function toolsOf(config: Config, phase: PhaseKey, project: Previews): ToolName[] {
   const always: ToolName[] = ['read_work_item', 'ask', 'finish']
   if (!config.artifacts) return always
   return [
     ...always,
     'attachment_upload_url',
-    ...(phase === 'showcase' && config.artifacts.previewHostSuffix ? ['preview_upload' as const] : []),
+    ...(browserShowcase(phase, project) && config.artifacts.previewHostSuffix ? ['preview_upload' as const] : []),
   ]
 }
 
@@ -38,8 +53,10 @@ export const branchOf = (workItemKey: string) => `loveseat/${workItemKey}`
 
 const pushingPhases: PhaseKey[] = ['implement', 'integrate']
 
-export const instructionsFor = (phase: Phase, step: Step) =>
-  step === 'lead' && phase.leadInstructions ? phase.leadInstructions : phase.instructions
+export function instructionsFor(phase: Phase, step: Step, project: Previews) {
+  if (step === 'lead' && phase.leadInstructions) return phase.leadInstructions
+  return phase.key === 'showcase' && project.previews === 'captures' ? capturesShowcaseInstructions : phase.instructions
+}
 
 function repositoryText(found: WorkItemWithProject, phase: Phase, part: Part | null) {
   const { item, project } = found
@@ -71,7 +88,7 @@ Loveseat takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as 
     `## Your role\n\n${agent.instructions}`,
     expertiseText(agent, phase.key),
     skillText(phaseRun.skill),
-    `## The ${phase.name}\n\n${instructionsFor(phase, step)}`,
+    `## The ${phase.name}\n\n${instructionsFor(phase, step, project)}`,
     `## How to end this Run\n\n${finishContractText(phase, step)}`,
     `## The issue\n\n${item.body.trim() || '_The issue has no body._'}`,
     buildsOn(db, found, phaseRun, step),
@@ -79,11 +96,11 @@ Loveseat takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as 
     `## Loveseat's tools
 
 Loveseat's tools for this Run are ready to call, with no need to search for them:
-${toolsOf(config, phase.key)
+${toolsOf(config, phase.key, project)
   .map((name) => `- ${name}: ${tools[name]}`)
   .join(
     '\n',
-  )}${phase.key === 'showcase' ? "\n\nThe browser tools (Playwright's, named `browser_…`) open the Preview, click through it and take screenshots." : ''}`,
+  )}${browserShowcase(phase.key, project) ? "\n\nThe browser tools (Playwright's, named `browser_…`) open the Preview, click through it and take screenshots." : ''}`,
     `## The repository\n\n${repositoryText(found, phase, part)}`,
   ]
     .filter(Boolean)

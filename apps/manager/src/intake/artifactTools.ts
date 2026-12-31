@@ -35,10 +35,12 @@ Once uploaded, the public URL shows it to anyone, GitHub comments included. Name
 /** A token for the Work Item's preview site and the command that uploads a built folder with it. */
 export async function previewUploadCommand(context: FlowContext, run: RunRow, dir: string) {
   const artifacts = artifactsOf(context)
-  const { found } = flowOf(context, run)
+  const { item, project } = flowOf(context, run).found
+  if (project.previews === 'captures') {
+    throw new FlowRefused(`Project ${project.key} shows captures, not a Preview: run its capture command instead.`)
+  }
   const { previewHostSuffix } = artifacts
   if (!previewHostSuffix) throw new FlowRefused('Loveseat has no PREVIEW_HOST_SUFFIX, so it takes no uploaded Preview.')
-  const { item, project } = found
   const upload = await previewUpload({ ...artifacts, previewHostSuffix }, project.key, branchOf(item.key))
   setPreview(context.db, item.id, { url: upload.previewUrl, source: 'upload', sha: null })
   await context.refresh(item.id)
