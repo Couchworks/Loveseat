@@ -5,6 +5,7 @@ import { exactCopyProblem } from '../privateFiles/check.ts'
 import { activeRunsOfWorkItem } from '../runs/store.ts'
 import { closeQuestionsOf } from '../workItems/questions.ts'
 import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
+import { greenHead } from './ciGate.ts'
 import { FlowRefused, type FlowContext } from './context.ts'
 import { drivePhase } from './drive.ts'
 import { endPhaseRun, latestPhaseRun, updatePhaseRun } from './phaseRuns.ts'
@@ -95,13 +96,15 @@ async function checkAndMerge(
   by: string,
 ) {
   const { item, project } = found
+  const ref = { installationId: project.installationId, repo: project.repo }
+  const headSha = await greenHead(github, ref, prNumber)
   const leaked = await exactCopyProblem(context, found, [branchOf(item.key)])
   if (leaked) throw new FlowRefused(leaked.message)
   // The check can take minutes: a Send back or a close made meanwhile wins.
   refuseUnless(reload(context, found), 'waiting_validation', 'validation')
   try {
-    const ref = { installationId: project.installationId, repo: project.repo }
-    await github.squashMerge(ref, prNumber, `${item.key}: ${item.title} (#${prNumber})`)
+    // Merging the head whose checks passed: GitHub refuses when a push moved it since.
+    await github.squashMerge(ref, prNumber, `${item.key}: ${item.title} (#${prNumber})`, headSha)
   } catch (error) {
     throw new FlowRefused(`GitHub did not merge ${project.repo}#${prNumber}: ${(error as Error).message}`)
   }

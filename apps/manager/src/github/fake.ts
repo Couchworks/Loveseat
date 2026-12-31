@@ -1,9 +1,9 @@
 import type { Installation } from '@loveseat/shared'
 import { createHash } from 'node:crypto'
-import type { BranchCommits, GitHubClient, IssueLink, IssueRef, RepoRef, TreeEntry } from './client.ts'
+import type { BranchCommits, CommitChecks, GitHubClient, IssueLink, IssueRef, RepoRef, TreeEntry } from './client.ts'
 
 export type FakeComment = IssueRef & { id: number; body: string }
-export type FakeMerge = RepoRef & { number: number; title: string }
+export type FakeMerge = RepoRef & { number: number; title: string; sha: string }
 
 /** An in-memory GitHub for tests and for `FAKE_GITHUB` in dev: it writes nothing anywhere. */
 export function fakeGitHub(installations: Installation[] = [], log: (line: string) => void = () => {}) {
@@ -13,6 +13,8 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
   const mergeableStates = new Map<number, string>()
   /** Pull requests not listed here have the head `head-of-<number>`. */
   const headShas = new Map<number, string>()
+  /** CI by commit SHA: an Error is thrown when read, and a commit not listed has none. */
+  const checks = new Map<string, CommitChecks | Error>()
   /** Logins listed here can only read; everyone else can write. */
   const readers = new Set<string>()
   /** Default-branch files by `<repo>:<path>`: an Error is thrown when read, and a missing key is no file. */
@@ -87,9 +89,14 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
       merged: merges.some((merge) => merge.repo === repo && merge.number === number),
       headSha: headShas.get(number) ?? `head-of-${number}`,
     }),
-    squashMerge: async (ref, number, title) => {
-      merges.push({ ...ref, number, title })
+    squashMerge: async (ref, number, title, sha) => {
+      merges.push({ ...ref, number, title, sha })
       log(`squash-merged ${ref.repo}#${number}: ${title}`)
+    },
+    commitChecks: async (_repo, sha) => {
+      const known = checks.get(sha) ?? { state: 'none', pending: [], failed: [] }
+      if (known instanceof Error) throw known
+      return known
     },
     canWrite: async (_repo, login) => !readers.has(login),
     defaultBranchFile: async ({ repo }, path) => {
@@ -136,6 +143,7 @@ export function fakeGitHub(installations: Installation[] = [], log: (line: strin
     merges,
     mergeableStates,
     headShas,
+    checks,
     readers,
     files,
     blockers,

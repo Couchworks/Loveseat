@@ -112,3 +112,66 @@ it('keeps the Work Item waiting when GitHub refuses the merge', async () => {
     status: 'waiting_validation',
   })
 })
+
+async function waitingToAccept() {
+  const flow = flowWithFakeExecutor({ LOVESEAT_STUB_PR: '12' })
+  await flow.label()
+  await flow.play()
+  return flow
+}
+
+function expectStillWaiting(flow: Awaited<ReturnType<typeof waitingToAccept>>) {
+  expect(flow.github.merges).toEqual([])
+  expect(flow.details().workItem).toMatchObject({ status: 'waiting_validation', pullRequest: { merged: false } })
+}
+
+it('merges on Accept when the checks passed, and when there are none', async () => {
+  const passed = await waitingToAccept()
+  passed.github.checks.set('head-of-12', { state: 'passed', pending: [], failed: [] })
+  await passed.intake.accept(passed.found(), 'octo')
+  expect(passed.details().workItem).toMatchObject({ status: 'done', pullRequest: { merged: true } })
+
+  const none = await waitingToAccept()
+  await none.intake.accept(none.found(), 'octo')
+  expect(none.details().workItem).toMatchObject({ status: 'done', pullRequest: { merged: true } })
+})
+
+it('refuses Accept on a failed check, naming it', async () => {
+  const flow = await waitingToAccept()
+  flow.github.checks.set('head-of-12', { state: 'failed', pending: ['e2e'], failed: ['lint'] })
+
+  await expect(flow.intake.accept(flow.found(), 'octo')).rejects.toThrow(
+    'The checks of octo-org/web#12 failed: lint. Send it back to Implement to fix them.',
+  )
+  expectStillWaiting(flow)
+})
+
+it('refuses Accept while a check still runs, naming it', async () => {
+  const flow = await waitingToAccept()
+  flow.github.checks.set('head-of-12', { state: 'pending', pending: ['test'], failed: [] })
+
+  await expect(flow.intake.accept(flow.found(), 'octo')).rejects.toThrow(
+    'The checks of octo-org/web#12 still run: test. Accept it once they pass.',
+  )
+  expectStillWaiting(flow)
+})
+
+it('refuses Accept when the checks cannot be read', async () => {
+  const flow = await waitingToAccept()
+  flow.github.checks.set('head-of-12', new Error('Bad credentials'))
+
+  await expect(flow.intake.accept(flow.found(), 'octo')).rejects.toThrow(
+    'Loveseat could not read the checks of octo-org/web#12, so it did not merge: Bad credentials',
+  )
+  expectStillWaiting(flow)
+})
+
+it('merges the commit whose checks it read', async () => {
+  const flow = await waitingToAccept()
+  flow.github.headShas.set(12, 'abc123')
+  flow.github.checks.set('abc123', { state: 'passed', pending: [], failed: [] })
+
+  await flow.intake.accept(flow.found(), 'octo')
+
+  expect(flow.github.merges).toMatchObject([{ number: 12, sha: 'abc123' }])
+})
