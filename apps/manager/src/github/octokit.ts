@@ -210,7 +210,9 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
         const commits = treesOf(first)
         for (let page = 2; commits.length < first.total_commits; page++) {
           const { data } = await compare(page)
-          if (data.commits.length === 0) break
+          if (data.commits.length === 0) {
+            throw new Error(`GitHub listed only ${commits.length} of the branch's ${first.total_commits} commits`)
+          }
           commits.push(...treesOf(data))
         }
         return { commits, defaultTree: first.base_commit.commit.tree.sha }
