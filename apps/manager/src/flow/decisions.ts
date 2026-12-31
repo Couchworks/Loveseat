@@ -1,4 +1,5 @@
 import { sendsBackToImplement, skippedForSkill, type PhaseKey } from '@loveseat/shared'
+import type { GitHubClient } from '../github/client.ts'
 import { branchOf } from '../intake/brief.ts'
 import { exactCopyProblem } from '../privateFiles/check.ts'
 import { activeRunsOfWorkItem } from '../runs/store.ts'
@@ -61,23 +62,48 @@ function endDone(context: FlowContext, found: WorkItemWithProject, by: string) {
   void context.refresh(found.item.id)
 }
 
+/** The Work Items an Accept is checking or merging, by database, so a second Accept can't merge as well. */
+const accepting = new WeakMap<FlowContext['db'], Set<number>>()
+
 /**
  * Squash-merges the pull request and ends the Work Item done, unless its branch holds the Project's private files.
  * A skill that changed nothing has none to merge.
  */
 export async function accept(context: FlowContext, found: WorkItemWithProject, by: string) {
   refuseUnless(found, 'waiting_validation', 'validation')
-  const { item, project } = found
+  const { item } = found
   if (!item.prNumber && item.kind === 'skill') return endDone(context, found, by)
   if (!item.prNumber) throw new FlowRefused(`${item.key} has no pull request to merge. Send it back to Implement.`)
-  if (!context.github) throw new FlowRefused('Loveseat has no GitHub App, so it cannot merge the pull request.')
+  const { github } = context
+  if (!github) throw new FlowRefused('Loveseat has no GitHub App, so it cannot merge the pull request.')
+  if (!accepting.has(context.db)) accepting.set(context.db, new Set())
+  const underWay = accepting.get(context.db)!
+  if (underWay.has(item.id)) throw new FlowRefused(`${item.key} is being accepted already.`)
+  underWay.add(item.id)
+  try {
+    await checkAndMerge(context, github, found, item.prNumber, by)
+  } finally {
+    underWay.delete(item.id)
+  }
+}
+
+async function checkAndMerge(
+  context: FlowContext,
+  github: GitHubClient,
+  found: WorkItemWithProject,
+  prNumber: number,
+  by: string,
+) {
+  const { item, project } = found
   const leaked = await exactCopyProblem(context, found, [branchOf(item.key)])
   if (leaked) throw new FlowRefused(leaked.message)
+  // The check can take minutes: a Send back or a close made meanwhile wins.
+  refuseUnless(reload(context, found), 'waiting_validation', 'validation')
   try {
     const ref = { installationId: project.installationId, repo: project.repo }
-    await context.github.squashMerge(ref, item.prNumber, `${item.key}: ${item.title} (#${item.prNumber})`)
+    await github.squashMerge(ref, prNumber, `${item.key}: ${item.title} (#${prNumber})`)
   } catch (error) {
-    throw new FlowRefused(`GitHub did not merge ${project.repo}#${item.prNumber}: ${(error as Error).message}`)
+    throw new FlowRefused(`GitHub did not merge ${project.repo}#${prNumber}: ${(error as Error).message}`)
   }
   updateWorkItem(context.db, item.id, { prMerged: true })
   endDone(context, found, by)

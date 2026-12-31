@@ -121,3 +121,55 @@ it('lists the volume’s files read-only, without a network, and removes the con
   })
   expect(docker.removed).toEqual([listing.name])
 })
+
+/** Holds GitHub's answers about branches until `open` is called; `asked` resolves on the first question. */
+function holdBranchReads(flow: ReturnType<typeof flowWithFakeExecutor>) {
+  let open = () => {}
+  let wasAsked = () => {}
+  const gate = new Promise<void>((resolve) => (open = resolve))
+  const asked = new Promise<void>((resolve) => (wasAsked = resolve))
+  const branchCommits = flow.github.client.branchCommits
+  flow.github.client.branchCommits = async (...args) => {
+    const answer = await branchCommits(...args)
+    wasAsked()
+    await gate
+    return answer
+  }
+  return { open, asked }
+}
+
+it('lets a Run again made during Implement’s check win over the check’s result', async () => {
+  const flow = withPrivateFiles()
+  commitHero(flow, 'loveseat/WEB-1')
+  const held = holdBranchReads(flow)
+  await flow.label()
+  const playing = flow.play()
+  await held.asked
+  const checked = flow.details().phaseRuns.find((phaseRun) => phaseRun.phase === 'implement')!
+
+  flow.github.branches.delete('octo-org/web:loveseat/WEB-1')
+  await flow.intake.runAgain(flow.found(), 'implement')
+  held.open()
+  await playing
+
+  const { phaseRuns, workItem } = flow.details()
+  expect(phaseRuns.find((phaseRun) => phaseRun.id === checked.id)).toMatchObject({ status: 'stopped' })
+  expect(workItem).toMatchObject({ phase: 'validate', status: 'waiting_validation' })
+})
+
+it('lets a Send back made during Accept’s check win, merging nothing', async () => {
+  const flow = withPrivateFiles({ LOVESEAT_STUB_PR: '12' })
+  await flow.label()
+  await flow.play()
+  const held = holdBranchReads(flow)
+
+  const accepting = flow.intake.accept(flow.found(), 'octo')
+  await held.asked
+  await expect(flow.intake.accept(flow.found(), 'octo')).rejects.toThrow('WEB-1 is being accepted already.')
+  await flow.intake.sendBack(flow.found(), 'Not yet.', 'octo')
+  held.open()
+
+  await expect(accepting).rejects.toThrow("WEB-1 doesn't wait for validation.")
+  expect(flow.github.merges).toEqual([])
+  expect(flow.details().workItem).toMatchObject({ phase: 'implement' })
+})
