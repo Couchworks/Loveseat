@@ -245,7 +245,7 @@ A Project with **Private attachments** on, the default for repositories GitHub d
 deploy/update.sh
 ```
 
-It pulls `main`, builds the worker images and the manager, and then restarts the manager and waits until it is healthy. If a build fails, the running version stays up. While a Run is in progress it stops without restarting; `--force` restarts anyway.
+It pulls `main`, builds the worker images and the manager, and then restarts the manager and waits until it is healthy. If a build fails, the running version stays up. Afterwards it clears build cache not used in the past week. While a Run is in progress it stops without restarting; `--force` restarts anyway.
 
 A Run that was running when the manager restarted is marked failed and its container removed; queued Runs start again. `update.sh` only sees Runs whose container has started, so a Run still building its Project's image fails on restart too; Retry it.
 
