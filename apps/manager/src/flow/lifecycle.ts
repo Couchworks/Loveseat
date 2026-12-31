@@ -1,12 +1,13 @@
 import { blocked, phaseOf } from '@loveseat/shared'
 import type { QuestionRow, RunRow } from '../db/schema.ts'
+import { checkingReason } from '../intake/blockers.ts'
 import { activeRunsOfWorkItem, findRunRow } from '../runs/store.ts'
 import { contributionOfRun } from '../workItems/contributions.ts'
 import { closeQuestionsOf } from '../workItems/questions.ts'
 import { findWorkItem, setFlow, type WorkItemWithProject } from '../workItems/store.ts'
 import type { FlowContext } from './context.ts'
 import { drivePhase, failPhase } from './drive.ts'
-import { endPhaseRun, findPhaseRun, latestPhaseRun, updatePhaseRun } from './phaseRuns.ts'
+import { endPhaseRun, findPhaseRun, latestPhaseRun, phaseRunsOf, updatePhaseRun } from './phaseRuns.ts'
 import { reload } from './reload.ts'
 import { startPhase } from './startPhase.ts'
 
@@ -78,9 +79,13 @@ export async function closed(context: FlowContext, found: WorkItemWithProject) {
   await context.refresh(item.id)
 }
 
-/** It resumes at its Phase, waiting at the Gate for a User to approve going on. */
+/** It resumes at its Phase, waiting at the Gate for a User to approve going on, or on its blockers if it never began. */
 export async function reopened(context: FlowContext, found: WorkItemWithProject) {
   if (found.item.status !== 'closed') return
+  if (phaseRunsOf(context.db, found.item.id).length === 0) {
+    setFlow(context.db, found.item.id, 'waiting_blocker', { waitReason: checkingReason })
+    return context.checkBlockers(found.item.id)
+  }
   setFlow(context.db, found.item.id, 'waiting_gate', {
     waitReason: `Its issue was reopened: approve to go on with the ${phaseOf(found.item.phase).name}.`,
   })

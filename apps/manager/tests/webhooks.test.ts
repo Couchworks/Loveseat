@@ -8,12 +8,14 @@ import { listInstallations, saveInstallation } from '../src/github/installations
 import {
   commented,
   deliver,
+  dependencyEvent,
   deployed,
   edited,
   installationRepositories,
   installed,
   issueEvent,
   labeled,
+  repo,
   setUpProject,
 } from './agent.ts'
 import { fakeDocker } from './fakeDocker.ts'
@@ -211,4 +213,34 @@ it('keeps the archived flags of repos that stay installed, as webhooks never say
   accepted.repositories = [{ id: 2, name: 'a', full_name: 'octo-org/a', private: false }, ...accepted.repositories]
   await deliver(app, 'installation', accepted)
   expect(listInstallations(db)).toMatchObject([{ repos: ['octo-org/a', 'octo-org/web'], archived: ['octo-org/a'] }])
+})
+
+it('starts a held Work Item once its blockers close, whoever closes them, or are unlinked', async () => {
+  const github = fakeGitHub()
+  github.readers.add('reader')
+  github.blockers.set(`${repo}#7`, [
+    { repo, number: 3 },
+    { repo, number: 4 },
+  ])
+  const { app, services } = testApp({}, fakeDocker().client, github.client)
+  const { send } = await signIn(app)
+  await setUpProject(app, send)
+  await deliver(app, 'issues', labeled())
+  const workItem = async () =>
+    ((await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse).workItem
+
+  github.closedIssues.add(`${repo}#4`)
+  const closedByReader = issueEvent('closed', [], { login: 'reader', type: 'User' })
+  await deliver(app, 'issues', { ...closedByReader, issue: { ...closedByReader.issue, number: 4 } })
+  expect(await workItem()).toMatchObject({
+    status: 'waiting_blocker',
+    waitReason: expect.stringMatching(/^Blocked by #3,/),
+  })
+
+  github.blockers.set(`${repo}#7`, [{ repo, number: 4 }])
+  expect((await deliver(app, 'issue_dependencies', dependencyEvent('blocked_by_removed', 7, 3))).status).toBe(200)
+  await services.idle()
+  const read = (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
+  expect(read.workItem.phase).toBe('triage')
+  expect(read.runs.map((run) => run.role)).toEqual(['Triager'])
 })

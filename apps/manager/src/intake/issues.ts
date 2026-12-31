@@ -6,18 +6,15 @@ import { projectsOfRepo } from '../projects/store.ts'
 import { openQuestionOf } from '../workItems/questions.ts'
 import { createWorkItem, findWorkItem, findWorkItemOfIssue, setLabels, updateWorkItem } from '../workItems/store.ts'
 import { answer } from './answer.ts'
+import { checkingReason } from './blockers.ts'
+import { sameLabel, withLabel, withoutLabel } from './labels.ts'
 
 type Label = { name: string }
 type Issue = { number: number; title: string; body?: string | null; labels?: Label[] }
 
-const sameLabel = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
-const withLabel = (labels: string[], label: string) =>
-  labels.some((one) => sameLabel(one, label)) ? labels : [...labels, label]
-const withoutLabel = (labels: string[], label: string) => labels.filter((one) => !sameLabel(one, label))
-
 /**
  * Every Work Item of the issue gets the label, and the Project it belongs to a new Work Item, which starts its Flow at
- * Triage at once.
+ * Triage once GitHub lists no open blocker of the issue. Labelling a held issue again checks its blockers again.
  */
 export async function issueLabeled(context: FlowContext, repo: string, label: string, issue: Issue) {
   for (const { item } of projectItemsOfIssue(context, repo, issue.number)) {
@@ -25,14 +22,21 @@ export async function issueLabeled(context: FlowContext, repo: string, label: st
   }
   const project = projectsOfRepo(context.db, repo).find((one) => sameLabel(one.label, label))
   if (!project) return null
+  const existing = findWorkItemOfIssue(context.db, project, issue.number)
+  if (existing?.status === 'waiting_blocker') {
+    await context.checkBlockers(existing.id)
+    return null
+  }
   const labels = withLabel(
     (issue.labels ?? []).map(({ name }) => name),
     label,
   )
   const kind = skillSlugs(labels).length > 0 ? 'skill' : 'change'
   const issueOf = { number: issue.number, title: issue.title, body: issue.body ?? null, labels }
-  const item = createWorkItem(context.db, project, issueOf, kind)
-  if (item) await startPhase(context, findWorkItem(context.db, item.id)!, 'triage')
+  const held = context.github ? { waitReason: checkingReason } : undefined
+  const item = createWorkItem(context.db, project, issueOf, kind, held)
+  if (item && held) await context.checkBlockers(item.id)
+  else if (item) await startPhase(context, findWorkItem(context.db, item.id)!, 'triage')
   return item
 }
 

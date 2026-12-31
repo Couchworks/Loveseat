@@ -49,6 +49,8 @@ export const findWorkItem = (db: Db, id: number) => withProject(db).where(eq(wor
 
 export const findWorkItemByKey = (db: Db, key: string) => withProject(db).where(eq(workItems.key, key)).get() ?? null
 
+export const heldWorkItems = (db: Db) => withProject(db).where(eq(workItems.status, 'waiting_blocker')).all()
+
 export const findWorkItemOfIssue = (db: Db, project: ProjectRow, issueNumber: number) =>
   db
     .select()
@@ -58,12 +60,16 @@ export const findWorkItemOfIssue = (db: Db, project: ProjectRow, issueNumber: nu
 
 type Issue = { number: number; title: string; body: string | null; labels: string[] }
 
-/** Creates the Work Item of an issue once; a second call for the same issue returns null. */
+/**
+ * Creates the Work Item of an issue once; a second call for the same issue returns null. `held` creates it already
+ * waiting on its blockers, so a crash before the check never leaves it running with no Phase.
+ */
 export function createWorkItem(
   db: Db,
   project: ProjectRow,
   issue: Issue,
   kind: WorkItemKind = 'change',
+  held?: { waitReason: string },
 ): WorkItemRow | null {
   // better-sqlite3 runs the transaction on the one connection, so the queries inside may use `db`.
   return db.transaction(() => {
@@ -79,6 +85,7 @@ export function createWorkItem(
         body: issue.body ?? '',
         labels: issue.labels,
         kind,
+        ...(held && { status: 'waiting_blocker' as const, waitReason: held.waitReason }),
       })
       .returning()
       .get()

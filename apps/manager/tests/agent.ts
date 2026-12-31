@@ -107,6 +107,26 @@ export const edited = (
   }
 }
 
+const issueLink = (number: number) => ({
+  number,
+  repository_url: `https://api.github.com/repos/${repo}`,
+  state: 'open',
+})
+
+/** A "blocked by" link between two issues of `repo`, as GitHub sends it for the blocked one. */
+export const dependencyEvent = (
+  action: 'blocked_by_added' | 'blocked_by_removed',
+  blocked: number,
+  blocking: number,
+) => ({
+  action,
+  blocked_issue: issueLink(blocked),
+  blocking_issue: issueLink(blocking),
+  repository,
+  installation,
+  sender: writer,
+})
+
 export const deployed = (ref: string, state = 'success') => ({
   action: 'created',
   deployment_status: { state, environment_url: 'https://4f1c2b9a.sofa-trial-web.pages.dev' },

@@ -3,10 +3,13 @@ import type { RunRow } from '../db/schema.ts'
 import type { FlowContext } from '../flow/context.ts'
 import { accept, approve, retry, runAgain, sendBack } from '../flow/decisions.ts'
 import { recoverStarts } from '../flow/recover.ts'
+import type { IssueLink } from '../github/client.ts'
+import { createInOrder } from '../github/inOrder.ts'
 import type { WorkItemWithProject } from '../workItems/store.ts'
 import { ask, finish, readWorkItem } from './agentTools.ts'
 import { answer } from './answer.ts'
 import { attachmentUploadUrl, previewUploadCommand } from './artifactTools.ts'
+import { blockerClosed, checkBlockers, dependenciesChanged, recheckHeld } from './blockers.ts'
 import type { IntakeContext } from './context.ts'
 import { deploymentStatus, type DeploymentStatus } from './deployments.ts'
 import { issueClosed, issueCommented, issueEdited, issueLabeled, issueReopened, issueUnlabeled } from './issues.ts'
@@ -23,7 +26,13 @@ export function createIntake(base: IntakeContext) {
     void work.finally(() => pending.delete(work))
     return work
   }
-  const context: FlowContext = { ...base, refresh }
+  const blockerChecks = createInOrder()
+  const context: FlowContext = {
+    ...base,
+    refresh,
+    checkBlockers: (workItemId, cleared) =>
+      blockerChecks(String(workItemId), () => checkBlockers(context, workItemId, cleared)),
+  }
 
   return {
     hooks: intakeRunHooks(context),
@@ -48,6 +57,10 @@ export function createIntake(base: IntakeContext) {
       issueUnlabeled(context, repo, label, issueNumber),
     issueClosed: (repo: string, issueNumber: number) => issueClosed(context, repo, issueNumber),
     issueReopened: (repo: string, issue: Parameters<typeof issueReopened>[2]) => issueReopened(context, repo, issue),
+    blockerClosed: (installationId: number, repo: string, issueNumber: number) =>
+      blockerClosed(context, installationId, repo, issueNumber),
+    dependenciesChanged: (blocked: IssueLink, removed?: IssueLink) => dependenciesChanged(context, blocked, removed),
+    recheckHeld: () => recheckHeld(context),
     issueEdited: (repo: string, issueNumber: number, changed: Parameters<typeof issueEdited>[3]) =>
       issueEdited(context, repo, issueNumber, changed),
     issueCommented: (repo: string, issueNumber: number, comment: { body: string; login: string }) =>

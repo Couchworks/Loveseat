@@ -9,7 +9,13 @@ export type PullRequestFacts = { url: string; mergeableState: string; merged: bo
 /** `text` is null when the file isn't text. */
 export type FolderFile = { name: string; text: string | null }
 
+export type IssueLink = { repo: string; number: number }
+
 export type GitHubClient = {
+  /** The issues the issue is marked "blocked by" that are still open. Throws when GitHub can't say. */
+  openBlockers(issue: IssueRef): Promise<IssueLink[]>
+  /** The issues the issue blocks, open or closed. Throws when GitHub can't say. */
+  blockedIssues(issue: IssueRef): Promise<IssueLink[]>
   listInstallations(): Promise<Installation[]>
   /** An installation token that reaches only `repo`. */
   repoToken(installationId: number, repo: string): Promise<string>

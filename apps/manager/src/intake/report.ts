@@ -7,7 +7,7 @@ import { findWorkItem, updateWorkItem } from '../workItems/store.ts'
 import { tryGitHub, type IntakeContext } from './context.ts'
 import { reportComment } from './reportComment.ts'
 
-/** Keeps one Report comment per Work Item, created when its Flow starts and edited in place afterwards. */
+/** Keeps one Report comment per Work Item, created when its Flow starts or waits on blockers, then edited in place. */
 export function createReporter(context: IntakeContext) {
   const { db, config } = context
   const chains = new Map<number, Promise<void>>()
@@ -17,7 +17,7 @@ export function createReporter(context: IntakeContext) {
     if (!found) return
     const { item, project } = found
     const phaseRuns = phaseRunsOf(db, item.id)
-    if (phaseRuns.length === 0 && item.reportCommentId === null) return
+    if (phaseRuns.length === 0 && item.reportCommentId === null && item.status !== 'waiting_blocker') return
     const implement = phaseRuns.filter((phaseRun) => phaseRun.phase === 'implement').at(-1)
     const body = reportComment({
       item,
