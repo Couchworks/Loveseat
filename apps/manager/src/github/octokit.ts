@@ -1,5 +1,6 @@
 import { App } from '@octokit/app'
 import type { GitHubClient, TreeEntry } from './client.ts'
+import { combineChecks, needing } from './commitChecks.ts'
 import { linkOf } from './issueLinks.ts'
 
 // GitHub computes mergeability in the background, so a fresh pull request says `unknown` for a moment.
@@ -129,14 +130,50 @@ export function octokitClient({ appId, privateKey }: { appId: string; privateKey
       }
     },
 
-    async squashMerge({ installationId, repo }, number, title) {
+    async squashMerge({ installationId, repo }, number, title, sha) {
       const octokit = await app.getInstallationOctokit(installationId)
       await octokit.request('PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge', {
         ...split(repo),
         pull_number: number,
         merge_method: 'squash',
         commit_title: title,
+        sha,
       })
+    },
+
+    async commitChecks({ installationId, repo }, sha) {
+      const octokit = await app.getInstallationOctokit(installationId)
+      const runs = await needing('Checks', () =>
+        everyPage(async (page) => {
+          const { data } = await octokit.request('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', {
+            ...split(repo),
+            ref: sha,
+            per_page: pageSize,
+            page,
+          })
+          return {
+            data: data.check_runs.map(({ id, check_suite, name, status, conclusion }) => ({
+              id: Number(id),
+              suiteId: Number(check_suite?.id ?? 0),
+              name,
+              status,
+              conclusion,
+            })),
+          }
+        }),
+      )
+      const statuses = await needing('Commit statuses', () =>
+        everyPage(async (page) => {
+          const { data } = await octokit.request('GET /repos/{owner}/{repo}/commits/{ref}/status', {
+            ...split(repo),
+            ref: sha,
+            per_page: pageSize,
+            page,
+          })
+          return { data: data.statuses }
+        }),
+      )
+      return combineChecks(runs, statuses)
     },
 
     async canWrite({ installationId, repo }, login) {

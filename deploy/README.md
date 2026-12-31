@@ -13,13 +13,17 @@ One GitHub App does sign-in, webhooks and the token each Run pushes with. Create
 
 Repository permissions:
 
-| Permission    | Access       | Used for                                                   |
-| ------------- | ------------ | ---------------------------------------------------------- |
-| Contents      | Read & write | cloning, and pushing `loveseat/<KEY>` branches             |
-| Issues        | Read & write | labelled issues, posting Questions and Reports as comments |
-| Pull requests | Read & write | the PRs a Run opens with `gh`                              |
-| Deployments   | Read-only    | CI previews, through the Deployment status event           |
-| Metadata      | Read-only    | required by GitHub; also used to check who may write       |
+| Permission      | Access       | Used for                                                   |
+| --------------- | ------------ | ---------------------------------------------------------- |
+| Contents        | Read & write | cloning, and pushing `loveseat/<KEY>` branches             |
+| Issues          | Read & write | labelled issues, posting Questions and Reports as comments |
+| Pull requests   | Read & write | the PRs a Run opens with `gh`                              |
+| Checks          | Read-only    | Accept merges only when the check runs passed              |
+| Commit statuses | Read-only    | Accept merges only when the commit statuses passed         |
+| Deployments     | Read-only    | CI previews, through the Deployment status event           |
+| Metadata        | Read-only    | required by GitHub; also used to check who may write       |
+
+An App created before Accept read CI lacks **Checks** and **Commit statuses**. Add both on the App's settings page, then accept the new permissions on each installation (GitHub asks the account owner under **Settings › GitHub Apps**). Until then GitHub answers 403 and Accept refuses, naming the permission to grant.
 
 Subscribe to these events: **Issues**, **Issue comment**, **Issue dependencies** and **Deployment status**. A labelled issue that GitHub marks as _blocked by_ an open issue gets its Work Item at once, but its Triage waits until every blocker closes or is unlinked. The Issue dependencies event tells Loveseat when a link changes; it needs only the Issues permission the App already has. A successful deployment of a `loveseat/<KEY>` branch with an environment URL becomes that Work Item's CI preview, which Showcase prefers over a preview it uploads itself when it is for the latest commit. Installation events (`installation`, `installation_repositories`) come without subscribing.
 
