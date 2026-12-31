@@ -89,7 +89,7 @@ Loveseat takes a labelled GitHub issue, ${project.repo}#${item.issueNumber}, as 
     expertiseText(agent, phase.key),
     skillText(phaseRun.skill),
     `## The ${phase.name}\n\n${instructionsFor(phase, step, project)}`,
-    `## How to end this Run\n\n${finishContractText(phase, step)}`,
+    `## How to end this Run\n\n${finishContractText(phase, step, project)}`,
     `## The issue\n\n${item.body.trim() || '_The issue has no body._'}`,
     buildsOn(db, found, phaseRun, step),
     partSections(db, phaseRun, step, part),

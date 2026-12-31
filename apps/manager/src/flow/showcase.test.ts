@@ -105,6 +105,9 @@ it('runs a captures Showcase without PREVIEW_HOST_SUFFIX, by the declared comman
     expect(text).toContain('If `.loveseat/captures.json` is missing or invalid, or the command fails')
     expect(text).not.toContain('preview_upload')
     expect(text).not.toContain('browser')
+    expect(text).toContain('"preview":null')
+    expect(text).toContain('"video":"https://artifacts.example.com/runs/12/dark-mode.mp4"')
+    expect(text).not.toContain('preview.example.com')
   }
   const { env } = await flow.intake.hooks.prepare(showcaser)
   expect(env).not.toHaveProperty('LOVESEAT_BROWSER')

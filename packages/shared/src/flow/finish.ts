@@ -1,10 +1,16 @@
 import { z } from 'zod'
+import type { Project } from '../project.ts'
+import { capturesShowcaseExample } from './showcaseExamples.ts'
 import type { FinishContract, Phase, Step } from './types.ts'
 
 export const blocked = 'blocked'
 
-export const contractOf = (phase: Phase, step: Step): FinishContract | null =>
-  (step === 'panel' ? phase.finish?.panel : phase.finish?.lead) ?? null
+/** A captures Showcase has no Preview, so its example shows `preview` null and a video. */
+export function contractOf(phase: Phase, step: Step, project: Pick<Project, 'previews'>): FinishContract | null {
+  const contract = (step === 'panel' ? phase.finish?.panel : phase.finish?.lead) ?? null
+  if (!contract || phase.key !== 'showcase' || project.previews !== 'captures') return contract
+  return { ...contract, example: capturesShowcaseExample }
+}
 
 export type CheckedFinish = { ok: true; fields: Record<string, unknown> } | { ok: false; problem: string }
 

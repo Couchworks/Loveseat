@@ -56,7 +56,7 @@ export async function finish(
   attachmentUrls: string[] = [],
 ) {
   const phase = phaseOfRun(phaseRun)
-  const contract = run.step ? contractOf(phase, run.step) : null
+  const contract = run.step ? contractOf(phase, run.step, found.project) : null
   if (!contract) throw new FlowRefused(`The ${phase.name} has no finish for this Run.`)
   const checked = checkFinish(contract, outcome, rawFields)
   if (!checked.ok) throw new FlowRefused(checked.problem)

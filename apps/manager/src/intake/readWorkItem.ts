@@ -67,7 +67,7 @@ export function readWorkItem(
     expertiseText(agent, phase.key),
     skillText(phaseRun.skill),
     `## The ${phase.name}\n\n${instructionsFor(phase, step, project)}`,
-    `## How to end this Run\n\n${finishContractText(phase, step)}`,
+    `## How to end this Run\n\n${finishContractText(phase, step, project)}`,
     partSections(db, phaseRun, step, part),
     `## The issue\n\n${item.body.trim() || '_No body._'}`,
     `## The pull request\n\n${pullRequest}`,
