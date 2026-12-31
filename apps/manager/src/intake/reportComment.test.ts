@@ -12,7 +12,7 @@ const check = (screenshot: string | null, video: string | null) => ({
   steps: ['Press space'],
   expected: 'The player leaves the ground.',
   result: 'pass' as const,
-  note: null,
+  note: '',
   screenshot,
   video,
 })

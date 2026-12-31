@@ -57,17 +57,9 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
 
   /** What the stub's Showcase uploads, with the upload itself faked. */
   async function showcase(run: RunRow, workItem: string): Promise<Shown> {
-<<<<<<< HEAD
-    const screenshots = []
-    for (const name of ['check-1.png', 'check-2.png']) {
-      const url = fieldOf(await intake.attachmentUploadUrl(run, name, 'image/png'), '(?:Public|Private) URL')!
-      artifacts.files.set(url, { contentType: 'image/png', size: 16360 })
-      screenshots.push(url)
-=======
     if (showsCaptures(workItem)) {
       const screenshots = [await upload(run, 'check-1.png', 'image/png', 16360)]
       return { screenshots, videos: [await upload(run, 'check-1.mp4', 'video/mp4', 4190)], captures: true }
->>>>>>> origin/loveseat/LOVE-26-plan-348-part-4
     }
     const screenshots = []
     for (const name of ['check-1.png', 'check-2.png']) screenshots.push(await upload(run, name, 'image/png', 16360))
