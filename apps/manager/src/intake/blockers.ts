@@ -77,5 +77,10 @@ export async function dependenciesChanged(context: FlowContext, blocked: IssueLi
 }
 
 /** Catches up on the events missed while the manager was down. */
-export const recheckHeld = (context: FlowContext) =>
-  Promise.all(heldWorkItems(context.db).map(({ item }) => context.checkBlockers(item.id))).then(() => {})
+export async function recheckHeld(context: FlowContext) {
+  await Promise.all(
+    heldWorkItems(context.db).map(({ item }) =>
+      context.checkBlockers(item.id).catch((error) => console.error(`Blockers of ${item.key}:`, error)),
+    ),
+  )
+}
