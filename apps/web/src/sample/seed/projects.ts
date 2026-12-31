@@ -14,6 +14,7 @@ export const sampleProjects = (): Project[] => [
     // A signed-out subscription Runner a Project uses shows in the Inbox.
     phaseRunners: { review: runnerIds.codexSubscription },
     previews: 'build',
+    privateAttachments: false,
     createdAt: ago(60 * 24 * 30),
   },
   {
@@ -26,6 +27,7 @@ export const sampleProjects = (): Project[] => [
     defaultRunnerId: runnerIds.claudeKey,
     phaseRunners: { triage: runnerIds.codexKey },
     previews: 'ci',
+    privateAttachments: false,
     createdAt: ago(60 * 24 * 25),
   },
 ]

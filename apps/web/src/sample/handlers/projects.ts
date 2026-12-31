@@ -1,4 +1,4 @@
-import { isArchived, type Project } from '@loveseat/shared'
+import { isArchived, isKnownPublic, type Project } from '@loveseat/shared'
 import { samplePersonas } from '../seed/personas'
 import { sampleSkills } from '../seed/skills'
 import { found, SampleProblem } from '../problem'
@@ -45,6 +45,7 @@ export const projectHandlers: Pick<
       defaultRunnerId: body.defaultRunnerId,
       phaseRunners,
       previews: body.previews ?? 'build',
+      privateAttachments: body.privateAttachments ?? !isKnownPublic(installation, body.repo),
       createdAt: now(),
     }
     store.projects.push(project)

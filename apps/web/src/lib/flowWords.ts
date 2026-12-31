@@ -42,6 +42,7 @@ export const checkResultLooks: Record<CheckResult, { label: string; className: s
 export const projectPreviewsNames: Record<ProjectPreviews, string> = {
   build: "Built by the Showcaser, unless the Project's CI deployed one",
   ci: "Deployed by the Project's CI",
+  captures: "Captures: the Showcaser makes screenshots and videos with the repository's own command",
   none: 'None: Showcase is skipped',
 }
 
