@@ -58,6 +58,16 @@ it('starts Triage when the last blocker closes, even before GitHub lists it clos
   triageStarted(flow)
 })
 
+it("checks a held Work Item of another installation when a blocker closes, though that blocker's list omits it", async () => {
+  const flow = await heldFlow()
+  flow.github.blockers.delete(issue)
+  flow.github.client.blockedIssues = async () => []
+
+  await flow.intake.blockerClosed(99, 'third-org/lib', 1)
+
+  triageStarted(flow)
+})
+
 it('starts Triage when the last blocker is unlinked', async () => {
   const flow = await heldFlow()
 

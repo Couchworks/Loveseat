@@ -59,9 +59,12 @@ export async function blockerClosed(context: FlowContext, installationId: number
   const blocked = await tryGitHub(context, `read the issues ${repo}#${number} blocks`, (github) =>
     github.blockedIssues({ installationId, repo, issueNumber: number }),
   )
+  // Another installation's issues may be private to this installation's token, so GitHub's list can't rule them out.
   const affected = held.filter(
     ({ item, project }) =>
-      !blocked || blocked.some((link) => sameIssue(link, { repo: project.repo, number: item.issueNumber })),
+      !blocked ||
+      project.installationId !== installationId ||
+      blocked.some((link) => sameIssue(link, { repo: project.repo, number: item.issueNumber })),
   )
   await Promise.all(affected.map(({ item }) => context.checkBlockers(item.id, closed)))
 }
