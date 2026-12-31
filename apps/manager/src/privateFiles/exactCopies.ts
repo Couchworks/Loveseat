@@ -11,13 +11,14 @@ const treesAtOnce = 4
 
 /**
  * Every blob below the tree. GitHub cuts a large recursive listing short, so then it walks the subtrees one by one,
- * skipping those in `seen`: their blobs were looked at already.
+ * skipping those in `seen`: their blobs were looked at already. A folder too large to list even alone fails the check.
  */
 async function blobsOf(github: TreeReader, repo: RepoRef, sha: string, seen: Set<string>, prefix = '') {
   const { entries, truncated } = await github.tree(repo, sha, true)
   const atPath = (entry: TreeEntry) => ({ ...entry, path: prefix + entry.path })
   if (!truncated) return entries.filter((entry) => entry.type === 'blob').map(atPath)
-  const { entries: top } = await github.tree(repo, sha, false)
+  const { entries: top, truncated: cutShort } = await github.tree(repo, sha, false)
+  if (cutShort) throw new Error(`GitHub listed tree \`${sha.slice(0, 7)}\` only in part`)
   const blobs = top.filter((entry) => entry.type === 'blob').map(atPath)
   for (const entry of top) {
     if (entry.type !== 'tree' || seen.has(entry.sha)) continue
