@@ -1,4 +1,6 @@
 import { sendsBackToImplement, skippedForSkill, type PhaseKey } from '@loveseat/shared'
+import { branchOf } from '../intake/brief.ts'
+import { exactCopyProblem } from '../privateFiles/check.ts'
 import { activeRunsOfWorkItem } from '../runs/store.ts'
 import { closeQuestionsOf } from '../workItems/questions.ts'
 import { setFlow, updateWorkItem, type WorkItemWithProject } from '../workItems/store.ts'
@@ -59,13 +61,18 @@ function endDone(context: FlowContext, found: WorkItemWithProject, by: string) {
   void context.refresh(found.item.id)
 }
 
-/** Squash-merges the pull request and ends the Work Item done. A skill that changed nothing has none to merge. */
+/**
+ * Squash-merges the pull request and ends the Work Item done, unless its branch holds the Project's private files.
+ * A skill that changed nothing has none to merge.
+ */
 export async function accept(context: FlowContext, found: WorkItemWithProject, by: string) {
   refuseUnless(found, 'waiting_validation', 'validation')
   const { item, project } = found
   if (!item.prNumber && item.kind === 'skill') return endDone(context, found, by)
   if (!item.prNumber) throw new FlowRefused(`${item.key} has no pull request to merge. Send it back to Implement.`)
   if (!context.github) throw new FlowRefused('Loveseat has no GitHub App, so it cannot merge the pull request.')
+  const leaked = await exactCopyProblem(context, found, [branchOf(item.key)])
+  if (leaked) throw new FlowRefused(leaked.message)
   try {
     const ref = { installationId: project.installationId, repo: project.repo }
     await context.github.squashMerge(ref, item.prNumber, `${item.key}: ${item.title} (#${item.prNumber})`)

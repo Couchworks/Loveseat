@@ -26,6 +26,8 @@ export function fakeDocker(
   { build = () => ({}), failVolumeCreate, failVolumeRemove }: Options = {},
 ) {
   const started: ContainerSpec[] = []
+  /** The names of the containers removed. */
+  const removed: string[] = []
   const removedVolumes: string[] = []
   /** Volumes made with `createVolume`, with their labels; unlike Docker, starting a container makes none. */
   const volumes = new Map<string, Record<string, string>>()
@@ -50,7 +52,9 @@ export function fakeDocker(
           killed = true
           onKill()
         },
-        remove: async () => {},
+        remove: async () => {
+          removed.push(spec.name)
+        },
       }
     },
     remove: async () => {},
@@ -87,5 +91,5 @@ export function fakeDocker(
       return { id }
     },
   }
-  return { client, started, removedVolumes, volumes, images, builds }
+  return { client, started, removed, removedVolumes, volumes, images, builds }
 }

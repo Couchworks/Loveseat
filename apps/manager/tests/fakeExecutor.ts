@@ -3,6 +3,7 @@ import { loadConfig } from '../src/config.ts'
 import { openDb } from '../src/db/index.ts'
 import type { RunRow } from '../src/db/schema.ts'
 import { createIntake } from '../src/intake/intake.ts'
+import { createFileListings } from '../src/privateFiles/listings.ts'
 import { createProject } from '../src/projects/store.ts'
 import { createRunner } from '../src/runners/store.ts'
 import { findRunRow, runsWithStatus, updateRun } from '../src/runs/store.ts'
@@ -41,6 +42,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
     config,
     github: github.client,
     docker: docker.client,
+    listings: createFileListings({ db, docker: docker.client, config }),
     artifacts: artifacts.client,
     kick: () => {},
     cancel: (runId) => executor.cancel(runId),
