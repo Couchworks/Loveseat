@@ -9,6 +9,7 @@ import { findRunRow, runsWithStatus, updateRun } from '../src/runs/store.ts'
 import { workItemDetails } from '../src/workItems/details.ts'
 import { findWorkItemByKey } from '../src/workItems/store.ts'
 import { fakeArtifacts } from './fakeArtifacts.ts'
+import { fakeDocker } from './fakeDocker.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
 
 export type Agent = (run: RunRow, workItem: string, shown: Shown) => Play
@@ -29,6 +30,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
   const db = openDb(':memory:')
   const github = fakeGitHub()
   const artifacts = fakeArtifacts()
+  const docker = fakeDocker()
   const executor = {
     cancel: async (runId: number) => {
       updateRun(db, runId, { status: 'cancelled' })
@@ -38,6 +40,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
     db,
     config,
     github: github.client,
+    docker: docker.client,
     artifacts: artifacts.client,
     kick: () => {},
     cancel: (runId) => executor.cancel(runId),
@@ -91,6 +94,7 @@ export function flowWithFakeExecutor(stubEnv: Record<string, string> = {}, confi
     intake,
     executor,
     github,
+    docker,
     artifacts,
     /** Labels the issue `loveseat`, which already has `labels`. */
     label: (...labels: string[]) =>

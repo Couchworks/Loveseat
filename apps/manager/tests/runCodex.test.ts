@@ -32,7 +32,7 @@ it("writes the effort of the Run's Level and the forwarder into Codex's config, 
     runner,
     config.workerImages.codex,
     'loveseat_fwd_token',
-    { LOVESEAT_MCP_URL: config.workerMcpUrl, LOVESEAT_RUN_TOKEN: 't' },
+    { env: { LOVESEAT_MCP_URL: config.workerMcpUrl, LOVESEAT_RUN_TOKEN: 't' }, mounts: [] },
     config,
   )
 

@@ -121,7 +121,7 @@ export function createExecutor({
       // After the build, so the GitHub token it mints keeps its full hour.
       const prepared = await hooks.prepare(findRunRow(db, run.id)!)
       scrub = scrubberOf([apiKey, forwardToken, config.githubToken, ...prepared.secrets])
-      const container = await docker.start(containerSpecOf(run, runner, image, forwardToken, prepared.env, config))
+      const container = await docker.start(containerSpecOf(run, runner, image, forwardToken, prepared, config))
       job.container = container
       updateRun(db, run.id, { containerId: container.id })
       if (job.cancelled) await container.kill()

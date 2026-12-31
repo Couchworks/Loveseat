@@ -1,12 +1,14 @@
 import type { ArtifactsClient } from '../artifacts/client.ts'
 import type { Config } from '../config.ts'
 import type { Db } from '../db/index.ts'
+import type { DockerClient } from '../executor/docker.ts'
 import type { GitHubClient } from '../github/client.ts'
 
 export type IntakeContext = {
   db: Db
   config: Config
   github: GitHubClient | null
+  docker: DockerClient
   artifacts: ArtifactsClient | null
   kick: () => void
   cancel: (runId: number) => Promise<void>

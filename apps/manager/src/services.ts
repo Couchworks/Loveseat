@@ -21,7 +21,15 @@ export function createServices(
   // and cancels Runs.
   let kick = () => {}
   let cancel = async (_runId: number) => {}
-  const intake = createIntake({ db, config, github, artifacts, kick: () => kick(), cancel: (runId) => cancel(runId) })
+  const intake = createIntake({
+    db,
+    config,
+    github,
+    docker,
+    artifacts,
+    kick: () => kick(),
+    cancel: (runId) => cancel(runId),
+  })
   const forwards = createForwards()
   const signIns = createSignInChecks({ db, docker, config })
   const executor = createExecutor({ db, docker, live, config, hooks: intake.hooks, forwards, signIns })
