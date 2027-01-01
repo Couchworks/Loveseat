@@ -1,4 +1,4 @@
-import type { RunnerResponse } from '@loveseat/shared'
+import type { RunnerResponse, RunnersResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
 import { fakeDocker } from './fakeDocker.ts'
 import { signIn, testApp } from './testApp.ts'
@@ -39,4 +39,25 @@ it('signs a Codex subscription Runner in with a device code on its own volume, a
     /^docker run -it --rm -v loveseat-codex-[0-9a-f]{8}:\/codex loveseat-worker-codex codex login --device-auth$/,
   )
   expect((await send('PATCH', `/api/runners/${created.runner.id}`, { concurrency: 3 })).status).toBe(400)
+})
+
+it('sets and clears the site default Runner, refuses an unknown one, and clears it when the Runner is deleted', async () => {
+  const { app } = testApp()
+  const { send } = await signIn(app)
+  const siteDefault = async () =>
+    ((await (await send('GET', '/api/runners')).json()) as RunnersResponse).defaultRunnerId
+  const { runner } = (await (
+    await send('POST', '/api/runners', { name: 'Max', authKind: 'subscription', concurrency: 1 })
+  ).json()) as RunnerResponse
+
+  expect(await siteDefault()).toBeNull()
+  expect(await (await send('PUT', '/api/runners/default', { runnerId: runner.id })).json()).toEqual({
+    defaultRunnerId: runner.id,
+  })
+  expect(await siteDefault()).toBe(runner.id)
+  expect((await send('PUT', '/api/runners/default', { runnerId: runner.id + 1 })).status).toBe(400)
+  expect((await send('PUT', '/api/runners/default', { runnerId: 'x' })).status).toBe(400)
+
+  expect((await send('DELETE', `/api/runners/${runner.id}`)).status).toBe(200)
+  expect(await siteDefault()).toBeNull()
 })

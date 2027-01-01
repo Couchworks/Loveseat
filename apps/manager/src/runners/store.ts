@@ -1,8 +1,16 @@
-import type { CreateRunnerRequest, Runner, SignInState, UpdateRunnerRequest, Vendor } from '@loveseat/shared'
+import {
+  runnerIdsInUse,
+  type CreateRunnerRequest,
+  type Runner,
+  type SignInState,
+  type UpdateRunnerRequest,
+  type Vendor,
+} from '@loveseat/shared'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db/index.ts'
 import { projects, runners, runs, type RunnerRow } from '../db/schema.ts'
 import { open, seal } from '../secretBox.ts'
+import { siteDefaultRunnerId } from './siteDefault.ts'
 import { newVolumeName, signInCommandOf } from './volume.ts'
 
 export const toRunner = (row: RunnerRow, workerImages: Record<Vendor, string>): Runner => ({
@@ -72,14 +80,8 @@ export const updateSignIn = (db: Db, id: number, state: SignInState, expiresAt: 
     .returning()
     .get() ?? null
 
-/** Signed-out subscription Runners that a Project runs on, by default or for a Phase: they block its work. */
+/** Signed-out subscription Runners that a Project runs on, by its own default, the site default or a pin: they block its work. */
 export function runnersToSignIn(db: Db) {
-  const used = new Set(
-    db
-      .select()
-      .from(projects)
-      .all()
-      .flatMap((project) => [project.defaultRunnerId, ...Object.values(project.phaseRunners)]),
-  )
+  const used = runnerIdsInUse(db.select().from(projects).all(), siteDefaultRunnerId(db))
   return listRunners(db).filter((runner) => runner.signInState === 'signed_out' && used.has(runner.id))
 }
