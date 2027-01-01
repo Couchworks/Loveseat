@@ -53,7 +53,7 @@ export const projectHandlers: Pick<
       repo: body.repo,
       label: body.label ?? 'loveseat',
       installationId: installation.id,
-      defaultRunnerId: body.defaultRunnerId,
+      defaultRunnerId: body.defaultRunnerId ?? null,
       phaseRunners,
       previews: body.previews ?? 'build',
       privateAttachments: body.privateAttachments ?? !isKnownPublic(installation, body.repo),

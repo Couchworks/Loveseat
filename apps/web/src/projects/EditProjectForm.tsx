@@ -10,12 +10,11 @@ import { api } from '@/lib/api'
 import { privateAttachmentsHint, projectPreviewsNames } from '@/lib/flowWords'
 import { githubQuery, projectsQuery } from '@/lib/projectQueries'
 import { runnersQuery } from '@/lib/runnerQueries'
-import { vendorNames } from '@/lib/vendors'
+import { DefaultRunnerField } from './DefaultRunnerField'
 import { PhaseRunnersFields } from './PhaseRunnersFields'
 import { PreviewsHint } from './PreviewsHint'
 import { PrivateFilesHint } from './PrivateFilesHint'
 
-const noRunner = 'none'
 const previewsHintId = 'edit-project-previews-hint'
 
 export function EditProjectForm({ project, onSaved }: { project: Project; onSaved: () => void }) {
@@ -23,7 +22,7 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
   const runners = useQuery(runnersQuery).data?.runners ?? []
   const [name, setName] = useState(project.name)
   const [label, setLabel] = useState(project.label)
-  const [runnerId, setRunnerId] = useState(String(project.defaultRunnerId ?? noRunner))
+  const [defaultRunnerId, setDefaultRunnerId] = useState(project.defaultRunnerId)
   const [previews, setPreviews] = useState(project.previews)
   const [phaseRunners, setPhaseRunners] = useState(project.phaseRunners)
   const [privateAttachments, setPrivateAttachments] = useState(project.privateAttachments)
@@ -39,7 +38,7 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
         body: {
           name,
           label,
-          defaultRunnerId: runnerId === noRunner ? null : Number(runnerId),
+          defaultRunnerId,
           phaseRunners,
           previews,
           privateAttachments,
@@ -71,19 +70,7 @@ export function EditProjectForm({ project, onSaved }: { project: Project; onSave
         }
         required
       />
-      <Field id="edit-project-runner" label="Default Runner">
-        <Dropdown
-          options={[
-            ...runners.map((runner) => ({
-              value: String(runner.id),
-              label: `${runner.name} · ${vendorNames[runner.vendor]}`,
-            })),
-            { value: noRunner, label: 'None: pick one for each Run' },
-          ]}
-          value={runnerId}
-          onValueChange={setRunnerId}
-        />
-      </Field>
+      <DefaultRunnerField id="edit-project-runner" value={defaultRunnerId} onChange={setDefaultRunnerId} />
       <PhaseRunnersFields runners={runners} value={phaseRunners} onChange={setPhaseRunners} />
       <Field
         id="edit-project-previews"

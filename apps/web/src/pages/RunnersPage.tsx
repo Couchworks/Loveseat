@@ -5,6 +5,7 @@ import { Problem } from '@/components/Problem'
 import { runnersQuery } from '@/lib/runnerQueries'
 import { AddRunnerDialog } from '@/runners/AddRunnerDialog'
 import { RunnersTable } from '@/runners/RunnersTable'
+import { SiteDefaultRunnerField } from '@/runners/SiteDefaultRunnerField'
 import { Page } from '@/shell/Page'
 
 export function RunnersPage() {
@@ -16,7 +17,12 @@ export function RunnersPage() {
       {runners.data?.runners.length === 0 && (
         <EmptyState title="No Runners yet">A Runner holds the Claude Code credentials that Runs use.</EmptyState>
       )}
-      {runners.data && runners.data.runners.length > 0 && <RunnersTable runners={runners.data.runners} />}
+      {runners.data && runners.data.runners.length > 0 && (
+        <>
+          <SiteDefaultRunnerField runners={runners.data.runners} value={runners.data.defaultRunnerId} />
+          <RunnersTable runners={runners.data.runners} siteDefaultId={runners.data.defaultRunnerId} />
+        </>
+      )}
     </Page>
   )
 }

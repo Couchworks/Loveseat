@@ -1,5 +1,5 @@
 import type { Runner } from '@loveseat/shared'
-import { found } from '../problem'
+import { found, SampleProblem } from '../problem'
 import { now } from '../time'
 import type { SampleHandlers, SampleStore } from '../types'
 
@@ -13,11 +13,12 @@ export const runnerHandlers: Pick<
   SampleHandlers,
   | 'GET /api/runners'
   | 'POST /api/runners'
+  | 'PUT /api/runners/default'
   | 'PATCH /api/runners/:id'
   | 'DELETE /api/runners/:id'
   | 'POST /api/runners/:id/check'
 > = {
-  'GET /api/runners': (store) => ({ runners: store.runners }),
+  'GET /api/runners': (store) => ({ runners: store.runners, defaultRunnerId: store.defaultRunnerId }),
   'POST /api/runners': (store, { body }) => {
     const id = store.nextId++
     const vendor = body.vendor ?? 'claude'
@@ -34,6 +35,13 @@ export const runnerHandlers: Pick<
     store.runners.push(runner)
     return { runner }
   },
+  'PUT /api/runners/default': (store, { body }) => {
+    if (body.runnerId !== null && !store.runners.some((runner) => runner.id === body.runnerId)) {
+      throw new SampleProblem(400, 'No such Runner.')
+    }
+    store.defaultRunnerId = body.runnerId
+    return { defaultRunnerId: store.defaultRunnerId }
+  },
   'PATCH /api/runners/:id': (store, { params, body }) => {
     const runner = runnerOf(store, params.id)
     if (body.name !== undefined) runner.name = body.name
@@ -43,6 +51,7 @@ export const runnerHandlers: Pick<
   'DELETE /api/runners/:id': (store, { params }) => {
     const runner = runnerOf(store, params.id)
     store.runners = store.runners.filter((one) => one !== runner)
+    if (store.defaultRunnerId === runner.id) store.defaultRunnerId = null
     for (const project of store.projects) {
       if (project.defaultRunnerId === runner.id) project.defaultRunnerId = null
       project.phaseRunners = Object.fromEntries(

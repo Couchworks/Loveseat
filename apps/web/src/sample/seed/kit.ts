@@ -1,5 +1,6 @@
 import {
   defaultFlow,
+  runnerChoiceOf,
   isRunActive,
   splitParts,
   type Attachment,
@@ -134,7 +135,7 @@ const finishedStatuses: PhaseRunStatus[] = ['done', 'skipped', 'sent_back', 'sto
 const completedStatuses: PhaseRunStatus[] = ['waiting_gate', 'waiting_validation', 'done']
 
 /** Builds the sample's Runs and Work Items, numbering every row once. */
-export function createKit(runners: Runner[], config: ConfigResponse) {
+export function createKit(runners: Runner[], config: ConfigResponse, siteDefaultRunnerId: number | null) {
   let lastId = 0
   const id = () => ++lastId
   const runs: Run[] = []
@@ -248,10 +249,7 @@ export function createKit(runners: Runner[], config: ConfigResponse) {
   function addRun(made: SampleWorkItem, spec: ItemSpec, phase: PhaseSpec, phaseRun: PhaseRun, runSpec: ItemRunSpec) {
     const { workItem } = made
     const status = runSpec.status ?? (phase.status === 'running' ? 'running' : 'succeeded')
-    const runner =
-      runSpec.runnerId ??
-      spec.project.phaseRunners[phase.phase as Exclude<PhaseKey, 'validate'>] ??
-      spec.project.defaultRunnerId!
+    const runner = runSpec.runnerId ?? runnerChoiceOf(spec.project, phase.phase, siteDefaultRunnerId)!.runnerId
     const madeRun = run({
       runnerId: runner,
       repo: workItem.repo,

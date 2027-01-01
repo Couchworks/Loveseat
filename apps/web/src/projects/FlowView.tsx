@@ -1,4 +1,4 @@
-import { defaultFlow, type PhaseKey, type Project } from '@loveseat/shared'
+import { defaultFlow, runnerChoiceOf, type PhaseKey, type Project } from '@loveseat/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { configQuery } from '@/lib/queries'
@@ -7,11 +7,11 @@ import { FlowPhaseRow } from './FlowPhaseRow'
 
 export function FlowView({ project }: { project?: Project }) {
   const models = useQuery(configQuery).data?.models
-  const runners = useQuery(runnersQuery).data?.runners ?? []
+  const data = useQuery(runnersQuery).data
   const runnerOf = (key: PhaseKey) => {
-    const pinned = (project?.phaseRunners as Partial<Record<PhaseKey, number>> | undefined)?.[key]
-    const runner = runners.find((candidate) => candidate.id === (pinned ?? project?.defaultRunnerId))
-    return runner ? { runner, pinned: pinned !== undefined } : null
+    const choice = project && data ? runnerChoiceOf(project, key, data.defaultRunnerId) : null
+    const runner = data?.runners.find((candidate) => candidate.id === choice?.runnerId)
+    return runner && choice ? { runner, source: choice.source } : null
   }
   return (
     <section aria-labelledby="flow" className="flex flex-col gap-3">

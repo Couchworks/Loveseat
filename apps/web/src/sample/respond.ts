@@ -6,6 +6,7 @@ import {
   runAgainRequestSchema,
   runsQuerySchema,
   sendBackRequestSchema,
+  siteDefaultRunnerRequestSchema,
   updateProjectRequestSchema,
   updateRunnerRequestSchema,
   type ApiRoute,
@@ -22,6 +23,7 @@ type Schema = {
 const bodySchemas: Partial<Record<ApiRoute, Schema>> = {
   'POST /api/runners': createRunnerRequestSchema,
   'PATCH /api/runners/:id': updateRunnerRequestSchema,
+  'PUT /api/runners/default': siteDefaultRunnerRequestSchema,
   'POST /api/runs': createRunRequestSchema,
   'POST /api/projects': createProjectRequestSchema,
   'PATCH /api/projects/:key': updateProjectRequestSchema,

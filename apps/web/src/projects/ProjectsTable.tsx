@@ -10,6 +10,7 @@ export function ProjectsTable({
   runnerNameOf,
 }: {
   projects: Project[]
+  /** Names the Runner a Project runs on by default; null is the site default. */
   runnerNameOf: (id: number | null) => string
 }) {
   return (
