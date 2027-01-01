@@ -1,4 +1,5 @@
 {
+  "$schema": "https://raw.githubusercontent.com/Couchworks/Loveseat/main/docs/schemas/preview.schema.json",
   "build": "export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && corepack pnpm install --frozen-lockfile --filter '@loveseat/web...' && corepack pnpm --filter @loveseat/web build:sample",
   "dir": "apps/web/dist-sample"
 }

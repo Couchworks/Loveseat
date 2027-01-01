@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/Couchworks/Loveseat/main/docs/schemas/preview.schema.json",
+  "title": "Loveseat preview build",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "The address of this JSON Schema, for editors. Loveseat ignores it.",
+      "type": "string"
+    },
+    "build": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A shell command the Showcaser runs from the root of a fresh clone of the Work Item's branch. It does its own install."
+    },
+    "dir": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The folder, relative to the repository root, that holds the static site once build succeeds. Not absolute, and no .. in it."
+    }
+  },
+  "required": [
+    "build",
+    "dir"
+  ],
+  "additionalProperties": false,
+  "description": "How the Showcaser builds this repository's Preview. See https://github.com/Couchworks/Loveseat/blob/main/docs/repository.md#previews"
+}
