@@ -10,7 +10,14 @@ import type {
   UpdateProjectRequest,
 } from './project.ts'
 import type { ActiveRunsResponse, CreateRunRequest, RunResponse, RunsQuery, RunsResponse } from './run.ts'
-import type { CreateRunnerRequest, RunnerResponse, RunnersResponse, UpdateRunnerRequest } from './runner.ts'
+import type {
+  CreateRunnerRequest,
+  RunnerResponse,
+  RunnersResponse,
+  SiteDefaultRunnerRequest,
+  SiteDefaultRunnerResponse,
+  UpdateRunnerRequest,
+} from './runner.ts'
 import { vendorSchema } from './runner.ts'
 import { userSchema } from './user.ts'
 import type {
@@ -46,6 +53,7 @@ export type ApiRoutes = {
   'GET /api/config': Route<ConfigResponse>
   'GET /api/runners': Route<RunnersResponse>
   'POST /api/runners': Route<RunnerResponse, CreateRunnerRequest>
+  'PUT /api/runners/default': Route<SiteDefaultRunnerResponse, SiteDefaultRunnerRequest>
   'PATCH /api/runners/:id': Route<RunnerResponse, UpdateRunnerRequest>
   'DELETE /api/runners/:id': Route<OkResponse>
   'POST /api/runners/:id/check': Route<RunnerResponse>

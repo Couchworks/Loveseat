@@ -70,5 +70,15 @@ export type UpdateRunnerRequest = z.infer<typeof updateRunnerRequestSchema>
 export const runnerResponseSchema = z.object({ runner: runnerSchema })
 export type RunnerResponse = z.infer<typeof runnerResponseSchema>
 
-export const runnersResponseSchema = z.object({ runners: z.array(runnerSchema) })
+export const runnersResponseSchema = z.object({
+  runners: z.array(runnerSchema),
+  /** The site default, used by Projects with no Runner of their own. */
+  defaultRunnerId: z.number().int().nullable(),
+})
 export type RunnersResponse = z.infer<typeof runnersResponseSchema>
+
+export const siteDefaultRunnerRequestSchema = z.object({ runnerId: z.number().int().positive().nullable() })
+export type SiteDefaultRunnerRequest = z.infer<typeof siteDefaultRunnerRequestSchema>
+
+export const siteDefaultRunnerResponseSchema = z.object({ defaultRunnerId: z.number().int().nullable() })
+export type SiteDefaultRunnerResponse = z.infer<typeof siteDefaultRunnerResponseSchema>
