@@ -19,6 +19,8 @@ Loveseat takes a labelled GitHub issue as a Work Item and moves it through Phase
 | [Private files](#private-files)        | `/files` in Runs, never in the repository                       | a volume on the Loveseat host                  | no `/files`                                         |
 | [Merging](#merging)                    | the pull request's checks and statuses                          | the head commit of the pull request, at Accept | a repository with no CI merges on Accept            |
 
+Showcase, and with it Previews, CI Previews and Captures, needs the Loveseat host's artifacts Worker: on a host without one it is skipped (see [Previews](#previews)).
+
 The JSON files have JSON Schemas, generated from the code Loveseat runs, in [docs/schemas](https://github.com/Couchworks/Loveseat/tree/main/docs/schemas): point `$schema` at them and editors check the file and explain each field.
 
 ## Labels
@@ -35,7 +37,7 @@ A label on an issue makes it a Work Item, and more labels shape its Flow.
 - An issue that GitHub marks as _blocked by_ an open issue gets its Work Item at once, but its Triage waits until every blocker closes or is unlinked.
 - Closing the issue stops its Work Item; reopening it resumes it at its Phase, unless the Project's label is gone.
 - `persona:<slug>` brings that [Persona](#personas) into the Flow, such as `persona:ui-designer`. Labels can change while the Work Item runs: a Phase picks its Persona when it starts, a Retry keeps it and Run again picks afresh.
-- `skill:<slug>`, together with the Project's label, runs that [skill](#skills) instead of a designed change. It counts only when the Work Item is created: a `skill:` label added later doesn't turn an existing Work Item into a skill run.
+- `skill:<slug>`, together with the Project's label, runs that [skill](#skills) instead of a designed change. It makes a Work Item a skill run only when it is there as the Work Item is created: a `skill:` label added later doesn't turn an existing Work Item into one. The skill it names is read as Implement starts, so on a skill Work Item a wrong or missing `skill:` label fixed later takes effect on Retry.
 
 **When it's wrong:** a `persona:` label that names no Persona is listed in the Report. Two `skill:` labels, or one that names no skill, fail Implement with what to fix.
 
@@ -80,10 +82,11 @@ In Showcase, the Showcaser opens the change in a Preview, a static site Loveseat
 - The Showcaser runs `build`, publishes `dir` as the Preview, and builds nothing else, so every Showcase starts the same way.
 - Builders keep the site showing their change: when it runs on sample data, they add sample data that shows it.
 - The Project's **Previews** setting decides whether the file is used:
-  - `build`, the default: the Showcaser builds the Preview from this file, unless the Project's CI already deployed the head commit as a [CI Preview](#ci-previews). It needs a Loveseat host that takes uploaded Previews.
+  - `build`, the default: the Showcaser builds the Preview from this file, unless the Project's CI already deployed the head commit as a [CI Preview](#ci-previews). It needs a Loveseat host that takes uploaded Previews (`PREVIEW_HOST_SUFFIX`): on one that doesn't, Showcase is skipped unless the Project's CI deployed a CI Preview.
   - `ci`: the Showcaser waits for a [CI Preview](#ci-previews) of the head commit, for up to 5 minutes, and never builds.
   - `captures`: there is no Preview; the Showcaser runs [`.loveseat/captures.json`](#captures).
   - `none`: Showcase is skipped.
+- Showcase needs the Loveseat host's artifacts Worker, which keeps its screenshots: on a host without one, Showcase is skipped in every Previews mode, whatever the repository declares. The operator sets it up as [deploy/README.md](https://github.com/Couchworks/Loveseat/blob/main/deploy/README.md#7-artifacts-and-showcase-optional) describes.
 - `$schema` is allowed and ignored. The schema is https://raw.githubusercontent.com/Couchworks/Loveseat/main/docs/schemas/preview.schema.json.
 
 **Without it:** the Showcaser builds the site on the branch with the repository's own build, as its README or `package.json` says, and publishes the built folder.
@@ -116,7 +119,7 @@ A repository whose CI already deploys its branches can give Loveseat the Preview
 - Deployments of a Part's branch (`loveseat/<KEY>-plan-<id>-part-<n>`) don't count.
 - The Showcaser uses it only when it was deployed from the head commit of the pull request. With the `build` setting, a CI Preview of an older commit makes it wait a minute, up to three times, before it builds its own.
 
-**Without it:** with the `build` setting the Showcaser builds the Preview itself; with `ci` it waits 5 minutes, then finishes with every check `not_checked`.
+**Without it:** with the `build` setting the Showcaser builds the Preview itself; with `ci` it waits 5 minutes, then finishes with every check `not_checked`. On a host without the artifacts Worker, Showcase is skipped instead (see [Previews](#previews)).
 
 **Example:** a GitHub Actions job that deploys each `loveseat/` branch:
 
@@ -156,7 +159,7 @@ Software that isn't a website, such as a game, a desktop app or a command-line t
 - Builders keep the command able to capture their change.
 - `$schema` is allowed and ignored. The schema is https://raw.githubusercontent.com/Couchworks/Loveseat/main/docs/schemas/captures.schema.json.
 
-**Without it:** with the `captures` setting, every check is `not_checked`.
+**Without it:** with the `captures` setting, every check is `not_checked`. On a host without the artifacts Worker, Showcase is skipped instead (see [Previews](#previews)).
 
 **When it's wrong:** when the file is missing or invalid, or the command fails, the Showcaser finishes with every check `not_checked`, no Preview and the error.
 
