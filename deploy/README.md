@@ -251,7 +251,7 @@ A Run that was running when the manager restarted is marked failed and its conta
 
 ### Project images
 
-A Project whose repository has a `.loveseat/Dockerfile` (see the root README) gets its own image per vendor, built on the worker image and tagged `loveseat-project-<key>-<vendor>`, such as `loveseat-project-love-claude`. Expect about one image per Project and vendor on disk; list them with:
+A Project whose repository has a `.loveseat/Dockerfile` (see [the Repository guide](../docs/repository.md#a-custom-worker-image)) gets its own image per vendor, built on the worker image and tagged `loveseat-project-<key>-<vendor>`, such as `loveseat-project-love-claude`. Expect about one image per Project and vendor on disk; list them with:
 
 ```sh
 docker images --filter label=loveseat.project

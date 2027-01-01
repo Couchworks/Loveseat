@@ -53,3 +53,4 @@
 - `apps/artifacts`: the Cloudflare Worker that stores Run attachments and serves previews from R2; `wrangler.toml` holds its routes and its `dev` env.
 - `worker/`: the Run image, its entrypoint and `loveseat-upload`; `worker/stub/` plays every Phase for free.
 - `deploy/`: Dockerfile and compose for the VPS, behind Pangolin.
+- `docs/repository.md`: what a Project's repository can declare for Loveseat, served to Agents by the `read_repository_guide` tool. Update it whenever that changes, and run `pnpm schemas` when `packages/shared/src/previewBuild.ts` changes.

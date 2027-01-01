@@ -1,4 +1,4 @@
-import type { Vendor } from '@loveseat/shared'
+import { repositoryGuideUrl, type Vendor } from '@loveseat/shared'
 import type { Config } from '../config.ts'
 import { ImageBuildFailed, type DockerClient } from './docker.ts'
 import {
@@ -27,8 +27,7 @@ export type ProjectImages = { imageFor(request: ImageRequest): Promise<string> }
 
 type Build = { promise: Promise<string>; timeout: AbortSignal }
 
-const notOnWorker =
-  '.loveseat/Dockerfile must build its final stage FROM ${LOVESEAT_WORKER}, the worker image Loveseat passes in; see the README.'
+const notOnWorker = `.loveseat/Dockerfile must build its final stage FROM \${LOVESEAT_WORKER}, the worker image Loveseat passes in; see ${repositoryGuideUrl}#a-custom-worker-image.`
 const notWorkerUser =
   "The Project's image from .loveseat/Dockerfile doesn't end as USER worker; check its last line for a trailing \\."
 const tookTooLong = `The Project's image took longer than ${buildTimeoutMs / 60_000} minutes to build from .loveseat/Dockerfile.`

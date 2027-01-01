@@ -1,6 +1,7 @@
+import { repositoryGuideUrl } from '@loveseat/shared'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { SquareKanban } from 'lucide-react'
+import { ExternalLink, SquareKanban } from 'lucide-react'
 import { Loading } from '@/components/Loading'
 import { Problem } from '@/components/Problem'
 import { Badge } from '@/components/ui/Badge'
@@ -53,6 +54,16 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
             className="font-mono text-xs underline-offset-4 hover:underline"
           >
             {project.repo}
+          </a>
+          <a
+            href={repositoryGuideUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs underline-offset-4 hover:underline"
+          >
+            Repository guide
+            <ExternalLink aria-hidden className="size-3" />
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
           <span className="inline-flex items-center gap-1">
             label <Badge variant="outline">{project.label}</Badge>

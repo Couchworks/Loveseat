@@ -17,6 +17,7 @@
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
+    "schemas": "pnpm --filter @loveseat/shared schemas",
     "worker:build": "docker build -t loveseat-worker-claude --target claude worker",
     "worker:build:codex": "docker build -t loveseat-worker-codex --target codex worker",
     "worker:build:stub": "docker build -t loveseat-worker-stub -f worker/stub/Dockerfile worker"
