@@ -22,6 +22,8 @@ import { skillRunNote, skillText } from './skillText.ts'
 export const tools = {
   read_work_item:
     "reads this Run's Work Item: its Phase and your role, the issue, the Contributions of earlier Runs by Phase, the Findings, the Questions and their answers, the pull request and the notes Users sent back; call it first",
+  read_repository_guide:
+    "reads Loveseat's Repository guide: what this repository can declare for Loveseat (labels, `AGENTS.md`, `.loveseat/preview.json`, `captures.json` and `Dockerfile`, CI Previews, Personas, skills, private files, merging), where each goes and how Loveseat reads it",
   ask: "ends this Run with a Question for a User, when the Phase allows one and you can't go on without their answer; a new Run reads the answer, so stop once it's asked",
   finish:
     'ends this Run with your Contribution in Markdown, an outcome and the fields your Phase asks for; call it once, last, and stop',
@@ -41,7 +43,7 @@ export const browserShowcase = (phase: PhaseKey, project: Previews) =>
 
 /** The tools a Run may use: attachments need the artifacts Worker, and only a Showcase with a Preview uploads one. */
 export function toolsOf(config: Config, phase: PhaseKey, project: Previews): ToolName[] {
-  const always: ToolName[] = ['read_work_item', 'ask', 'finish']
+  const always: ToolName[] = ['read_work_item', 'read_repository_guide', 'ask', 'finish']
   if (!config.artifacts) return always
   return [
     ...always,
@@ -55,6 +57,10 @@ export const branchOf = (workItemKey: string) => `loveseat/${workItemKey}`
 const pushingPhases: PhaseKey[] = ['implement', 'integrate']
 
 const privateFilesText = `This Project's private files are at \`${filesTarget}\` (\`$LOVESEAT_FILES\`), read-only and private to the Project. Never commit them, copy them into the repository's tracked files, upload them as attachments or put them in a Preview: read and run them where they are. The repository's own \`AGENTS.md\` says what is in there.`
+
+// Only when it matters: the guide is long, and most Requests never touch what it covers.
+export const repositoryGuideText =
+  "When the Request touches how Loveseat builds, previews, captures, runs or reviews this repository, such as its `.loveseat/` files, Personas or skills, read Loveseat's Repository guide with read_repository_guide before you decide how."
 
 export function instructionsFor(phase: Phase, step: Step, project: Previews) {
   if (step === 'lead' && phase.leadInstructions) return phase.leadInstructions
@@ -71,7 +77,7 @@ function repositoryText(found: WorkItemWithProject, phase: Phase, part: Part | n
     ? `Work on ${branch} only: commit and push it.`
     : `Read it, but change, commit and push nothing: the ${phase.name} only reads the code.`
   const cloned = `Loveseat cloned https://github.com/${project.repo}.git into your working directory, with ${checkedOut}. Git and \`gh\` reach GitHub with the token Sofa gave this Run. ${work}`
-  return project.privateFiles ? `${cloned}\n\n${privateFilesText}` : cloned
+  return [cloned, repositoryGuideText, project.privateFiles && privateFilesText].filter(Boolean).join('\n\n')
 }
 
 type BriefOf = { found: WorkItemWithProject; phaseRun: PhaseRunRow; agent: Agent; step: Step; part?: Part | null }

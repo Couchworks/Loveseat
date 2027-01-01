@@ -4,6 +4,7 @@ import type { RunRow } from '../db/schema.ts'
 import { FlowRefused } from '../flow/context.ts'
 import { tools } from '../intake/brief.ts'
 import type { Intake } from '../intake/intake.ts'
+import { readRepositoryGuide } from './repositoryGuide.ts'
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
 
@@ -22,6 +23,10 @@ export function mcpServerFor(run: RunRow, intake: Intake) {
 
   server.registerTool('read_work_item', { description: tools.read_work_item }, () =>
     answered(() => intake.readWorkItem(run)),
+  )
+
+  server.registerTool('read_repository_guide', { description: tools.read_repository_guide }, () =>
+    answered(readRepositoryGuide),
   )
 
   server.registerTool(

@@ -14,6 +14,7 @@ WORKDIR /app
 COPY --from=build /app/package.json /app/pnpm-workspace.yaml ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages/shared ./packages/shared
+COPY --from=build /app/docs/repository.md ./docs/repository.md
 COPY --from=build /app/apps/manager ./apps/manager
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 RUN mkdir /data && chown node:node /data

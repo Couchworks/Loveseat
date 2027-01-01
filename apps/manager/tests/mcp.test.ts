@@ -1,24 +1,27 @@
-import type { WorkItemResponse } from '@loveseat/shared'
+import { readFileSync } from 'node:fs'
+import { repositoryGuidePath, type WorkItemResponse } from '@loveseat/shared'
 import { expect, it } from 'vitest'
+import { repositoryGuideText } from '../src/intake/brief.ts'
 import { connectAgent, deliver, labeled, setUpProject, textOf } from './agent.ts'
+import { artifactsEnv } from './fakeArtifacts.ts'
 import { fakeDocker, fixtureLines } from './fakeDocker.ts'
 import { fakeGitHub } from './fakeGitHub.ts'
 import { signIn, testApp } from './testApp.ts'
 
 // The Triage Run's container stays running until `release`, so the test can play the agent against /mcp.
-async function runningTriage() {
+async function runningTriage(env: NodeJS.ProcessEnv = {}) {
   let release = () => {}
   const hold = new Promise<void>((resolve) => (release = resolve))
   const docker = fakeDocker(() => ({ lines: fixtureLines, hold }))
   const github = fakeGitHub()
-  const { app, services } = testApp({}, docker.client, github.client)
+  const { app, services } = testApp(env, docker.client, github.client)
   const { send } = await signIn(app)
   await setUpProject(app, send)
   await deliver(app, 'issues', labeled())
   while (docker.started.length === 0) await new Promise((resolve) => setTimeout(resolve, 5))
   const token = docker.started[0].env.LOVESEAT_RUN_TOKEN
   const read = async () => (await (await send('GET', '/api/work-items/WEB-1')).json()) as WorkItemResponse
-  return { app, services, github, token, release, read }
+  return { app, services, docker, github, token, release, read }
 }
 
 it('tells the agent its Phase and role, and stores its Contribution on finish', async () => {
@@ -43,6 +46,29 @@ it('tells the agent its Phase and role, and stores its Contribution on finish', 
   })
   expect(item.workItem.track).toBe('small')
   expect(github.comments[0].body).toContain('| Triage | ✅ done |')
+})
+
+it('gives the agent the Repository guide as this Loveseat ships it', async () => {
+  const { app, token } = await runningTriage()
+  const agent = await connectAgent(app, token)
+
+  const guide = textOf(await agent.callTool({ name: 'read_repository_guide' }))
+
+  expect(guide).toBe(readFileSync(new URL(`../../../${repositoryGuidePath}`, import.meta.url), 'utf8'))
+  // One call should return it whole: agents warn on tool results past about 10k tokens.
+  expect(Buffer.byteLength(guide)).toBeLessThan(40 * 1024)
+})
+
+it.each([
+  ['without', {}],
+  ['with', artifactsEnv],
+])('lists the Repository guide in every brief, %s the artifacts Worker, and says when to read it', async (_, env) => {
+  const { docker } = await runningTriage(env)
+
+  const brief = docker.started[0].env.LOVESEAT_PROMPT
+
+  expect(brief).toMatch(/## Loveseat's tools\n[\s\S]*\n- read_repository_guide: [\s\S]*## The repository\n/)
+  expect(brief.slice(brief.indexOf('## The repository'))).toContain(repositoryGuideText)
 })
 
 it('refuses a finish whose outcome or fields do not fit the Phase, saying why', async () => {
