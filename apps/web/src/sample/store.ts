@@ -1,7 +1,7 @@
 import { sampleConfig, sampleGitHub } from './seed/config'
 import { createKit } from './seed/kit'
 import { sampleProjects } from './seed/projects'
-import { sampleRunners } from './seed/runners'
+import { runnerIds, sampleRunners } from './seed/runners'
 import { standaloneRuns } from './seed/runs'
 import { sampleUser } from './seed/user'
 import { acme1 } from './seed/workItems/acme1'
@@ -27,7 +27,8 @@ export function createSampleStore(): SampleStore {
   const config = sampleConfig()
   const runners = sampleRunners()
   const [acme, docs, lantern] = sampleProjects()
-  const kit = createKit(runners, config)
+  const defaultRunnerId = runnerIds.claudeSubscription
+  const kit = createKit(runners, config, defaultRunnerId)
   const workItems = [
     ...[acme1, acme2, acme3, acme4, acme5, acme6, acme7, acme8, acme9, acme10, acme11].map((make) => make(kit, acme)),
     ...[docs1, docs2, docs3, docs4].map((make) => make(kit, docs)),
@@ -42,6 +43,7 @@ export function createSampleStore(): SampleStore {
     github: sampleGitHub(),
     projects: [acme, docs, lantern],
     runners,
+    defaultRunnerId,
     runs,
     workItems,
     events,

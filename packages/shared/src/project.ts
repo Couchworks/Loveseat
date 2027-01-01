@@ -60,7 +60,7 @@ export const createProjectRequestSchema = z.object({
     .trim()
     .regex(/^[\w.-]+\/[\w.-]+$/, 'Use owner/name'),
   label: z.string().trim().min(1).max(50).default('loveseat'),
-  defaultRunnerId: z.number().int().nullable(),
+  defaultRunnerId: z.number().int().nullable().default(null),
   phaseRunners: phaseRunnersSchema.default({}),
   previews: projectPreviewsSchema.default('build'),
   // No default: left out, the manager picks it from the repo's visibility.

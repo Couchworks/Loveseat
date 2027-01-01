@@ -1,4 +1,4 @@
-import type { InboxItem, InboxKind, WorkItemStatus } from '@loveseat/shared'
+import { runnerIdsInUse, type InboxItem, type InboxKind, type WorkItemStatus } from '@loveseat/shared'
 import type { SampleHandlers, SampleStore } from '../types'
 import { openQuestions } from './questions'
 
@@ -25,9 +25,7 @@ function inboxItems(store: SampleStore): InboxItem[] {
 }
 
 function runnersToSignIn(store: SampleStore) {
-  const used = new Set(
-    store.projects.flatMap((project) => [project.defaultRunnerId, ...Object.values(project.phaseRunners)]),
-  )
+  const used = runnerIdsInUse(store.projects, store.defaultRunnerId)
   return store.runners.filter((runner) => runner.signIn?.state === 'signed_out' && used.has(runner.id))
 }
 

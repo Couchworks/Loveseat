@@ -10,7 +10,7 @@ import { api } from '@/lib/api'
 import { modelOptions } from '@/lib/modelOptions'
 import { configQuery } from '@/lib/queries'
 import { runnersQuery } from '@/lib/runnerQueries'
-import { vendorNames } from '@/lib/vendors'
+import { runnerLabel } from '@/lib/vendors'
 
 export function NewRunForm() {
   const queryClient = useQueryClient()
@@ -52,7 +52,7 @@ export function NewRunForm() {
         <Dropdown
           options={runners.map((runner) => ({
             value: String(runner.id),
-            label: `${runner.name} · ${vendorNames[runner.vendor]}`,
+            label: runnerLabel(runner),
           }))}
           value={chosenRunner}
           onValueChange={setRunnerId}

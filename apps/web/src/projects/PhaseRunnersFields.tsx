@@ -1,7 +1,7 @@
 import { defaultFlow, type PhaseRunners, type Runner } from '@loveseat/shared'
 import { Dropdown } from '@/components/Dropdown'
 import { Label } from '@/components/ui/Label'
-import { vendorNames } from '@/lib/vendors'
+import { runnerLabel } from '@/lib/vendors'
 
 const byDefault = 'default'
 const pinnable = defaultFlow.filter((phase) => phase.key !== 'validate')
@@ -19,8 +19,8 @@ export function PhaseRunnersFields({
   onChange: (value: PhaseRunners) => void
 }) {
   const options = [
-    { value: byDefault, label: 'The default Runner' },
-    ...runners.map((runner) => ({ value: String(runner.id), label: `${runner.name} · ${vendorNames[runner.vendor]}` })),
+    { value: byDefault, label: "The Project's default Runner" },
+    ...runners.map((runner) => ({ value: String(runner.id), label: runnerLabel(runner) })),
   ]
   const pin = (key: PinnableKey, chosen: string) => {
     const { [key]: _dropped, ...rest } = value

@@ -18,7 +18,9 @@ export function queueRun(
   const { item, project } = found
   const runner = runnerFor(context.db, project, phaseRun.phase)
   if (!runner) {
-    throw new FlowRefused(`Project ${project.key} has no default Runner. Choose one on the Project, then Retry.`)
+    throw new FlowRefused(
+      `Project ${project.key} is set to the site default Runner, and none is set. Choose a site default on Runners, or a Default Runner for the Project, then Retry.`,
+    )
   }
   const run = createRun(context.db, {
     runnerId: runner.id,

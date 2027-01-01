@@ -12,8 +12,13 @@ import { Page } from '@/shell/Page'
 export function ProjectsPage() {
   const github = useQuery(githubQuery)
   const projects = useQuery(projectsQuery)
-  const runners = useQuery(runnersQuery).data?.runners ?? []
-  const runnerNameOf = (id: number | null) => runners.find((runner) => runner.id === id)?.name ?? '—'
+  const runnersData = useQuery(runnersQuery).data
+  const nameOf = (id: number | null) => runnersData?.runners.find((runner) => runner.id === id)?.name
+  const runnerNameOf = (id: number | null) => {
+    if (id !== null) return nameOf(id) ?? '—'
+    if (!runnersData) return 'Site default'
+    return `Site default · ${nameOf(runnersData.defaultRunnerId) ?? 'none set'}`
+  }
   const configured = github.data?.configured === true
 
   return (

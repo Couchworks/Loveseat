@@ -11,13 +11,12 @@ import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
 import { privateAttachmentsHint, projectPreviewsNames } from '@/lib/flowWords'
 import { githubQuery, githubReposQuery, projectsQuery } from '@/lib/projectQueries'
-import { runnersQuery } from '@/lib/runnerQueries'
+import { DefaultRunnerField } from '@/projects/DefaultRunnerField'
 import { PreviewsHint } from '@/projects/PreviewsHint'
 import { PrivateFilesHint } from '@/projects/PrivateFilesHint'
 import { RepoProjectsHint } from '@/projects/RepoProjectsHint'
 import { projectsOfRepo, repoGroups } from '@/projects/repoGroups'
 
-const noRunner = 'none'
 const repoHintId = 'project-repo-hint'
 const previewsHintId = 'project-previews-hint'
 
@@ -38,18 +37,16 @@ export function NewProjectForm({ onCreated }: { onCreated: (project: Project) =>
   const groups = repoGroups(installations, projects)
   const installed = installations.flatMap((installation) => installation.repos)
   const repos = groups.flatMap((group) => group.options.map((option) => option.value))
-  const runners = useQuery(runnersQuery).data?.runners ?? []
   const [repo, setRepo] = useState('')
   const [key, setKey] = useState('')
   const [name, setName] = useState('')
   const [label, setLabel] = useState('loveseat')
-  const [runnerId, setRunnerId] = useState('')
+  const [defaultRunnerId, setDefaultRunnerId] = useState<number | null>(null)
   const [previews, setPreviews] = useState<ProjectPreviews>('build')
   const [privateChoice, setPrivateChoice] = useState<boolean | null>(null)
   const [privateFiles, setPrivateFiles] = useState(false)
   // The refresh can archive the repo picked from the stored list.
   const chosenRepo = repos.includes(repo) ? repo : (repos[0] ?? '')
-  const chosenRunner = runnerId || String(runners[0]?.id ?? noRunner)
   const chosenRepoProjects = projectsOfRepo(projects, chosenRepo)
   const installation = installations.find((each) => each.repos.includes(chosenRepo))
   const knownPublic = installation ? isKnownPublic(installation, chosenRepo) : false
@@ -64,7 +61,7 @@ export function NewProjectForm({ onCreated }: { onCreated: (project: Project) =>
           key: key || keyFrom(chosenRepo),
           name: name || chosenRepo.split('/')[1],
           label,
-          defaultRunnerId: chosenRunner === noRunner ? null : Number(chosenRunner),
+          defaultRunnerId,
           previews,
           privateAttachments,
           privateFiles,
@@ -144,16 +141,7 @@ export function NewProjectForm({ onCreated }: { onCreated: (project: Project) =>
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
-      <Field id="project-runner" label="Default Runner">
-        <Dropdown
-          options={[
-            ...runners.map((runner) => ({ value: String(runner.id), label: runner.name })),
-            { value: noRunner, label: 'None: pick one for each Run' },
-          ]}
-          value={chosenRunner}
-          onValueChange={setRunnerId}
-        />
-      </Field>
+      <DefaultRunnerField id="project-runner" value={defaultRunnerId} onChange={setDefaultRunnerId} />
       <Field
         id="project-previews"
         label="Previews"

@@ -47,7 +47,8 @@ export const sampleProjects = (): Project[] => [
     repo: 'northwind/lantern',
     label: 'loveseat',
     installationId: 502,
-    defaultRunnerId: runnerIds.claudeSubscription,
+    // Follows the site default, Claude Max, so the Preview shows a Project on Site default.
+    defaultRunnerId: null,
     phaseRunners: {},
     // A desktop game: the repository's own command makes screenshots and videos, which stay private.
     previews: 'captures',

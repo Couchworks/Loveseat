@@ -114,6 +114,18 @@ it('shows what a User did until the sample starts over', async () => {
   expect(fresh.items.map((item) => item.id)).toEqual(before)
 })
 
+it('sets the site default Runner, refuses an unknown one, and clears it when that Runner is deleted', async () => {
+  const store = createSampleStore()
+  const siteDefault = async () => (await call('/api/runners', 'GET', undefined, store)).body.defaultRunnerId
+  const [runner] = store.runners.filter((one) => one.id !== store.defaultRunnerId)
+
+  expect((await call('/api/runners/default', 'PUT', { runnerId: runner.id }, store)).status).toBe(200)
+  expect(await siteDefault()).toBe(runner.id)
+  expect((await call('/api/runners/default', 'PUT', { runnerId: 999 }, store)).status).toBe(400)
+  expect((await call(`/api/runners/${runner.id}`, 'DELETE', undefined, store)).status).toBe(200)
+  expect(await siteDefault()).toBeNull()
+})
+
 it('answers like the manager for unknown keys, bad bodies and a signed-out user', async () => {
   const store = createSampleStore()
   expect(await call('/api/work-items/ACME-99', 'GET', undefined, store)).toEqual({

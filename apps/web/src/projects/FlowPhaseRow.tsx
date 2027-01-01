@@ -1,4 +1,13 @@
-import type { Agent, ConfigResponse, FinishContract, Level, Phase, ProjectPreviews, Runner } from '@loveseat/shared'
+import type {
+  Agent,
+  ConfigResponse,
+  FinishContract,
+  Level,
+  Phase,
+  ProjectPreviews,
+  Runner,
+  RunnerSource,
+} from '@loveseat/shared'
 import { VendorBadge } from '@/components/VendorBadge'
 import { Badge } from '@/components/ui/Badge'
 import { TableCell, TableRow } from '@/components/ui/Table'
@@ -21,7 +30,9 @@ const finishOf = (contract: FinishContract) => {
   return `${contract.outcomes.join(', ')}${fields.length > 0 ? ` with ${fields.join(', ')}` : ''}`
 }
 
-type RunsOn = { runner: Runner; pinned: boolean } | null
+type RunsOn = { runner: Runner; source: RunnerSource } | null
+
+const sourceNotes: Record<RunnerSource, string> = { pinned: 'pinned', project: 'default', site: 'site default' }
 
 const showcaseNote = (previews: ProjectPreviews | undefined) => {
   if (previews === 'captures') return 'skipped without the artifacts Worker'
@@ -37,7 +48,7 @@ function RunnerCell({ phase, runsOn }: { phase: Phase; runsOn: RunsOn }) {
       <span>{runsOn.runner.name}</span>
       <span className="flex flex-wrap items-center gap-1">
         <VendorBadge vendor={runsOn.runner.vendor} />
-        <span className="text-muted-foreground text-xs">{runsOn.pinned ? 'pinned' : 'default'}</span>
+        <span className="text-muted-foreground text-xs">{sourceNotes[runsOn.source]}</span>
       </span>
     </div>
   )

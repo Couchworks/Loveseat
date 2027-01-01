@@ -1,10 +1,12 @@
 import {
   createRunnerRequestSchema,
+  siteDefaultRunnerRequestSchema,
   updateRunnerRequestSchema,
   type OkResponse,
   runsOneAtOnce,
   type RunnerResponse,
   type RunnersResponse,
+  type SiteDefaultRunnerResponse,
 } from '@loveseat/shared'
 import { Hono } from 'hono'
 import type { AuthEnv } from '../auth/requireUser.ts'
@@ -15,6 +17,7 @@ import type { Executor } from '../executor/executor.ts'
 import type { SignInChecks } from './signIn.ts'
 import { unpinRunner } from '../projects/store.ts'
 import { idParam, jsonBody } from '../validation.ts'
+import { setSiteDefaultRunner, siteDefaultRunnerId } from './siteDefault.ts'
 import { createRunner, deleteRunner, findRunner, hasActiveRuns, listRunners, toRunner, updateRunner } from './store.ts'
 
 export function runnerRoutes(config: Config, db: Db, executor: Executor, docker: DockerClient, signIns: SignInChecks) {
@@ -24,7 +27,15 @@ export function runnerRoutes(config: Config, db: Db, executor: Executor, docker:
   routes.get('/', (c) => {
     const runners = listRunners(db)
     signIns.refreshStale(runners)
-    return c.json<RunnersResponse>({ runners: runners.map(view) })
+    return c.json<RunnersResponse>({ runners: runners.map(view), defaultRunnerId: siteDefaultRunnerId(db) })
+  })
+
+  // Runs already queued keep their Runner, so nothing needs a kick.
+  routes.put('/default', jsonBody(siteDefaultRunnerRequestSchema), (c) => {
+    const { runnerId } = c.req.valid('json')
+    if (runnerId !== null && !findRunner(db, runnerId)) return c.json({ error: 'No such Runner.' }, 400)
+    setSiteDefaultRunner(db, runnerId)
+    return c.json<SiteDefaultRunnerResponse>({ defaultRunnerId: runnerId })
   })
 
   routes.post('/:id/check', async (c) => {

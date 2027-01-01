@@ -26,6 +26,9 @@ it('covers every state the UI distinguishes, with only bundled images', () => {
   expect(store.runs.some((run) => run.persona && run.persona !== run.role)).toBe(true)
   expect(store.runs.some((run) => run.persona && run.persona === run.role)).toBe(true)
   expect(store.github.installations.some((one) => one.archived.length > 0)).toBe(true)
+  expect(store.defaultRunnerId).not.toBeNull()
+  expect(store.projects.some((project) => project.defaultRunnerId === null)).toBe(true)
+  expect(store.projects.some((project) => project.defaultRunnerId !== null)).toBe(true)
   expect(store.github.installations.some((one) => one.repos.some((repo) => !isKnownPublic(one, repo)))).toBe(true)
 
   const events = [...store.events.values()].flat()

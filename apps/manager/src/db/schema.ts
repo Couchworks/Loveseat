@@ -160,6 +160,13 @@ export const projects = sqliteTable('projects', {
   createdAt: text('created_at').notNull().$defaultFn(now),
 })
 
+/** Site-wide settings, in one row with id 1; a missing row reads as no setting. */
+export const settings = sqliteTable('settings', {
+  id: integer('id').primaryKey(),
+  /** The Runner of every Project whose `defaultRunnerId` is null. */
+  defaultRunnerId: integer('default_runner_id').references(() => runners.id, { onDelete: 'set null' }),
+})
+
 /** The files in a Project's private files volume as last listed, by their Git blob hash. */
 export const privateFiles = sqliteTable(
   'private_files',

@@ -32,6 +32,8 @@ export type SampleStore = {
   github: GitHubResponse
   projects: Project[]
   runners: Runner[]
+  /** The site default Runner, which Projects with a null `defaultRunnerId` run on. */
+  defaultRunnerId: number | null
   runs: Run[]
   workItems: SampleWorkItem[]
   events: Map<number, RunEvent[]>
